@@ -1363,7 +1363,7 @@ public class StatEffect implements Cloneable {
             } else if (isCombo()) {
                 Integer comboCount = applyto.getBuffedValue(BuffStat.COMBO);
                 if (comboCount == null) {
-                    comboCount = 0;
+                    comboCount = 1;   // just cast: on, no orbs yet (its value is registered as 1 after this packet is made)
                 }
 
                 List<Pair<BuffStat, Integer>> cbstat = Collections.singletonList(new Pair<>(BuffStat.COMBO, comboCount));
