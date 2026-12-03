@@ -147,6 +147,11 @@ public final class AdminServer {
         ex.getResponseHeaders().set("Cache-Control", "no-store");
         String method = ex.getRequestMethod();
         try {
+            // the bot service: its own key, no admin sign-in
+            if (route.equals("/bots") || route.startsWith("/bots/")) {
+                BotApi.handle(ex, route, method);
+                return;
+            }
             if (route.equals("/session")) {
                 json(ex, 200, Map.of("in", signedIn(ex), "password", true));
                 return;
@@ -282,6 +287,7 @@ public final class AdminServer {
         out.put("online", server.isOnline());
         out.put("since", STARTED);
         out.put("players", online);
+        out.put("bots", BotApi.online());
         out.put("worlds", worlds);
         out.put("memory", Map.of("used", rt.totalMemory() - rt.freeMemory(), "max", rt.maxMemory()));
         out.put("assets", String.valueOf(DataProviderFactory.assetsFolder()));
@@ -296,7 +302,7 @@ public final class AdminServer {
 
     /** A character on the Players tab: from the database, with what the game knows now when it is online. */
     private record Row(String name, String account, int level, int job, int map, String mapName, int world, int channel,
-                       int gm, boolean online, boolean banned, String reason, Long seen, Long until) {}
+                       int gm, boolean online, boolean banned, String reason, Long seen, Long until, boolean bot) {}
 
     private static final List<String> SORTS = List.of("name", "account", "level", "job", "map", "world", "channel", "status", "seen");
 
@@ -329,7 +335,7 @@ public final class AdminServer {
         Map<Integer, String> mapNames = new HashMap<>();
         long now = System.currentTimeMillis();
         try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT c.id, c.name, c.level, c.job, c.map, c.world, c.gm, c.lastLogoutTime, c.createdate, a.name, a.banned, a.banreason, a.tempban FROM characters c JOIN accounts a ON a.id = c.accountid");
+             PreparedStatement ps = con.prepareStatement("SELECT c.id, c.name, c.level, c.job, c.map, c.world, c.gm, c.lastLogoutTime, c.createdate, a.name, a.banned, a.banreason, a.tempban, a.bot FROM characters c JOIN accounts a ON a.id = c.accountid");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Character c = live.get(rs.getInt(1));
@@ -339,10 +345,11 @@ public final class AdminServer {
                 Long until = rs.getInt(11) != 1 && tempban != null && tempban.getTime() > now ? tempban.getTime() : null;
                 boolean banned = rs.getInt(11) == 1 || until != null;
                 String reason = banned ? Objects.toString(rs.getString(12), "") : "";
+                boolean bot = rs.getInt(14) == 1;
                 if (c != null) {
                     all.add(new Row(c.getName(), account, c.getLevel(), c.getJob() != null ? c.getJob().getId() : rs.getInt(4),
                             c.getMapId(), c.getMap() != null ? c.getMap().getMapName() : "", c.getWorld(),
-                            c.getClient() != null ? c.getClient().getChannel() : 0, c.gmLevel(), true, banned, reason, null, until));
+                            c.getClient() != null ? c.getClient().getChannel() : 0, c.gmLevel(), true, banned, reason, null, until, bot));
                 } else {
                     // a character that never logged out still has the column's default, from before it was made
                     Timestamp out = rs.getTimestamp(8), made = rs.getTimestamp(9);
@@ -350,7 +357,7 @@ public final class AdminServer {
                     int map = rs.getInt(5);
                     all.add(new Row(rs.getString(2), account, rs.getInt(3), rs.getInt(4), map,
                             mapNames.computeIfAbsent(map, MapFactory::loadPlaceName), rs.getInt(6), 0, rs.getInt(7), false,
-                            banned, reason, seen, until));
+                            banned, reason, seen, until, bot));
                 }
             }
         }
@@ -411,6 +418,7 @@ public final class AdminServer {
             m.put("reason", r.reason());
             m.put("seen", r.seen());
             m.put("until", r.until());
+            m.put("bot", r.bot());
             list.add(m);
         }
         Set<Integer> worldIds = new java.util.TreeSet<>();
@@ -686,7 +694,7 @@ public final class AdminServer {
 
     // ---------------------------------------------------------------- plumbing
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> body(HttpExchange ex) throws IOException {
+    static Map<String, Object> body(HttpExchange ex) throws IOException {
         byte[] raw = ex.getRequestBody().readNBytes(BODY_MAX + 1);
         if (raw.length > BODY_MAX) {
             throw new IllegalArgumentException("That is too much to send.");
@@ -723,7 +731,7 @@ public final class AdminServer {
         }
     }
 
-    private static void json(HttpExchange ex, int status, Object body) throws IOException {
+    static void json(HttpExchange ex, int status, Object body) throws IOException {
         send(ex, status, "application/json; charset=utf-8", Json.write(body).getBytes(StandardCharsets.UTF_8));
     }
 

@@ -14,6 +14,7 @@ public class ServerConfig {
     public int ADMIN_PORT;
     public String ADMIN_HOST;
     public String ADMIN_PASSWORD;
+    public String BOT_API_KEY;
     public int INIT_CONNECTION_POOL_TIMEOUT;
 
     //Login Configuration

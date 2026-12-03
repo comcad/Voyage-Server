@@ -34,7 +34,7 @@ export function serverTab(host) {
     if (!status) { fill(statusEl, h('p', { class: 'muted' }, busy ? 'Waiting for the server...' : 'No answer.')); fill(buttons); return; }
     fill(statusEl, h('dl', { class: 'facts' },
       h('dt', null, 'Server'), h('dd', null, h('span', { class: `chip ${status.online ? 'ok' : 'off'}` }, status.online ? 'online' : 'starting'), ` up ${fmt.span(Date.now() - status.since)}`),
-      h('dt', null, 'Playing'), h('dd', null, `${status.players}`),
+      h('dt', null, 'Playing'), h('dd', null, status.bots ? `${status.players} (${status.bots} of them bots)` : `${status.players}`),
       status.worlds.map((w) => [h('dt', null, w.name), h('dd', null, `${w.players} playing; channels ${w.channels.map((c) => `${c.id}: ${c.players}`).join(', ')}`)]),
       h('dt', null, 'Memory'), h('dd', null, `${fmt.bytes(status.memory.used)} of ${fmt.bytes(status.memory.max)}`),
       h('dt', null, 'Game data'), h('dd', null, h('code', null, status.assets), ' with the customs in ', h('code', null, status.customs))));

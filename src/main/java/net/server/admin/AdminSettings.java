@@ -28,7 +28,7 @@ final class AdminSettings {
         }
     }
 
-    private static final Pattern SECRET = Pattern.compile("(^|_)(PASS|PASSWORD|SECRET|TOKEN)(_|$)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SECRET = Pattern.compile("(^|_)(PASS|PASSWORD|SECRET|TOKEN|API_KEY)(_|$)", Pattern.CASE_INSENSITIVE);
     private static final Pattern ENTRY = Pattern.compile("^(\\s*(?:- )?)([A-Za-z_0-9]+):(\\s*)(.*)$");
     private static final Pattern WORLD_HEAD = Pattern.compile("^\\s*#\\s*Properties for (.+?)\\s+\\d+\\s*$");
     /** A world's settings, by the kind of value each holds. */

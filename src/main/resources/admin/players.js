@@ -165,7 +165,7 @@ export function playersTab(host) {
     changed();
   };
   const COLUMNS = [
-    { key: 'name', name: 'Character', cell: (p) => (p.gm > 0 ? [p.name, ' ', h('span', { class: 'chip' }, `GM ${p.gm}`)] : p.name) },
+    { key: 'name', name: 'Character', cell: (p) => [p.name, p.gm > 0 ? [' ', h('span', { class: 'chip' }, `GM ${p.gm}`)] : null, p.bot ? [' ', h('span', { class: 'chip' }, 'bot')] : null] },
     { key: 'account', name: 'Account', cell: (p) => h('span', { class: 'muted' }, p.account) },
     { key: 'level', name: 'Level', num: true, cell: (p) => p.level },
     { key: 'job', name: 'Job', cell: (p) => p.job },

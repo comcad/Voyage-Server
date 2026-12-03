@@ -32,6 +32,8 @@ services:
       DB_HOST: 127.0.0.1
       ADMIN_PORT: "8585"
       ADMIN_PASSWORD: ${VOYAGE_ADMIN_PASSWORD:-}
+      # The bot service's key (voyage-bots). Empty: no bots.
+      BOT_API_KEY: ${VOYAGE_BOT_API_KEY:-}
       # Made on the first start, when the database folder is empty.
       MYSQL_DATABASE: voyage
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
