@@ -2894,6 +2894,10 @@ public class MapleMap {
         chrRLock.lock();
         try {
             for (Character c : characters) {
+                // (a player on the way out can still be listed after its connection is gone: it can't run the NPCs)
+                if (c.getClient() == null || !c.isLoggedinWorld()) {
+                    continue;
+                }
                 next = c;
                 break;
             }
