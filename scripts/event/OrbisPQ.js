@@ -161,6 +161,11 @@ function setup(level, lobbyid) {
 
     var d = new Date();
     eim.getInstanceMap(920010400).getReactorByName("music").setEventState(d.getDay());
+    // Eak's light and Minerva's statue take their item (a Magic Cloud, the Root of Life) only in a late state, and the
+    // states before it have no events, which the map's reactors are loaded without: nothing could move them on. They
+    // start where they wait for their item.
+    eim.getInstanceMap(920010000).getReactorByName("eak").forceHitReactor(20);
+    eim.getInstanceMap(920010100).getReactorByName("minerva").forceHitReactor(6);
 
     eim.startEventTimer(eventTime * 60000);
     setEventRewards(eim);
