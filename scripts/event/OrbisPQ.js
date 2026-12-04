@@ -188,7 +188,18 @@ function afterSetup(eim) {
     }
 }
 
-function respawnStages(eim) {}
+function respawnStages(eim) {
+    // the entrance's cloud boxes come back once broken: only some can be reached before Eak takes the party up, and
+    // he wants 20 Magic Clouds at once
+    var map = eim.getMapInstance(920010000);
+    for (var i = 1; i <= 20; i++) {
+        var r = map.getReactorByName("cloud" + i);
+        if (r != null && r.getState() != 0) {
+            r.forceHitReactor(0);
+        }
+    }
+    eim.schedule("respawnStages", 30 * 1000);
+}
 
 function playerEntry(eim, player) {
     var map = eim.getMapInstance(entryMap);
