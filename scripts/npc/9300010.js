@@ -22,8 +22,8 @@ function action(mode, type, selection) {
             cm.dispose();
             return;
         }
-        // (the box starts at a day's merchant permit, or what the mesos pay for; as many as the mesos pay for at most)
-        cm.sendGetNumber("I sell #bNX#k for mesos: #b" + RATE + " mesos#k a point.\r\nYou have #b" + cm.getPlayer().getCashShop().getCash(1) + " NX#k. How many points would you like?", Math.min(most, 1700), 1, most);
+        // (the box starts at 500, or what the mesos pay for; as many as the mesos pay for at most)
+        cm.sendGetNumber("I sell #bNX#k for mesos: #b" + RATE + " mesos#k a point.\r\nYou have #b" + cm.getPlayer().getCashShop().getCash(1) + " NX#k. How many points would you like?", Math.min(most, 500), 1, most);
     } else if (status === 1) {
         var n = selection, cost = n * RATE;
         if (n < 1 || cost > cm.getMeso()) {
