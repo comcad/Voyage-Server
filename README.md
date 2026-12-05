@@ -34,20 +34,21 @@ The repository contains everything needed to deploy it except the game data: the
 
 ## 🧭 The Voyage Projects
 
-Voyage is made up of four projects that work together, all reading one assets folder made from your own game files:
+Voyage is made up of five projects that work together, all reading one assets folder made from your own game files:
 
 | Project | What it does |
 |---|---|
 | [Voyage-Client](https://github.com/comcad/Voyage-Client) | The web client: serves the game to browsers and relays them to the game server |
 | **Voyage-Server** (this one) | The game server: a fork of [Cosmic](https://github.com/P0nk/Cosmic) that reads the same assets, with an admin page |
 | [Voyage-Editor](https://github.com/comcad/Voyage-Editor) | The map, item, NPC, monster and quest editor: publishes what you make into the assets' `customs` folder |
-| [Voyage-Wz-Extractor](https://github.com/comcad/Voyage-Wz-Extractor) | Turns your own `.wz` files into the assets folder the other three read |
+| [Voyage-Wz-Extractor](https://github.com/comcad/Voyage-Wz-Extractor) | Turns your own `.wz` files into the assets folder the others read |
+| [Voyage-Bots](https://github.com/comcad/Voyage-Bots) | Bots that play on the server like real players, run from a page of their own |
 
 ```
 voyage-assets/                 # made by the extractor from your own .wz files
 ├── Map/ Npc/ String/ ...
 └── customs/                   # what Voyage-Editor publishes: files that stand in for the assets' own
-Voyage-Client/  Voyage-Server/  Voyage-Editor/    # each pointed at ../voyage-assets
+Voyage-Client/  Voyage-Server/  Voyage-Editor/  Voyage-Bots/    # each pointed at ../voyage-assets
 ```
 
 ## ✨ Features
@@ -60,6 +61,7 @@ Voyage-Client/  Voyage-Server/  Voyage-Editor/    # each pointed at ../voyage-as
 | 🛡️ | **Admin page** | How the server is doing, who is playing, a notice to everyone, restart and shut down, the worlds and every setting, and the console, in your browser |
 | 👑 | **One admin account** | Made on the first start with the password you choose; the repository ships no accounts and no passwords |
 | 🐳 | **One container** | The server and its MySQL database in one Docker container; settings and scripts are mounted, so a change takes a restart, not a rebuild |
+| 🤖 | **Bots** | A bot key for [Voyage-Bots](https://github.com/comcad/Voyage-Bots): it makes bot accounts, logs them in with a one-use token instead of a password, and sets up an offline bot's character; bots are players everywhere else |
 | 🌍 | **Worlds & rates** | Worlds, channels, rates and messages, changed from the admin page or `config.yaml` |
 | 🔄 | **Close to upstream** | Only what Voyage needs is changed, so updates from upstream can be brought in |
 
@@ -167,6 +169,7 @@ Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers =
 | `.env` | `VOYAGE_ASSETS` | `../voyage-assets` | The assets folder, mounted into the container |
 | `.env` | `VOYAGE_ADMIN_PASSWORD` | (none) | The admin page's password, and the admin account's when it is first made; without it the page stays off and no admin account is made |
 | `.env` | `VOYAGE_ADMIN_PORT` | `8585` | The admin page's port on this machine |
+| `.env` | `VOYAGE_BOT_API_KEY` | (none) | The key [Voyage-Bots](https://github.com/comcad/Voyage-Bots) uses on the admin port (give it the same one); without it bot accounts can't log in (`BOT_API_KEY` in `config.yaml` without Docker) |
 | `config.yaml` | `ASSETS_PATH` | `"../voyage-assets"` | The assets folder when running without Docker (the `ASSETS_PATH` environment variable wins) |
 | `config.yaml` | `ADMIN_PORT`, `ADMIN_PASSWORD` | `0`, `""` | The admin page without Docker (the environment variables of the same names win) |
 | `config.yaml` | `WORLDS` | `1` | How many worlds; each world's channels, rates and messages are under `worlds:` |
@@ -241,7 +244,7 @@ A program that does what the official game servers do (logins, worlds, maps, mon
 
 <br />
 
-No. You supply your own version 83 `.wz` files and extract them with the [Voyage-Wz-Extractor](https://github.com/comcad/Voyage-Wz-Extractor); the server, the client and the editor all read that folder.
+No. You supply your own version 83 `.wz` files and extract them with the [Voyage-Wz-Extractor](https://github.com/comcad/Voyage-Wz-Extractor); the server, the client, the editor and the bots all read that folder.
 
 </details>
 
