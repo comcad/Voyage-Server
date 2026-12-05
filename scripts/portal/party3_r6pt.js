@@ -49,7 +49,8 @@ function enter(pi) {
     } else {    //fail
         pRow--;
         pi.playPortalSound();
-        pi.warp(pi.getMapId(), (pRow / 4) > 1 ? (pRow / 4) : 5);  // thanks Chloek3, seth1 for noticing next plaform issues
+        var back = Math.floor(pRow / 4);
+        pi.warp(pi.getMapId(), back > 1 ? back : 5);  // thanks Chloek3, seth1 for noticing next plaform issues
     }
 
     return true;
