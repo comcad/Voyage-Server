@@ -308,7 +308,35 @@ function clearPQ(eim) {
     eim.setEventCleared();
 }
 
-function monsterKilled(mob, eim) {}
+function monsterKilled(mob, eim) {
+    if (mob.getId() == 9300039) {   // Papa Pixie: a moment later, see whether his seed came out
+        eim.schedule("afterPapaPixie", 3000);
+    }
+}
+
+function afterPapaPixie(eim) {
+    var garden = eim.getMapInstance(920010800);
+    var rootPot = garden.getReactorById(2002003);
+    if (eim.getIntProperty("statusStg7") == 1 || (rootPot != null && rootPot.getState() > 0)) {
+        return;
+    }
+
+    if (garden.getMonsterById(9300039) != null || garden.getDroppedItemsCountById(4001054) > 0) {
+        return;
+    }
+
+    var players = eim.getPlayers();
+    for (var i = 0; i < players.size(); i++) {
+        if (players.get(i).haveItem(4001054)) {
+            return;
+        }
+    }
+
+    // no seed anywhere: the garden grows again, its pots and Papa Pixie's cracks too, so that he can be called once more
+    garden.allowSummonState(true);
+    garden.resetReactors(garden.getReactorsByIdRange(2001000, 2001016));
+    garden.instanceMapForceRespawn();
+}
 
 function allMonstersDead(eim) {}
 
