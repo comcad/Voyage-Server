@@ -47,6 +47,10 @@
         <sqlFile path="db/data/152-drop-data.sql"/>
     </changeSet>
 
+    <changeSet id="153" author="voyage">
+        <sqlFile path="db/data/153-nx-exchange-npc.sql"/>
+    </changeSet>
+
     <!-- 161, upstream's admin account with a known password, is left out: the server makes the admin account itself
          on the first start, with the password in ADMIN_PASSWORD (net.server.admin.AdminAccount, db/admin-account.sql). -->
 
