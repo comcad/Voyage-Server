@@ -6,6 +6,7 @@ import client.DefaultDates;
 import client.Job;
 import client.Skill;
 import client.SkillFactory;
+import client.SkinColor;
 import client.inventory.Item;
 import client.inventory.InventoryType;
 import client.inventory.ItemFactory;
@@ -16,6 +17,9 @@ import net.server.Server;
 import net.server.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import provider.DataProvider;
+import provider.DataProviderFactory;
+import provider.wz.WZFiles;
 import server.ItemInformationProvider;
 import server.maps.MapFactory;
 import tools.DatabaseConnection;
@@ -391,11 +395,22 @@ public final class BotApi {
     }
 
     /**
-     * Gives an offline bot character a level, job, stats, skills, gear, items, mesos and a map, so a bot starts where
-     * its role on the bot service's page puts it. Every part is optional: what isn't given stays as it is. "equipped"
+     * Gives an offline bot character a level, job, stats, skills, gear, items, mesos, a map and a look (any face, hair
+     * and skin colour the game has, not only the ones character creation offers), so a bot starts where its role on the
+     * bot service's page puts it, looking as chosen there. Every part is optional: what isn't given stays as it is. "equipped"
      * (item ids) replaces everything worn; "items" ({id, count}) replaces the Equip, Use, Set-up and Etc. tabs; "skills"
      * ({id: level}) replaces the skills.
      */
+    private static DataProvider characterData;
+
+    /** The game's character art (faces, hairs), to tell whether one exists. */
+    private static synchronized DataProvider characterData() {
+        if (characterData == null) {
+            characterData = DataProviderFactory.getDataProvider(WZFiles.CHARACTER);
+        }
+        return characterData;
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> setup(Map<String, Object> body) throws SQLException {
         Object which = body.get("character");
@@ -481,6 +496,31 @@ public final class BotApi {
             values.add(map);
             sets.add("spawnpoint = ?");
             values.add(0);
+        }
+        // the look: a face and a hair (its colour the last digit) the game has art for, and a skin colour it knows
+        if (body.containsKey("face")) {
+            int face = number(body, "face", 20000, 29999);
+            if (characterData().getData(String.format("Face/%08d.img", face)) == null) {
+                throw new IllegalArgumentException("There is no face " + face + ".");
+            }
+            sets.add("face = ?");
+            values.add(face);
+        }
+        if (body.containsKey("hair")) {
+            int hair = number(body, "hair", 30000, 49999);
+            if (characterData().getData(String.format("Hair/%08d.img", hair)) == null) {
+                throw new IllegalArgumentException("There is no hair " + hair + ".");
+            }
+            sets.add("hair = ?");
+            values.add(hair);
+        }
+        if (body.containsKey("skin")) {
+            int skin = number(body, "skin", 0, 13);
+            if (SkinColor.getById(skin) == null) {
+                throw new IllegalArgumentException("There is no skin colour " + skin + ".");
+            }
+            sets.add("skincolor = ?");
+            values.add(skin);
         }
 
         // the skills
