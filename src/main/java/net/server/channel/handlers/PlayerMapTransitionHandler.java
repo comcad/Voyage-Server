@@ -64,6 +64,8 @@ public final class PlayerMapTransitionHandler extends AbstractPacketHandler {
 
                     m.sendSpawnData(c);
                     m.aggroSwitchController(chr, false);
+                } else if (m.isBotControlled()) {
+                    m.aggroSwitchController(chr, false);   // (and what the bots hold goes to the player who came)
                 }
             }
         }

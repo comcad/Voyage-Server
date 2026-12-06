@@ -42,6 +42,7 @@ import constants.skills.Priest;
 import constants.skills.Shadower;
 import constants.skills.WhiteKnight;
 import net.packet.Packet;
+import net.server.admin.BotApi;
 import net.server.channel.Channel;
 import net.server.coordinator.world.MonsterAggroCoordinator;
 import net.server.services.task.channel.MobAnimationService;
@@ -1831,7 +1832,32 @@ public class Monster extends AbstractLoadedLife {
         return false;
     }
 
+    /** Whether a character is one of the bots (its account is a bot account). */
+    private static boolean isBot(Character chr) {
+        return chr != null && BotApi.isBot(chr.getAccountID());
+    }
+
+    /** Whether a real player (not a bot) controls this monster now. */
+    public boolean isPlayerControlled() {
+        Character chr = getActiveController();
+        return chr != null && !isBot(chr);
+    }
+
+    /** Whether one of the bots controls this monster now. */
+    public boolean isBotControlled() {
+        return isBot(getActiveController());
+    }
+
+    /**
+     * The character on the map to control this monster next. A real player here always comes before a bot: the bots
+     * only get control when no player here can take it.
+     */
     private Character getNextControllerCandidate() {
+        Character chr = getNextControllerCandidate(false);
+        return chr != null ? chr : getNextControllerCandidate(true);
+    }
+
+    private Character getNextControllerCandidate(boolean bots) {
         int mincontrolled = Integer.MAX_VALUE;
         Character newController = null;
 
@@ -1841,7 +1867,8 @@ public class Monster extends AbstractLoadedLife {
         Character newControllerWithPuppet = null;
 
         for (Character chr : getMap().getAllPlayers()) {
-            if (!chr.isHidden()) {
+            // (not one on the way out: listed a moment after its connection is gone, it can't run monsters)
+            if (!chr.isHidden() && chr.isLoggedinWorld() && isBot(chr) == bots) {
                 int ctrlMonsSize = chr.getNumControlledMonsters();
 
                 if (isCharacterPuppetInVicinity(chr)) {
@@ -1904,6 +1931,18 @@ public class Monster extends AbstractLoadedLife {
      * player controller.
      */
     public void aggroSwitchController(Character newController, boolean immediateAggro) {
+        // a bot gets control only when no real player here can take it: one a player controls stays theirs, and one
+        // that would go to a bot goes to a player here instead (without the bot's aggro: the player didn't earn it)
+        if (isBot(newController)) {
+            if (isPlayerControlled()) {
+                return;
+            }
+            Character player = getNextControllerCandidate(false);
+            if (player != null && player.isLoggedinWorld() && player.getMap() == this.getMap()) {
+                newController = player;
+                immediateAggro = false;
+            }
+        }
         if (aggroUpdateLock.tryLock()) {
             try {
                 Character prevController = getController();
@@ -1958,7 +1997,8 @@ public class Monster extends AbstractLoadedLife {
      */
     public void aggroUpdateController() {
         Character chrController = this.getActiveController();
-        if (chrController != null && chrController.isAlive()) {
+        // (one a bot controls goes to a real player as soon as one is here)
+        if (chrController != null && chrController.isAlive() && !(isBot(chrController) && getNextControllerCandidate(false) != null)) {
             return;
         }
 
@@ -2077,7 +2117,12 @@ public class Monster extends AbstractLoadedLife {
 
         Character chrController = this.getController();    // aggro based on DPS rather than first-come-first-served, now live after suggestions thanks to MedicOP, Thora, Vcoc
         if (chrController != attacker) {
-            if (this.getMapAggroCoordinator().isLeadingCharacterAggro(this, attacker)) {
+            if (isBot(attacker) && isPlayerControlled()) {
+                // a bot's blows leave a monster a real player controls as it is: it isn't handed to the bot, nor
+                // set on the player for what the bot did
+            } else if (!isBot(attacker) && isBotControlled()) {
+                this.aggroSwitchController(attacker, true);   // a real player's blow takes it from a bot at once
+            } else if (this.getMapAggroCoordinator().isLeadingCharacterAggro(this, attacker)) {
                 this.aggroSwitchController(attacker, true);
             } else {
                 this.setControllerHasAggro(true);
