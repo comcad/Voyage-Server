@@ -16,6 +16,7 @@ public class ServerConfig {
     public String ADMIN_PASSWORD;
     public String BOT_API_KEY;
     public int INIT_CONNECTION_POOL_TIMEOUT;
+    public Integer DB_POOL_SIZE;
 
     //Login Configuration
     public int WORLDS;
