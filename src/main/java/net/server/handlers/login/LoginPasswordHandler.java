@@ -77,7 +77,10 @@ public final class LoginPasswordHandler implements PacketHandler {
         int loginok = c.login(login, pwd, hwid);
 
 
-        if (YamlConfig.config.server.AUTOMATIC_REGISTER && loginok == 5) {
+        // loginok 5 also stays 5 when the login SELECT itself failed (a busy connection pool throws before a
+        // row is found); registering then would collide with the account that does exist. accId -3 is set
+        // only when the query ran and truly found no such account.
+        if (YamlConfig.config.server.AUTOMATIC_REGISTER && loginok == 5 && c.getAccID() == -3) {
             try (Connection con = DatabaseConnection.getConnection();
                  PreparedStatement ps = con.prepareStatement("INSERT INTO accounts (name, password, birthday, tempban) VALUES (?, ?, ?, ?);", Statement.RETURN_GENERATED_KEYS)) { //Jayd: Added birthday, tempban
                 ps.setString(1, login);

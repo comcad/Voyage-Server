@@ -164,6 +164,7 @@ server:
     DB_USER: "root"
     DB_PASS: ""
     INIT_CONNECTION_POOL_TIMEOUT: 90    # Seconds
+    DB_POOL_SIZE: 30                    # How many connections the pool may hold; ten is Hikari's default, and a bot fleet plus players can outgrow it
 
     #Game data
     ASSETS_PATH: "../voyage-assets"     #The assets folder the Voyage extractor made, absolute or relative to this folder. The game data is read from it, then from its customs folder (assets/customs), whose files stand in for the ones of the same name. The ASSETS_PATH environment variable wins when it is set.

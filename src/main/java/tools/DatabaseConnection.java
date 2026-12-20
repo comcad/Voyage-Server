@@ -62,7 +62,10 @@ public class DatabaseConnection {
         final int initFailTimeoutSeconds = YamlConfig.config.server.INIT_CONNECTION_POOL_TIMEOUT;
         config.setInitializationFailTimeout(SECONDS.toMillis(initFailTimeoutSeconds));
         config.setConnectionTimeout(SECONDS.toMillis(30)); // Hikari default
-        config.setMaximumPoolSize(10); // Hikari default
+        // The pool size comes from config.yaml's DB_POOL_SIZE; ten (the Hikari default) is the fallback.
+        // A bot fleet plus players can outgrow ten, and starved logins used to look like missing accounts.
+        final Integer poolSize = YamlConfig.config.server.DB_POOL_SIZE;
+        config.setMaximumPoolSize(poolSize != null && poolSize > 0 ? poolSize : 10);
 
         config.addDataSourceProperty("cachePrepStmts", true);
         config.addDataSourceProperty("prepStmtCacheSize", 25);
