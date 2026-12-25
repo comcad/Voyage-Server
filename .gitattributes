@@ -1,0 +1,7 @@
+# Line endings: text files are checked out with LF on every platform — a CRLF
+# shebang makes a script fail to exec with "No such file or directory" when the
+# image is built from a Windows checkout. Batch files are the exception: they
+# keep CRLF, which cmd.exe wants.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
