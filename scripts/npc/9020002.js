@@ -55,7 +55,7 @@ function action(mode, type, selection) {
         if (status == 0) {
             var outText = "Once you leave the map, you'll have to restart the whole quest if you want to try it again.  Do you still want to leave this map?";
             if (mapId == 103000805) {
-                outText = "Are you ready to leave this map?";
+                outText = "Did you hunt a lot in the bonus map? Once you leave this place, you won't be able to come back and hunt again. Are you sure you want to leave here?";
             }
             cm.sendYesNo(outText);
         } else if (mode == 1) {

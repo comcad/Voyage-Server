@@ -37,15 +37,6 @@ var stage1Questions = Array(
     "Here's the question. Collect the same number of coupons as the minimum level required to make the first job advancement as a magician.");
 var stage1Answers = Array(10, 35, 20, 25, 25, 30, 8);
 
-const Rectangle = Java.type('java.awt.Rectangle');
-var stage2Rects = Array(new Rectangle(-755, -132, 4, 218), new Rectangle(-721, -340, 4, 166), new Rectangle(-586, -326, 4, 150), new Rectangle(-483, -181, 4, 222));
-var stage3Rects = Array(new Rectangle(608, -180, 140, 50), new Rectangle(791, -117, 140, 45),
-    new Rectangle(958, -180, 140, 50), new Rectangle(876, -238, 140, 45),
-    new Rectangle(702, -238, 140, 45));
-var stage4Rects = Array(new Rectangle(910, -236, 35, 5), new Rectangle(877, -184, 35, 5),
-    new Rectangle(946, -184, 35, 5), new Rectangle(845, -132, 35, 5),
-    new Rectangle(910, -132, 35, 5), new Rectangle(981, -132, 35, 5));
-
 var stage2Combos = Array(Array(0, 1, 1, 1), Array(1, 0, 1, 1), Array(1, 1, 0, 1), Array(1, 1, 1, 0));
 var stage3Combos = Array(Array(0, 0, 1, 1, 1), Array(0, 1, 0, 1, 1), Array(0, 1, 1, 0, 1),
     Array(0, 1, 1, 1, 0), Array(1, 0, 0, 1, 1), Array(1, 0, 1, 0, 1),
@@ -66,6 +57,7 @@ function clearStage(stage, eim, curMap) {
     eim.linkToNextStage(stage, "kpq", curMap);  //opens the portal to the next map
 }
 
+// whether the party stands (or hangs) on exactly the right spots; the spots are the map's own areas
 function rectangleStages(eim, property, areaCombos, areaRects) {
     var c = eim.getProperty(property);
     if (c == null) {
@@ -80,8 +72,8 @@ function rectangleStages(eim, property, areaCombos, areaRects) {
     var playerPlacement = [0, 0, 0, 0, 0, 0];
 
     for (var i = 0; i < eim.getPlayerCount(); i++) {
-        for (var j = 0; j < areaRects.length; j++) {
-            if (areaRects[j].contains(players.get(i).getPosition())) {
+        for (var j = 0; j < areaRects.size(); j++) {
+            if (areaRects.get(j).contains(players.get(i).getPosition())) {
                 playerPlacement[j] += 1;
                 break;
             }
@@ -175,7 +167,7 @@ function action(mode, type, selection) {
             } else if (curMap == 103000801) {   // stage 2
                 var stgProperty = "stg2Property";
                 var stgCombos = stage2Combos;
-                var stgAreas = stage2Rects;
+                var stgAreas = cm.getMap().getAreas();
 
                 var nthtext = "2nd", nthobj = "ropes", nthverb = "hang", nthpos = "hang on the ropes too low";
                 var nextStgId = 103000802;
@@ -202,7 +194,7 @@ function action(mode, type, selection) {
             } else if (curMap == 103000802) {
                 var stgProperty = "stg3Property";
                 var stgCombos = stage3Combos;
-                var stgAreas = stage3Rects;
+                var stgAreas = cm.getMap().getAreas();
 
                 var nthtext = "3rd", nthobj = "platforms", nthverb = "stand", nthpos = "stand too close to the edges";
                 var nextStgId = 103000803;
@@ -229,7 +221,7 @@ function action(mode, type, selection) {
             } else if (curMap == 103000803) {
                 var stgProperty = "stg4Property";
                 var stgCombos = stage4Combos;
-                var stgAreas = stage4Rects;
+                var stgAreas = cm.getMap().getAreas();
 
                 var nthtext = "4th", nthobj = "barrels", nthverb = "stand", nthpos = "stand too close to the edges";
                 var nextStgId = 103000804;

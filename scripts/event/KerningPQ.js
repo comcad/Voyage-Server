@@ -221,8 +221,7 @@ function giveRandomEventReward(eim, player) {
 }
 
 function clearPQ(eim) {
-    eim.stopEventTimer();
-    eim.setEventCleared();
+    eim.setEventCleared();      // the clock runs on: what is left of it is the time in the bonus stage
 }
 
 function monsterKilled(mob, eim) {}
