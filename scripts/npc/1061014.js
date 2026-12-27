@@ -29,7 +29,13 @@ var expedMembers;
 var player;
 var em;
 const ExpeditionType = Java.type('server.expeditions.ExpeditionType');
-const exped = ExpeditionType.BALROG_NORMAL;
+const modes = [
+    {type: ExpeditionType.BALROG_NORMAL, event: "BalrogBattle", name: "Normal"},
+    {type: ExpeditionType.BALROG_EASY, event: "BalrogBattle_Easy", name: "Easy"}
+];
+var exped = null;       // the mode this talk is about
+var eventName;
+var asked = false;
 var expedName = "Balrog";
 var expedBoss = "Balrog";
 var expedMap = "Balrog's Tomb";
@@ -43,8 +49,31 @@ function start() {
 function action(mode, type, selection) {
 
     player = cm.getPlayer();
+    if (mode != 1) {
+        cm.dispose();
+        return;
+    }
+
+    if (exped == null) {
+        var mine = asked ? modes[selection] : modes.find(m => {
+            var forming = cm.getExpedition(m.type);
+            return forming != null && forming.contains(player);
+        });
+        if (mine == null) {
+            if (asked) {
+                cm.dispose();
+                return;
+            }
+            asked = true;
+            cm.sendSimple("Which expedition would you like to take part in?#b" + modes.map((m, i) => "\r\n#L" + i + "#" + m.name + " Balrog (" + m.type.getMinSize() + " ~ " + m.type.getMaxSize() + " players, Lv. " + m.type.getMinLevel() + (m.type.getMaxLevel() < 200 ? " ~ " + m.type.getMaxLevel() : " and above") + ")#l").join(""));
+            return;
+        }
+        exped = mine.type;
+        eventName = mine.event;
+    }
+
     expedition = cm.getExpedition(exped);
-    em = cm.getEventManager("BalrogBattle");
+    em = cm.getEventManager(eventName);
 
     if (mode == -1) {
         cm.dispose();

@@ -302,5 +302,10 @@ function allMonstersDead(eim) {}
 
 function cancelSchedule() {}
 
-function dispose(eim) {}
+function dispose(eim) {
+    var fight = eim.getObjectProperty("fight");
+    if (fight != null) {
+        fight.stop();
+    }
+}
 

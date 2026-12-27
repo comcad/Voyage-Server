@@ -346,6 +346,9 @@ public class MobSkill {
                                 }
                                 break;
                         }
+                        if (mobId == MobId.BABY_BALROG) {     // all over the tomb's floor
+                            xpos = Randomizer.rand(-60, 1020);
+                        }
                         switch (map.getId()) {
                             case MapId.ORIGIN_OF_CLOCKTOWER: //Pap map
                                 if (xpos < -890) {

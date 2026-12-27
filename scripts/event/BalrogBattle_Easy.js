@@ -24,8 +24,8 @@
  */
 
 var isPq = true;
-var minPlayers = 3, maxPlayers = 30;
-var minLevel = 50, maxLevel = 255;
+var minPlayers = 3, maxPlayers = 6;
+var minLevel = 50, maxLevel = 70;
 var entryMap = 105100400;
 var exitMap = 105100100;
 var recruitMap = 105100100;
@@ -301,5 +301,10 @@ function allMonstersDead(eim) {}
 
 function cancelSchedule() {}
 
-function dispose(eim) {}
+function dispose(eim) {
+    var fight = eim.getObjectProperty("fight");
+    if (fight != null) {
+        fight.stop();
+    }
+}
 

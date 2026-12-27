@@ -113,6 +113,8 @@ public class Monster extends AbstractLoadedLife {
     private int spawnEffect = 0;
     private final HashMap<Integer, AtomicLong> takenDamage = new HashMap<>();
     private volatile boolean hpHeld = false;
+    private volatile boolean hpBarHidden = false;
+    private volatile boolean shutSet = false, invincible = false, disabled = false;
     private ScheduledFuture<?> monsterItemDrop = null;
     private Runnable removeAfterAction = null;
     private boolean availablePuppetUpdate = true;
@@ -485,6 +487,48 @@ public class Monster extends AbstractLoadedLife {
 
     private Integer heldDamage(int damage) {
         return isAlive() ? Math.min(damage, getHp()) : null;
+    }
+
+    /** A boss whose HP bar isn't shown yet. */
+    public void setHpBarHidden(boolean hidden) {
+        hpBarHidden = hidden;
+    }
+
+    /**
+     * Invincible: blows do nothing to it. Disabled: out of sight, it neither acts nor can be hit. With neither it is
+     * back, and plays its coming back (skill16) as this arrives.
+     */
+    public void setShut(boolean invincible, boolean disabled) {
+        this.invincible = invincible;
+        this.disabled = disabled;
+        shutSet = invincible || disabled;   // (sent once when it is back: it would play that again each time it is sent)
+        if (map != null) {
+            map.broadcastMessage(PacketCreator.monsterShut(this));
+        }
+    }
+
+    public boolean isShutSet() {
+        return shutSet;
+    }
+
+    public boolean isInvincible() {
+        return invincible;
+    }
+
+    public boolean isDisabled() {
+        return disabled;
+    }
+
+    /** Its skills are ready again, whatever is left of their waits; whether it had used any. */
+    public boolean readySkills() {
+        monsterLock.lock();
+        try {
+            boolean used = !usedSkills.isEmpty();
+            usedSkills.clear();
+            return used;
+        } finally {
+            monsterLock.unlock();
+        }
     }
 
     /** Who hit it is forgotten: nobody gets a quest count for its death. */
@@ -1053,7 +1097,7 @@ public class Monster extends AbstractLoadedLife {
     }
 
     public boolean hasBossHPBar() {
-        return isBoss() && getTagColor() > 0;
+        return !hpBarHidden && isBoss() && getTagColor() > 0;
     }
 
     @Override
@@ -1470,7 +1514,7 @@ public class Monster extends AbstractLoadedLife {
     }
 
     public boolean canUseSkill(MobSkill toUse, boolean apply) {
-        if (toUse == null || isBuffed(MonsterStatus.SEAL_SKILL)) {
+        if (toUse == null || disabled || isBuffed(MonsterStatus.SEAL_SKILL)) {
             return false;
         }
 
@@ -2115,8 +2159,11 @@ public class Monster extends AbstractLoadedLife {
         if (chrController == null) {
             this.aggroSwitchController(player, true);
         } else if (chrController.getId() == player.getId()) {
+            // told once: each control starts the monster's doings afresh in the client, and this comes in every second,
+            // so one told again and again would never get to use a skill
+            boolean hadAggro = this.isControllerHasAggro();
             this.setControllerHasAggro(true);
-            if (!YamlConfig.config.server.USE_AUTOAGGRO_NEARBY) {   // thanks Lichtmager for noticing autoaggro not updating the player properly
+            if (!hadAggro && !YamlConfig.config.server.USE_AUTOAGGRO_NEARBY) {   // thanks Lichtmager for noticing autoaggro not updating the player properly
                 aggroMonsterControl(player.getClient(), this, true);
             }
         }

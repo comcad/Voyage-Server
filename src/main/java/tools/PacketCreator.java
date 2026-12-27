@@ -1455,11 +1455,12 @@ public class PacketCreator {
         }
     }
 
-    private static void encodeTemporary(OutPacket p, Map<MonsterStatus, MonsterStatusEffect> stati) {
+    private static void encodeTemporary(OutPacket p, Monster life) {
+        Map<MonsterStatus, MonsterStatusEffect> stati = life.getStati();
         int pCounter = -1;
         int mCounter = -1;
 
-        writeLongEncodeTemporaryMask(p, stati.keySet());    // packet structure mapped thanks to Eric
+        writeLongEncodeTemporaryMask(p, stati.keySet(), life.isShutSet());    // packet structure mapped thanks to Eric
 
         for (Entry<MonsterStatus, MonsterStatusEffect> s : inMobStatReadOrder(stati)) {
             MonsterStatusEffect mse = s.getValue();
@@ -1491,6 +1492,26 @@ public class PacketCreator {
         if (pCounter != -1 || mCounter != -1) {
             p.writeInt(100);// nCounterProb_
         }
+        if (life.isShutSet()) {
+            p.writeBool(life.isInvincible());
+            p.writeBool(life.isDisabled());
+        }
+    }
+
+    private static final int MOB_SHUT_BIT = 0x80000000;
+
+    /** Whether a monster is invincible and disabled (Monster.setShut), as a status put on it. */
+    public static Packet monsterShut(Monster life) {
+        final OutPacket p = OutPacket.create(SendOpcode.APPLY_MONSTER_STATUS);
+        p.writeInt(life.getObjectId());
+        p.writeLong(0);
+        p.writeInt(0);
+        p.writeInt(MOB_SHUT_BIT);
+        p.writeBool(life.isInvincible());
+        p.writeBool(life.isDisabled());
+        p.writeShort(0);   // delay
+        p.writeByte(0);
+        return p;
     }
 
     /**
@@ -1524,7 +1545,7 @@ public class PacketCreator {
         p.writeInt(life.getId());
 
         // its buffs, for whoever sees it arrive (controller or not): the client reads them in both packets
-        encodeTemporary(p, life.getStati());
+        encodeTemporary(p, life);
 
         p.writePos(life.getPosition());
         p.writeByte(life.getStance());
@@ -1570,7 +1591,7 @@ public class PacketCreator {
         p.writeInt(life.getObjectId());
         p.writeByte(5);
         p.writeInt(life.getId());
-        encodeTemporary(p, life.getStati());
+        encodeTemporary(p, life);
         p.writePos(life.getPosition());
         p.writeByte(life.getStance());
         p.writeShort(0);//life.getStartFh()
@@ -1597,7 +1618,7 @@ public class PacketCreator {
         p.writeInt(life.getObjectId());
         p.writeByte(5);
         p.writeInt(life.getId());
-        encodeTemporary(p, life.getStati());
+        encodeTemporary(p, life);
         p.writePos(life.getPosition());
         p.writeByte(life.getStance());
         p.writeShort(0);//life.getStartFh()
@@ -3246,11 +3267,14 @@ public class PacketCreator {
         p.writeLong(secondmask);
     }
 
-    private static void writeLongEncodeTemporaryMask(final OutPacket p, Collection<MonsterStatus> stati) {
+    private static void writeLongEncodeTemporaryMask(final OutPacket p, Collection<MonsterStatus> stati, boolean shut) {
         // the client's 16-byte mask: its 4th int is bits 0-31, its 3rd bits 32-63 (the "first" statuses)
         int[] masks = new int[4];
         for (MonsterStatus statup : stati) {
             masks[statup.isFirst() ? 2 : 3] |= statup.getValue();
+        }
+        if (shut) {
+            masks[3] |= MOB_SHUT_BIT;
         }
         for (int mask : masks) {
             p.writeInt(mask);

@@ -77,6 +77,8 @@ public class MobId {
     public static final int FAUST_DOJO = 9300189;
     public static final int MUSHMOM_DOJO = 9300191;
     public static final int POISON_FLOWER = 9300175;
+
+    public static final int BABY_BALROG = 6400007;
     public static final int P_JUNIOR = 9500336;
 
     // Friendly mobs
