@@ -109,4 +109,8 @@
         <sqlFile path="db/tables/026-bot-accounts.sql"/>
     </changeSet>
 
+    <changeSet id="27" author="voyage">
+        <sqlFile path="db/tables/027-area-info-index.sql"/>
+    </changeSet>
+
 </databaseChangeLog>

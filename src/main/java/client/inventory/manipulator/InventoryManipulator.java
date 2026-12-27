@@ -24,6 +24,7 @@ package client.inventory.manipulator;
 import client.BuffStat;
 import client.Character;
 import client.Client;
+import client.PartyQuestRecord;
 import client.inventory.Equip;
 import client.inventory.Inventory;
 import client.inventory.InventoryType;
@@ -76,7 +77,11 @@ public class InventoryManipulator {
         Inventory inv = chr.getInventory(type);
         inv.lockInventory();
         try {
-            return addByIdInternal(c, chr, type, inv, itemId, quantity, owner, petid, flag, expiration);
+            if (!addByIdInternal(c, chr, type, inv, itemId, quantity, owner, petid, flag, expiration)) {
+                return false;
+            }
+            PartyQuestRecord.itemGained(chr, itemId);
+            return true;
         } finally {
             inv.unlockInventory();
         }
@@ -185,7 +190,12 @@ public class InventoryManipulator {
         Inventory inv = chr.getInventory(type);
         inv.lockInventory();
         try {
-            return addFromDropInternal(c, chr, type, inv, item, show, petId);
+            int itemId = item.getItemId();
+            if (!addFromDropInternal(c, chr, type, inv, item, show, petId)) {
+                return false;
+            }
+            PartyQuestRecord.itemGained(chr, itemId);
+            return true;
         } finally {
             inv.unlockInventory();
         }

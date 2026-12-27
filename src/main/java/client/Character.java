@@ -325,7 +325,7 @@ public class Character extends AbstractCharacterObject {
     private long portaldelay = 0, lastcombo = 0;
     private short combocounter = 0;
     private final List<String> blockedPortals = new ArrayList<>();
-    private final Map<Short, String> area_info = new LinkedHashMap<>();
+    private final Map<Short, String> area_info = new ConcurrentHashMap<>();   // (a party quest writes to all its players')
     private AutobanManager autoban;
     private boolean isbanned = false;
     private boolean blockCashShop = false;

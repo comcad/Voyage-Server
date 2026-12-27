@@ -46,9 +46,17 @@ function action(mode, type, selection) {
         } else if (status == 1) {
             var eim = cm.getEventInstance();
 
-            if (!eim.giveEventReward(cm.getPlayer())) {
+            // Broken Glasses for every 35 clears
+            const PartyQuestRecord = Java.type('client.PartyQuestRecord');
+            var glasses = PartyQuestRecord.getRewardsDue(cm.getPlayer(), 1202, 35) > 0;
+
+            if ((glasses && !cm.canHold(1022073, 2)) || !eim.giveEventReward(cm.getPlayer())) {     // (a free slot for the prize too)
                 cm.sendNext("It seems you don't have a free slot in either your #rEquip#k, #rUse#k or #rEtc#k inventories. Please make some room and try again.");
             } else {
+                if (glasses) {
+                    cm.gainItem(1022073, 1);
+                    PartyQuestRecord.rewardPaid(cm.getPlayer(), 1202);
+                }
                 cm.warp(221024500);
             }
 

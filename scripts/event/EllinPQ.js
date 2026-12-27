@@ -106,6 +106,7 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 
 function setup(level, lobbyid) {
     var eim = em.newInstance("Ellin" + lobbyid);
+    eim.setPartyQuest(1206);
     eim.setProperty("level", level);
 
     eim.setProperty("statusStg4", 0);

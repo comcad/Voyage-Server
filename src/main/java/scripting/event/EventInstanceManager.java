@@ -22,6 +22,7 @@
 package scripting.event;
 
 import client.Character;
+import client.PartyQuestRecord;
 import client.Skill;
 import client.SkillFactory;
 import config.YamlConfig;
@@ -91,6 +92,10 @@ public class EventInstanceManager {
     private boolean disposed = false;
     private boolean eventCleared = false;
     private boolean eventStarted = false;
+
+    // the party quest (1200 to 1206) whose record the players keep, and when it was entered
+    private int partyQuest = 0;
+    private long partyQuestStart = 0;
 
     // multi-leveled PQ rewards!
     private final Map<Integer, List<Integer>> collectionSet = new HashMap<>(YamlConfig.config.server.MAX_EVENT_LEVELS);
@@ -260,6 +265,16 @@ public class EventInstanceManager {
                 ex.printStackTrace();
             }
         }
+
+        if (partyQuest > 0) {
+            PartyQuestRecord.tried(chr, partyQuest);
+        }
+    }
+
+    /** The players of this event keep a record of this party quest. */
+    public void setPartyQuest(int quest) {
+        partyQuest = quest;
+        partyQuestStart = System.currentTimeMillis();
     }
 
     public void exitPlayer(final Character chr) {
@@ -1094,6 +1109,11 @@ public class EventInstanceManager {
     }
 
     public final void setEventCleared() {
+        if (partyQuest > 0 && !eventCleared) {
+            for (Character chr : getPlayers()) {
+                PartyQuestRecord.cleared(chr, partyQuest, System.currentTimeMillis() - partyQuestStart);
+            }
+        }
         eventCleared = true;
 
         for (Character chr : getPlayers()) {

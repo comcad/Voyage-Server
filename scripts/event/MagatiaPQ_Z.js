@@ -113,6 +113,7 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 
 function setup(level, lobbyid) {
     var eim = em.newInstance("MagatiaZ" + lobbyid);
+    eim.setPartyQuest(1205);
     eim.setProperty("level", level);
 
     eim.setIntProperty("isAlcadno", 0);

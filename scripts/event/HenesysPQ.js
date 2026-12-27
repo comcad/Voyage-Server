@@ -110,6 +110,7 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 
 function setup(level, lobbyid) {
     var eim = em.newInstance("Henesys" + lobbyid);
+    eim.setPartyQuest(1200);
     eim.setProperty("level", level);
     eim.setProperty("stage", "0");
     eim.setProperty("bunnyCake", "0");

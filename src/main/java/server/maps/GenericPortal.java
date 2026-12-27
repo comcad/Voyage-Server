@@ -33,6 +33,8 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class GenericPortal implements Portal {
+    private static final int GATE = 5;      // the door to a party quest's next stage
+
     private String name;
     private String target;
     private Point position;
@@ -126,8 +128,19 @@ public class GenericPortal implements Portal {
         }
     }
 
+    /** A gate leads nowhere until its stage is cleared, which gives it its script. (The guild quest's opens by itself.) */
+    private boolean isGateClosed() {
+        return type == GATE && scriptName == null && !"join00".equals(name);
+    }
+
     @Override
     public void enterPortal(Client c) {
+        if (isGateClosed()) {
+            c.sendPacket(PacketCreator.blockedMessage(1));
+            c.sendPacket(PacketCreator.enableActions());
+            return;
+        }
+
         boolean changed = false;
         if (getScriptName() != null) {
             try {

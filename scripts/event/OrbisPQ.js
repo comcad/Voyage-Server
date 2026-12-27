@@ -114,6 +114,7 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 
 function setup(level, lobbyid) {
     var eim = em.newInstance("Orbis" + lobbyid);
+    eim.setPartyQuest(1203);
     eim.setProperty("level", level);
 
     eim.setProperty("statusStg0", -1);

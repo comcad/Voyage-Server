@@ -114,6 +114,7 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 
 function setup(level, lobbyid) {
     var eim = em.newInstance("Kerning" + lobbyid);
+    eim.setPartyQuest(1201);
     eim.setProperty("level", level);
 
     respawnStages(eim);
