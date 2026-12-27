@@ -20,25 +20,20 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-function spawnJrBoss(mobObj) {
-    mobObj.getMap().killMonster(mobObj.getId());
-    var spawnid = mobObj.getId() - 17;
-
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    var mob = LifeFactory.getMonster(spawnid);
-    mobObj.getMap().spawnMonsterOnGroundBelow(mob, mobObj.getPosition());
-}
-
 function hit() {
     var mapObj = rm.getMap();
+    var shell = mapObj.getMonsterById(8820000);
+    if (shell == null) {
+        return;
+    }
 
-    //spawnJrBoss(mapObj.getMonsterById(8820019));
-    //spawnJrBoss(mapObj.getMonsterById(8820020));
-    //spawnJrBoss(mapObj.getMonsterById(8820021));
-    //spawnJrBoss(mapObj.getMonsterById(8820022));
-    //spawnJrBoss(mapObj.getMonsterById(8820023));
-
+    var delay = shell.getAnimationTime("die1");
     mapObj.killMonster(8820000);
+
+    var eim = rm.getEventInstance();
+    if (eim != null) {
+        eim.schedule("spawnPinkBean", delay);
+    }
 }
 
 function act() {}

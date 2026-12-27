@@ -165,9 +165,15 @@ public class LifeFactory {
         stats.setDropPeriod(DataTool.getIntConvert("dropItemPeriod", monsterInfoData, stats.getDropPeriod() / 10000) * 10000);
 
         // thanks yuxaij, Riizade, Z1peR, Anesthetic for noticing some bosses crashing players due to missing requirements
-        boolean hpbarBoss = stats.isBoss() && hpbarBosses.contains(mid);
-        stats.setTagColor(hpbarBoss ? DataTool.getIntConvert("hpTagColor", monsterInfoData, 0) : 0);
-        stats.setTagBgColor(hpbarBoss ? DataTool.getIntConvert("hpTagBgcolor", monsterInfoData, 0) : 0);
+        // a monster with a bar colour and a portrait has the boss HP bar. Some of those carry no "boss" of their own: the
+        // ones that stand for a whole boss (Horntail 8810018, Pink Bean 8820010-8820014, Balrog 8830003 and 8830010,
+        // King Pepe with a Yeti 3300005-3300007), which the game counts as their field's boss all the same
+        int tagColor = hpbarBosses.contains(mid) ? DataTool.getIntConvert("hpTagColor", monsterInfoData, 0) : 0;
+        stats.setTagColor(tagColor);
+        stats.setTagBgColor(tagColor > 0 ? DataTool.getIntConvert("hpTagBgcolor", monsterInfoData, 0) : 0);
+        if (tagColor > 0) {
+            stats.setBoss(true);
+        }
 
         for (Data idata : monsterData) {
             if (!idata.getName().equals("info")) {

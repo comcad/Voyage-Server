@@ -229,18 +229,37 @@ function noJrBossesLeft(map) {
     return map.countMonster(8820002, 8820006) == 0;
 }
 
-function spawnJrBoss(mobObj, gotKilled) {
-    if (gotKilled) {
-        spawnid = mobObj.getId() + 17;
+// a guardian (0 Ariel, 1 Solomon, 2 Rex, 3 Hugin, 4 Munin) as the statue it stands as before it has fought (8820019 up)
+// or after it has fallen (Solomon to Munin: 8820024 up)
+function findStatue(map, guardian) {
+    var statue = map.getMonsterById(8820019 + guardian);
+    if (statue == null && guardian > 0) {
+        statue = map.getMonsterById(8820023 + guardian);
+    }
+    return statue;
+}
 
-    } else {
-        mobObj.getMap().killMonster(mobObj.getId());
-        spawnid = mobObj.getId() - 17;
+function wakeGuardian(map, guardian) {
+    var statue = findStatue(map, guardian);
+    if (statue == null) {
+        return;
     }
 
+    var pos = statue.getPosition();
+    map.killMonster(statue.getId());
+
     const LifeFactory = Java.type('server.life.LifeFactory');
-    var mob = LifeFactory.getMonster(spawnid);
-    mobObj.getMap().spawnMonsterOnGroundBelow(mob, mobObj.getPosition());
+    map.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8820002 + guardian), pos);
+}
+
+// the real Pink Bean, once the one nobody can hurt has broken (scheduled by reactor 2708000)
+function spawnPinkBean(eim) {
+    var map = eim.getMapInstance(270050100);
+    if (map.getMonsterById(8820001) == null) {
+        const LifeFactory = Java.type('server.life.LifeFactory');
+        const Point = Java.type('java.awt.Point');
+        map.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8820001), new Point(5, -42));
+    }
 }
 
 function monsterKilled(mob, eim) {
@@ -283,7 +302,7 @@ function startWave(eim) {
     var stage = eim.getProperty("stage");
 
     for (var i = 1; i <= stage; i++) {
-        spawnJrBoss(mapObj.getMonsterById(8820019 + (i % 5)), false);
+        wakeGuardian(mapObj, i % 5);
     }
 }
 
