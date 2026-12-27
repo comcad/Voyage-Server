@@ -130,7 +130,14 @@ function setup(level, lobbyid) {
     return eim;
 }
 
-function afterSetup(eim) {}
+// Growlie's banner across the top of the screen, for everyone on the hill (20 seconds)
+function growlieSays(eim, text) {
+    eim.getMapInstance(entryMap).startMapEffect(text, 5120016, 20000);
+}
+
+function afterSetup(eim) {
+    growlieSays(eim, "Plant the Primrose Seed around the moon! The Moon Bunnies will start pounding the mill.");
+}
 
 function respawnStages(eim) {
     eim.getInstanceMap(910010000).instanceMapRespawn();
@@ -269,9 +276,10 @@ function friendlyDamaged(eim, mob) {
         var bunnyDamage = eim.getIntProperty("bunnyDamaged") + 1;
         if (bunnyDamage > 5) {
             const PacketCreator = Java.type('tools.PacketCreator');
-            broadcastMessage(PacketCreator.serverNotice(6, "The Moon Bunny is feeling sick. Please protect it so it can make delicious rice cakes."));
-            eim.setIntProperty("bunnyDamaged", 0);
+            mob.getMap().broadcastMessage(PacketCreator.serverNotice(6, "The Moon Bunny is feeling sick. Please protect it so it can make delicious rice cakes."));
+            bunnyDamage = 0;
         }
+        eim.setIntProperty("bunnyDamaged", bunnyDamage);
     }
 }
 

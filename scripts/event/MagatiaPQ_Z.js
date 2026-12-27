@@ -322,6 +322,7 @@ function yuleteAction(eim) {
     var mob1 = 9300143, mob2 = 9300144;
 
     mapobj.destroyNPC(2112000);
+    mapobj.startMapEffect("Please defeat all the monsters!", 5120021, 20000);
 
     const LifeFactory = Java.type('server.life.LifeFactory');
     const Point = Java.type('java.awt.Point');

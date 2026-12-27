@@ -166,6 +166,10 @@ function playerLeft(eim, player) {
 }
 
 function changedMap(eim, player, mapid) {
+    // no clock runs at a rest stop; the leader starts the next section's
+    if (mapid >= 970030001 && mapid <= 970030010 && eim.isTimerStarted()) {
+        eim.stopEventTimer();
+    }
     if (mapid < minMapId || mapid > maxMapId) {
         if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
             eim.unregisterPlayer(player);

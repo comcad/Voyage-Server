@@ -11,6 +11,7 @@ function act() {
             var map = eim.getMapInstance(rm.getReactor().getMap().getId());
             map.allowSummonState(true);
             map.spawnMonsterOnGroundBelow(9300061, -183, -433);
+            map.startMapEffect("Protect the Moon Bunny that's pounding the mill, and gather up 10 Moon Bunny's Rice Cakes!", 5120016, 20000);
         }
     }
 }

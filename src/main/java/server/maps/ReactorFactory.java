@@ -128,7 +128,7 @@ public class ReactorFactory {
                                     Pair<Integer, Integer> reactItem = null;
                                     int type = DataTool.getIntConvert("type", fknexon);
                                     if (type == 100) { //reactor waits for item
-                                        reactItem = new Pair<>(DataTool.getIntConvert("0", fknexon), DataTool.getIntConvert("1", fknexon));
+                                        reactItem = new Pair<>(DataTool.getIntConvert("0", fknexon), DataTool.getIntConvert("1", fknexon, 1));   // (no count means one)
                                         if (!areaSet || loadArea) { //only set area of effect for item-triggered reactors once
                                             stats.setTL(DataTool.getPoint("lt", fknexon));
                                             stats.setBR(DataTool.getPoint("rb", fknexon));

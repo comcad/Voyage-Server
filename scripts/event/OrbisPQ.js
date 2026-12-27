@@ -34,7 +34,7 @@ var clearMap = 920011300;
 var minMapId = 920010000;
 var maxMapId = 920011300;
 
-var eventTime = 45;     // 45 minutes
+var eventTime = 60;     // 60 minutes
 
 const maxLobbies = 1;
 

@@ -141,7 +141,7 @@ function action(mode, type, selection) {
         } else if (status == 1) {
             if (state == 2) {
                 var restSpot = ((cm.getMapId() - 1) % 5) + 1;
-                cm.getPlayer().getEventInstance().restartEventTimer(restSpot * 4 * 60000);  // adds (restspot number * 4) minutes
+                cm.getPlayer().getEventInstance().restartEventTimer([10, 15, 20, 30][Math.min(restSpot, 4) - 1] * 60000);  // the sections after the first: 10, 15, 20 and 30 minutes
                 cm.getPlayer().getEventInstance().warpEventTeam(970030100 + cm.getEventInstance().getIntProperty("lobby") + (500 * restSpot));
 
                 cm.dispose();
