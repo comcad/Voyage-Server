@@ -31,13 +31,14 @@ function hit() {
         var done = eim.getIntProperty("statusStg3") + 1;
         eim.setIntProperty("statusStg3", done);
 
+        // the door lights up with each full beaker and opens with the third
+        var reactname = (eim.getIntProperty("isAlcadno") == 0) ? "rnj2_door" : "jnr2_door";
+        rm.getMap().getReactorByName(reactname).forceHitReactor(done);
+
         if (done == 3) {
             eim.showClearEffect();
             eim.giveEventPlayersStageReward(3);
             rm.getMap().killAllMonsters();
-
-            var reactname = (eim.getIntProperty("isAlcadno") == 0) ? "rnj2_door" : "jnr2_door";
-            rm.getMap().getReactorByName(reactname).hitReactor(rm.getClient());
         }
     }
 }

@@ -60,7 +60,7 @@ function start() {
             eim.giveEventPlayersStageReward(1);
             eim.setIntProperty("statusStg1", 1);
 
-            cm.getMap().getReactorByName("d00").hitReactor(cm.getClient());
+            cm.getMap().getReactorByName("d00").forceHitReactor(1);
         }
     } else {
         cm.sendNext("There is nothing here.");

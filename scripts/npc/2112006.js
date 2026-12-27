@@ -65,7 +65,7 @@ function action(mode, type, selection) {
 
                     if (door.getState() == 0) {
                         cm.sendNext("Let me open the door for you.");
-                        door.hitReactor(cm.getClient());
+                        door.forceHitReactor(1);
                     } else {
                         cm.sendNext("Please hurry, Juliet is in trouble.");
                     }
@@ -83,7 +83,7 @@ function action(mode, type, selection) {
                         eim.setIntProperty("statusStg4", 1);
 
                         cm.getMap().killAllMonsters();
-                        cm.getMap().getReactorByName("rnj3_out3").hitReactor(cm.getClient());
+                        cm.getMap().getReactorByName("rnj3_out3").forceHitReactor(1);
                     } else {
                         cm.sendOk("Please let your leader pass the files to me.");
                     }

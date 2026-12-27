@@ -283,6 +283,7 @@ public class Reactor extends AbstractMapObject {
                                         }
                                     } else {//item-triggered on final step
                                         map.broadcastMessage(PacketCreator.triggerReactor(this, stance));
+                                        refreshReactorTimeout();    // it goes back by itself when its data says so
                                     }
 
                                     ReactorScriptManager.getInstance().act(c, this);

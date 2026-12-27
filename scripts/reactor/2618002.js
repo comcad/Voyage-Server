@@ -31,5 +31,5 @@ function act() {
     var reactname = (isAlcadno == 0) ? "rnj31_out" : "jnr31_out";
     var reactmap = (isAlcadno == 0) ? 926100201 : 926110201;
 
-    eim.getMapInstance(reactmap).getReactorByName(reactname).hitReactor(rm.getClient());
+    eim.getMapInstance(reactmap).getReactorByName(reactname).forceHitReactor(1);
 }
