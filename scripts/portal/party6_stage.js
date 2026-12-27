@@ -2,6 +2,11 @@ function enter(pi) {
     switch (pi.getMapId()) {
         case 930000000:
             pi.playPortalSound();
+            pi.warp(930000010, 0);
+            return true;
+            break;
+        case 930000010:
+            pi.playPortalSound();
             pi.warp(930000100, 0);
             return true;
             break;

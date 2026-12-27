@@ -104,6 +104,7 @@ function action(mode, type, selection) {
                         var mapobj = eim.getMapInstance(926110401);
                         var bossobj = LifeFactory.getMonster(9300151);
                         mapobj.spawnMonsterOnGroundBelow(bossobj, new Point(250, 100));
+                        mapobj.startMapEffect("Please protect Romeo by defeating Frankenroid!", 5120022, 20000);
 
                         eim.setIntProperty("statusStg7", 1);
                         eim.setIntProperty("yuletePassed", -1);
@@ -114,6 +115,7 @@ function action(mode, type, selection) {
                         var mapobj = eim.getMapInstance(926110401);
                         var bossobj = LifeFactory.getMonster(9300152);
                         mapobj.spawnMonsterOnGroundBelow(bossobj, new Point(250, 100));
+                        mapobj.startMapEffect("Please protect Romeo by defeating Frankenroid!", 5120022, 20000);
 
                         eim.setIntProperty("statusStg7", 2);
                         eim.setIntProperty("yuletePassed", -1);

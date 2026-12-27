@@ -106,6 +106,7 @@ function action(mode, type, selection) {
 
                         //mapobj.spawnMonsterWithEffect(bossobj, 13, new Packages.java.awt.Point(250, 100));
                         mapobj.spawnMonsterOnGroundBelow(bossobj, new Point(250, 100));
+                        mapobj.startMapEffect("Please protect Juliet by defeating Frankenroid!", 5120021, 20000);
 
                         eim.setIntProperty("statusStg7", 1);
                         eim.setIntProperty("yuletePassed", -1);
@@ -118,6 +119,7 @@ function action(mode, type, selection) {
 
                         //mapobj.spawnMonsterWithEffect(bossobj, 14, new Packages.java.awt.Point(250, 100));
                         mapobj.spawnMonsterOnGroundBelow(bossobj, new Point(250, 100));
+                        mapobj.startMapEffect("Please protect Juliet by defeating Frankenroid!", 5120021, 20000);
 
                         eim.setIntProperty("statusStg7", 2);
                         eim.setIntProperty("yuletePassed", -1);

@@ -145,6 +145,8 @@ function changedMap(eim, player, mapid) {
         } else {
             eim.unregisterPlayer(player);
         }
+    } else if (mapid == exitMap && eim.isEventCleared() && eim.isTimerStarted()) {
+        eim.stopEventTimer();       // no clock by the fountain
     }
 }
 
@@ -238,7 +240,7 @@ function monsterKilled(mob, eim, hasKiller) {
 
     if (isPoisonGolem(mob)) {
         eim.showClearEffect(map.getId());
-        eim.clearPQ();
+        eim.setEventCleared();      // the clock runs on until they leave
     } else if (map.countMonsters() == 0) {
         var stage = ((map.getId() % 1000) / 100);
 

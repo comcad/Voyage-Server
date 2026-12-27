@@ -81,6 +81,8 @@ function action(mode, type, selection) {
                         }
                     }
                 }
+            } else if (mapid == 930000700) {
+                cm.sendNext(ellinStr);
             } else {
                 cm.sendYesNo(ellinStr + "\r\n\r\nIt may be you are #rwilling to quit#k? Please double-think it, maybe your partners are still trying this instance.");
             }

@@ -439,12 +439,12 @@ function monsterKilled(mob, eim) {
 
         eim.spawnNpc(2112005, new java.awt.Point(-370, -150), map);
 
-        var gain = (eim.getIntProperty("escortFail") == 1) ? 90000 : ((mob.getId() == 9300139) ? 105000 : 140000);
+        var gain = (eim.getIntProperty("escortFail") == 1) ? 90000 : ((mob.getId() == 9300151) ? 105000 : 140000);
         eim.giveEventPlayersExp(gain);
 
         map.killAllMonstersNotFriendly();
 
-        if (mob.getId() == 9300139) {
+        if (mob.getId() == 9300151) {
             eim.setIntProperty("normalClear", 1);
         }
 
