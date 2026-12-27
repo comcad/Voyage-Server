@@ -36,6 +36,8 @@ var maxMapId = 910010400;
 
 var eventTime = 10;     // 10 minutes
 
+const riceCake = 4001101;   // made on the hill; also what each run pays, and Tory takes 20 for a hat
+
 const maxLobbies = 1;
 
 function init() {
@@ -70,17 +72,12 @@ function setEventRequirements() {
 }
 
 function setEventExclusives(eim) {
-    var itemSet = [4001095, 4001096, 4001097, 4001098, 4001099, 4001100, 4001101];
+    var itemSet = [4001095, 4001096, 4001097, 4001098, 4001099, 4001100];
     eim.setExclusiveItems(itemSet);
 }
 
 function setEventRewards(eim) {
-    var itemSet, itemQty, evLevel, expStages;
-
-    evLevel = 1;    //Rewards at clear PQ
-    itemSet = [4001158];
-    itemQty = [1];
-    eim.setEventRewards(evLevel, itemSet, itemQty);
+    var expStages;
 
     expStages = [1600];    //bonus exp given on CLEAR stage signal
     eim.setEventClearStageExp(expStages);
@@ -147,6 +144,7 @@ function respawnStages(eim) {
 }
 
 function playerEntry(eim, player) {
+    eim.setIntProperty("cakes" + player.getId(), player.getItemQuantity(riceCake, false));
     var map = eim.getMapInstance(entryMap);
     player.changeMap(map, map.getPortal(0));
 }
@@ -165,7 +163,13 @@ function bunnyDefeated(eim) {
     end(eim);
 }
 
-function playerUnregistered(eim, player) {}
+// The cakes from the hill stay there; the ones saved from earlier runs are kept
+function playerUnregistered(eim, player) {
+    var extra = player.getItemQuantity(riceCake, false) - eim.getIntProperty("cakes" + player.getId());
+    if (extra > 0) {
+        player.getAbstractPlayerInteraction().gainItem(riceCake, -extra);
+    }
+}
 
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);

@@ -59,6 +59,7 @@ function action(mode, type, selection) {
                 cm.sendYesNo("Would you like to exit the bonus now?");
             } else {
                 cm.warp(910010400);
+                cm.getPlayer().sendPacket(Java.type('tools.PacketCreator').removeClock());    // the time left is for those still hunting
                 cm.dispose();
 
             }

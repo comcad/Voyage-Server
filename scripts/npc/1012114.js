@@ -15,6 +15,11 @@ function clearStage(stage, eim) {
     eim.giveEventPlayersStageReward(stage);
 }
 
+// the rice cakes of this run, without the ones saved from earlier runs
+function cakesFromHere() {
+    return cm.itemQuantity(4001101) - cm.getEventInstance().getIntProperty("cakes" + cm.getPlayer().getId());
+}
+
 function start() {
     status = -1;
     action(1, 0, 0);
@@ -48,8 +53,8 @@ function action(mode, type, selection) {
             if (chosen == 0) {
                 cm.sendNext("This place can be best described as the prime spot where you can taste the delicious rice cakes made by Moon Bunny every full moon.");
             } else if (chosen == 1) {
-                if (cm.haveItem(4001101, 10)) {
-                    cm.sendNext("Oh... isn't this rice cake made by Moon Bunny? Please hand me the rice cake. Mmmm ... these seems delicious. Please come see me next time for more #b#t4001101##k. Have a safe trip home!");
+                if (cakesFromHere() >= 10) {
+                    cm.sendNext("Oh... isn't this rice cake made by Moon Bunny? Please hand me the rice cake.");
                 } else {
                     cm.sendOk("I advise you to check and make sure that you have indeed gathered up #b10 #t4001101#s#k.");
                     cm.dispose();
@@ -64,16 +69,7 @@ function action(mode, type, selection) {
             if (chosen == 0) {
                 cm.sendNextPrev("Gather up the primrose seeds from the primrose leaves all over this area, and plant the seeds at the footing near the crescent moon to see the primrose bloom. There are 6 types of primroses, and all of them require different footings. It is imperative that the footing fits the seed of the flower.");
             } else if (chosen == 1) {
-                cm.gainItem(4001101, -10);
-
-                var eim = cm.getEventInstance();
-                clearStage(1, eim);
-
-                var map = eim.getMapInstance(cm.getPlayer().getMapId());
-                map.killAllMonstersNotFriendly();
-
-                eim.clearPQ();
-                cm.dispose();
+                cm.sendNextPrev("Mmmm ... this is delicious. Please come see me next time for more #b#t4001101##k. Have a safe trip home!");
             } else {
                 if (mode == 1) {
                     cm.warp(910010300);
@@ -85,6 +81,22 @@ function action(mode, type, selection) {
         } else if (status == 3) {
             if (chosen == 0) {
                 cm.sendNextPrev("When the flowers of primrose blooms, the full moon will rise, and that's when the Moon Bunnies will appear and start pounding the mill. Your task is to fight off the monsters to make sure that Moon Bunny can concentrate on making the best rice cake possible.");
+            } else if (chosen == 1) {
+                if (cakesFromHere() < 10) {
+                    cm.dispose();
+                    return;
+                }
+
+                cm.gainItem(4001101, -10);
+
+                var eim = cm.getEventInstance();
+                clearStage(1, eim);
+
+                var map = eim.getMapInstance(cm.getPlayer().getMapId());
+                map.killAllMonstersNotFriendly();
+
+                eim.clearPQ();
+                cm.dispose();
             }
         } else if (status == 4) {
             if (chosen == 0) {
