@@ -24,8 +24,9 @@
  */
 
 var isPq = true;
-var minPlayers = 4, maxPlayers = 6;
-var minLevel = 44, maxLevel = 55;
+var minPlayers = 3, maxPlayers = 5;    // to start
+var stayPlayers = 3;       // with fewer than this the run is over
+var minLevel = 45, maxLevel = 55;
 var entryMap = 930000000;
 var exitMap = 930000800;
 var recruitMap = 300030100;
@@ -139,7 +140,7 @@ function respawnStg2(eim) {
 
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+        if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
             eim.unregisterPlayer(player);
             end(eim);
         } else {
@@ -182,7 +183,7 @@ function playerLeft(eim, player) {
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) { // player presses ok on the death pop up.
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -192,7 +193,7 @@ function playerRevive(eim, player) { // player presses ok on the death pop up.
 
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         end(eim);
     } else {
         playerExit(eim, player);
@@ -200,7 +201,7 @@ function playerDisconnected(eim, player) {
 }
 
 function leftParty(eim, player) {
-    if (eim.isEventTeamLackingNow(false, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(false, stayPlayers, player)) {
         end(eim);
     } else {
         playerLeft(eim, player);
