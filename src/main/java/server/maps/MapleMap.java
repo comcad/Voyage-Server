@@ -791,6 +791,14 @@ public class MapleMap {
         dropItemsFromMonsterOnMap(list, pos, d, chRate, droptype, mobpos, chr, mob, delay);
     }
 
+    /** What a monster would have dropped, dropped at a place of this map instead. */
+    public void dropLootOf(final int mobId, final Character chr, final Point pos) {
+        Monster mob = LifeFactory.getMonster(mobId);
+        mob.setMap(this);
+        mob.setPosition(pos);
+        dropFromMonster(chr, mob, false, (short) 0);
+    }
+
     public void dropFromFriendlyMonster(final Character chr, final Monster mob) {
         dropFromMonster(chr, mob, true, (short) 0);
     }

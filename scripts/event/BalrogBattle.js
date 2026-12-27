@@ -38,8 +38,10 @@ var minMobId = 8830000;
 var maxMobId = 8830006;
 var bossMobId = 8830003;
 
-var eventTime = 60;         // 60 minutes
-var releaseClawTime = 1;
+var eventTime = 30;         // 30 minutes
+var releaseClawTime = 600;    // seconds until Balrog frees his left claw
+var minHeldDamage = 50000;    // hit him for less than this until then and Mu Young pulls everyone out
+var treasureTime = 2;         // minutes in the treasure room
 
 const maxLobbies = 1;
 
@@ -120,10 +122,11 @@ function setup(level, lobbyid) {
     var eim = em.newInstance("Balrog" + lobbyid);
     eim.setProperty("level", level);
     eim.setProperty("boss", "0");
+    eim.setProperty("treasure", "0");
 
     eim.getInstanceMap(105100300).resetPQ(level);
     eim.getInstanceMap(105100301).resetPQ(level);
-    eim.schedule("releaseLeftClaw", releaseClawTime * 60000);
+    eim.schedule("releaseLeftClaw", releaseClawTime * 1000);
 
     respawnStages(eim);
     eim.startEventTimer(eventTime * 60000);
@@ -139,22 +142,52 @@ function afterSetup(eim) {
 function respawnStages(eim) {}
 
 function releaseLeftClaw(eim) {
+    if (eim.isEventCleared() || eim.getPlayers().isEmpty()) {
+        return;
+    }
+
+    var fight = eim.getObjectProperty("fight");
+    if (fight.getHeldDamage() < minHeldDamage) {
+        var players = eim.getPlayers();
+        end(eim);
+        for (var i = 0; i < players.size(); i++) {
+            players.get(i).dropMessage(1, "Mu Young: That was a close call!! I can't believe you tried to fight Balrog when you are so weak... Draw Balrog's attention and continue hitting him for 10 minutes while I seal him up.");
+        }
+        return;
+    }
+
+    fight.wake();
     eim.getInstanceMap(entryMap).killMonster(8830006);
+}
+
+function monsterRevive(eim, mob) {
+    if (mob.getId() == 8830001) {     // the left claw, free
+        eim.getObjectProperty("fight").addPart(mob);
+    }
 }
 
 function spawnBalrog(eim) {
     var mapObj = eim.getInstanceMap(entryMap);
 
-    const LifeFactory = Java.type('server.life.LifeFactory');
+    const BalrogFight = Java.type('server.life.BalrogFight');
     const Point = Java.type('java.awt.Point');
-    mapObj.spawnFakeMonsterOnGroundBelow(LifeFactory.getMonster(8830000), new Point(412, 258));
-    mapObj.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8830002), new Point(412, 258));
-    mapObj.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8830006), new Point(412, 258));
+    eim.setObjectProperty("fight", new BalrogFight(mapObj, bossMobId, 8830000, 8830002, 8830006, new Point(412, 258)));
+    mapObj.startMapEffect("Mu Young : Please keep Balrog from moving until I restore the power of the seal.", 5120025, 20000);
 }
 
-function spawnSealedBalrog(eim) {
-    const Point = Java.type('java.awt.Point');
-    eim.getInstanceMap(entryMap).spawnMonsterOnGroundBelow(LifeFactory.getMonster(bossMobId), new Point(412, 258));
+function lastWords(eim) {
+    eim.getObjectProperty("fight").finish();
+    eim.schedule("toTreasure", 3000);
+}
+
+function toTreasure(eim) {
+    if (eim.getIntProperty("treasure") == 1) {
+        return;
+    }
+
+    eim.setIntProperty("treasure", 1);
+    eim.warpEventTeam(clearMap);
+    eim.restartEventTimer(treasureTime * 60000);
 }
 
 function playerEntry(eim, player) {
@@ -163,6 +196,11 @@ function playerEntry(eim, player) {
 }
 
 function scheduledTimeout(eim) {
+    if (eim.isEventCleared() && eim.getIntProperty("treasure") == 0) {     // time ran out over his last words
+        toTreasure(eim);
+        return;
+    }
+
     end(eim);
 }
 
@@ -243,32 +281,19 @@ function isUnsealedBalrog(mob) {
     return balrogid >= 0 && balrogid <= 2;
 }
 
-function isBalrogBody(mob) {
-    return mob.getId() == minMobId;
-}
-
 function monsterKilled(mob, eim) {
     if (isUnsealedBalrog(mob)) {
-        var count = eim.getIntProperty("boss");
+        var count = eim.getIntProperty("boss") + 1;
+        eim.setIntProperty("boss", count);
 
-        if (count == 2) {
-            eim.showClearEffect();
-            eim.clearPQ();
+        if (count == 3) {
+            eim.setEventCleared();
+            eim.restartEventTimer(eim.getTimeLeft());     // the clock runs on over his last words
 
             eim.dispatchRaiseQuestMobCount(bossMobId, entryMap);
             eim.dispatchRaiseQuestMobCount(9101003, entryMap); // thanks Atoot for noticing quest not getting updated after boss kill
             mob.getMap().broadcastBalrogVictory(eim.getLeader().getName());
-        } else {
-            if (count == 1) {
-                var mapobj = eim.getInstanceMap(entryMap);
-                mapobj.makeMonsterReal(mapobj.getMonsterById(8830000));
-            }
-
-            eim.setIntProperty("boss", count + 1);
-        }
-
-        if (isBalrogBody(mob)) {
-            eim.schedule("spawnSealedBalrog", 10 * 1000);
+            eim.schedule("lastWords", mob.getId() == 8830000 ? 7700 : 1500);     // once his body is down
         }
     }
 }

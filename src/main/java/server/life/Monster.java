@@ -112,6 +112,7 @@ public class Monster extends AbstractLoadedLife {
     private int parentMobOid = 0;
     private int spawnEffect = 0;
     private final HashMap<Integer, AtomicLong> takenDamage = new HashMap<>();
+    private volatile boolean hpHeld = false;
     private ScheduledFuture<?> monsterItemDrop = null;
     private Runnable removeAfterAction = null;
     private boolean availablePuppetUpdate = true;
@@ -455,7 +456,7 @@ public class Monster extends AbstractLoadedLife {
      * @param stayAlive
      */
     private void applyDamage(Character from, int damage, boolean stayAlive, boolean fake) {
-        Integer trueDamage = applyAndGetHpDamage(damage, stayAlive);
+        Integer trueDamage = hpHeld && !fake ? heldDamage(damage) : applyAndGetHpDamage(damage, stayAlive);
         if (trueDamage == null) {
             return;
         }
@@ -475,6 +476,20 @@ public class Monster extends AbstractLoadedLife {
         }
 
         broadcastMobHpBar(from);
+    }
+
+    /** While held, hits land and are told to the listeners but take no HP. */
+    public void setHpHeld(boolean held) {
+        hpHeld = held;
+    }
+
+    private Integer heldDamage(int damage) {
+        return isAlive() ? Math.min(damage, getHp()) : null;
+    }
+
+    /** Who hit it is forgotten: nobody gets a quest count for its death. */
+    void forgetAttackers() {
+        takenDamage.clear();
     }
 
     public void applyFakeDamage(Character from, int damage, boolean stayAlive) {
