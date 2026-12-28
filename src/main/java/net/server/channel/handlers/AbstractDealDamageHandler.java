@@ -23,10 +23,14 @@ package net.server.channel.handlers;
 
 import client.BuffStat;
 import client.Character;
+import client.CustomSkill;
 import client.Job;
 import client.Skill;
 import client.SkillFactory;
 import client.autoban.AutobanFactory;
+import client.inventory.InventoryType;
+import client.inventory.Item;
+import client.inventory.manipulator.InventoryManipulator;
 import client.status.MonsterStatus;
 import client.status.MonsterStatusEffect;
 import config.YamlConfig;
@@ -114,6 +118,27 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 public abstract class AbstractDealDamageHandler extends AbstractPacketHandler {
     private static final int EXPLODED_MESO_SPREAD_DELAY = 100;
     private static final int EXPLODED_MESO_MAX_DELAY = 1000;
+
+    /**
+     * Uses up the star, bullet or arrow a skill made in the editor takes: its item number, 0 for a skill that takes none,
+     * or -1 when the attack can't go (none left, or the skill is still cooling down).
+     */
+    protected static int payAmmo(AttackInfo attack, Character chr) {
+        Skill skill = attack.skill != 0 ? SkillFactory.getSkill(attack.skill) : null;
+        CustomSkill made = skill == null ? null : skill.getCustom();
+        if (made == null || !made.usesAmmo()) {
+            return 0;
+        }
+        StatEffect effect = attack.getAttackEffect(chr, skill);
+        Item item = made.findAmmo(chr);
+        if (effect == null || item == null || (effect.getCooldown() > 0 && chr.skillIsCooling(attack.skill))) {
+            chr.sendPacket(PacketCreator.enableActions());
+            return -1;
+        }
+        int id = item.getItemId();
+        InventoryManipulator.removeFromSlot(chr.getClient(), InventoryType.USE, item.getPosition(), (short) made.takes(), false, true);
+        return id;
+    }
 
     public static class AttackInfo {
 

@@ -60,6 +60,10 @@ public final class MagicDamageHandler extends AbstractDealDamageHandler {
             }
         }
 
+        if (payAmmo(attack, chr) < 0) {
+            return;
+        }
+
         if (MapId.isDojo(chr.getMap().getId()) && attack.numAttacked > 0) {
             chr.setDojoEnergy(chr.getDojoEnergy() + +YamlConfig.config.server.DOJO_ENERGY_ATK);
             c.sendPacket(PacketCreator.getEnergy("energy", chr.getDojoEnergy()));

@@ -69,6 +69,10 @@ public final class CloseRangeDamageHandler extends AbstractDealDamageHandler {
             }
         }
 
+        if (payAmmo(attack, chr) < 0) {
+            return;
+        }
+
         if (chr.getDojoEnergy() < 10000 && (attack.skill == 1009 || attack.skill == 10001009 || attack.skill == 20001009)) // PE hacking or maybe just lagging
         {
             return;
