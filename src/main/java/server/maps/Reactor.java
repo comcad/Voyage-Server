@@ -47,6 +47,7 @@ public class Reactor extends AbstractMapObject {
     private final ReactorStats stats;
     private byte state;
     private byte evstate;
+    private byte itemEvent = 0;
     private int delay;
     private MapleMap map;
     private String name;
@@ -101,8 +102,28 @@ public class Reactor extends AbstractMapObject {
         return state;
     }
 
+    /** Any of the state's items is taken, each with what follows from it, instead of only the one of setEventState. */
+    public static final byte ANY_EVENT = -1;
+
     public void setEventState(byte substate) {
         this.evstate = substate;
+    }
+
+    /** Which of the state's events this item sets off, or -1. */
+    public byte getItemEvent(int itemId, int quantity) {
+        byte first = evstate == ANY_EVENT ? 0 : evstate, last = evstate == ANY_EVENT ? (byte) (stats.getStateSize(state) - 1) : evstate;
+        for (byte i = first; i <= last; i++) {
+            Pair<Integer, Integer> item = getReactItem(i);
+            if (item != null && item.getLeft() == itemId && item.getRight() == quantity) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** With ANY_EVENT: the event the item just taken belongs to. */
+    public void setItemEvent(byte event) {
+        this.itemEvent = event;
     }
 
     public byte getEventState() {
@@ -263,7 +284,7 @@ public class Reactor extends AbstractMapObject {
                     int reactorType = stats.getType(state);
                     if (reactorType < 999 && reactorType != -1) {//type 2 = only hit from right (kerning swamp plants), 00 is air left 02 is ground left
                         if (!(reactorType == 2 && (stance == 0 || stance == 2))) { //get next state
-                            for (byte b = 0; b < stats.getStateSize(state); b++) {//YAY?
+                            for (byte b = evstate == ANY_EVENT ? itemEvent : 0; b < stats.getStateSize(state); b++) {//YAY?
                                 List<Integer> activeSkills = stats.getActiveSkills(state, b);
                                 if (activeSkills != null) {
                                     if (!activeSkills.contains(skillid)) {

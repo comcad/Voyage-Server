@@ -1,10 +1,15 @@
+function count(pi, maps) {
+    return maps.reduce((n, map) => n + pi.getEventInstance().getMapInstance(map).getCharacters().size(), 0);
+}
+
+// One at a time
 function enter(pi) {
-    if (pi.getEventInstance().getIntProperty("statusStg8") == 1) {
-        pi.playPortalSound();
-        pi.warp(920010910, 0);
-        return true;
-    } else {
-        pi.playerMessage(5, "The storage is currently inaccessible, as the powers of the Pixies remains active within the tower.");
+    if (count(pi, [920010910, 920010911, 920010912]) > 0) {
+        pi.playerMessage(5, "Someone is already inside.");
         return false;
     }
+
+    pi.playPortalSound();
+    pi.warp(920010910, 1);
+    return true;
 }

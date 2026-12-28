@@ -1,30 +1,38 @@
-/*
-	This file is part of the OdinMS Maple Story Server
-    Copyright (C) 2008 Patrick Huy <patrick.huy@frz.cc>
-		       Matthias Butz <matze@odinms.de>
-		       Jan Christian Meyer <vimes@odinms.de>
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as
-    published by the Free Software Foundation version 3 as published by
-    the Free Software Foundation. You may not use, modify or distribute
-    this program under any other version of the GNU Affero General Public
-    License.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-/*@author Ronan
- *Reactor : OrbisPQ Bonus Reactor - 2002018.js
- * Drops all the Bonus Items
- */
-
+// A box of the jail storage's second box: item (0: mesos), how many, chance in a million
 function act() {
-    rm.sprayItems(true, 1, 100, 400, 15);
+    rm.dropFrom(Java.to([
+        2000006, 1, 900000,
+        2000006, 1, 600000,
+        2000006, 1, 300000,
+        2000006, 1, 300000,
+        2000006, 1, 300000,
+        1082060, 1, 40000,
+        1082104, 1, 40000,
+        2000004, 1, 600000,
+        2000004, 1, 300000,
+        2000004, 1, 100000,
+        2000004, 1, 100000,
+        2000004, 1, 100000,
+        1082093, 1, 40000,
+        1082096, 1, 40000,
+        2000005, 1, 400000,
+        2000005, 1, 200000,
+        2000005, 1, 100000,
+        2000005, 1, 100000,
+        2000005, 1, 100000,
+        1082087, 1, 40000,
+        1082099, 1, 40000,
+        2020014, 1, 500000,
+        2020014, 1, 300000,
+        2020014, 1, 100000,
+        2020014, 1, 100000,
+        2020014, 1, 100000,
+        1082090, 1, 40000,
+        1082107, 1, 40000,
+        2020013, 1, 500000,
+        2020013, 1, 300000,
+        2020013, 1, 100000,
+        2020013, 1, 100000,
+        2020013, 1, 100000
+    ], "int[]"));
 }

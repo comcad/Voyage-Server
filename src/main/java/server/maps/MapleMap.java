@@ -2166,7 +2166,7 @@ public class MapleMap {
             final Reactor react = (Reactor) o;
 
             if (react.getReactorType() == 100) {
-                if (react.getReactItem(react.getEventState()).getLeft() == item.getItemId() && react.getReactItem(react.getEventState()).getRight() == item.getQuantity()) {
+                if (react.getItemEvent(item.getItemId(), item.getQuantity()) >= 0) {
 
                     if (react.getArea().contains(drop.getPosition())) {
                         registerMapSchedule(new ActivateItemReactor(drop, react, c), 5000);
@@ -2179,8 +2179,6 @@ public class MapleMap {
 
     public void searchItemReactors(final Reactor react) {
         if (react.getReactorType() == 100) {
-            Pair<Integer, Integer> reactProp = react.getReactItem(react.getEventState());
-            int reactItem = reactProp.getLeft(), reactQty = reactProp.getRight();
             Rectangle reactArea = react.getArea();
 
             List<MapItem> list;
@@ -2197,7 +2195,7 @@ public class MapleMap {
                     if (!drop.isPickedUp()) {
                         final Item item = drop.getItem();
 
-                        if (item != null && reactItem == item.getItemId() && reactQty == item.getQuantity()) {
+                        if (item != null && react.getItemEvent(item.getItemId(), item.getQuantity()) >= 0) {
                             if (reactArea.contains(drop.getPosition())) {
                                 Client owner = drop.getOwnerClient();
                                 if (owner != null) {
@@ -3433,6 +3431,14 @@ public class MapleMap {
                             if (mapitem.isPickedUp()) {
                                 return;
                             }
+
+                            // (the state may have changed since the item fell)
+                            byte event = reactor.getItemEvent(mapitem.getItem().getItemId(), mapitem.getItem().getQuantity());
+                            if (event < 0) {
+                                return;
+                            }
+                            reactor.setItemEvent(event);
+
                             mapitem.setPickedUp(true);
                             unregisterItemDrop(mapitem);
 

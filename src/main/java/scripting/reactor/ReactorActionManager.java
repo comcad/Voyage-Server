@@ -216,6 +216,41 @@ public class ReactorActionManager extends AbstractPlayerInteraction {
         }
     }
 
+    /**
+     * Drops what a box holds, one after another: for each three numbers the item (0: mesos), how many, and the chance in
+     * a million. Every entry is tried for itself.
+     */
+    public void dropFrom(int... contents) {
+        Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
+
+        List<int[]> drops = new ArrayList<>();
+        for (int i = 0; i + 2 < contents.length; i += 3) {
+            if (Math.random() * 1000000 < contents[i + 2]) {
+                drops.add(new int[]{contents[i], contents[i + 1]});
+            }
+        }
+        Collections.shuffle(drops);
+
+        MapleMap map = reactor.getMap();
+        ItemInformationProvider ii = ItemInformationProvider.getInstance();
+        Point dropPos = new Point(reactor.getPosition().x - 12 * drops.size(), reactor.getPosition().y);
+        short delay = 0;
+        for (int[] drop : drops) {
+            if (drop[0] == 0) {
+                map.spawnMesoDrop(drop[1] * c.getWorldServer().getMesoRate(), map.calcDropPos(new Point(dropPos), reactor.getPosition()), reactor, chr, false, (byte) 2, delay);
+            } else {
+                boolean equip = ItemConstants.getInventoryType(drop[0]) == InventoryType.EQUIP;
+                Item item = equip ? ii.randomizeStats((Equip) ii.getEquipById(drop[0])) : new Item(drop[0], (short) 0, (short) drop[1]);
+                map.dropFromReactor(chr, reactor, item, new Point(dropPos), (short) -1, delay);
+            }
+            dropPos.x += 25;
+            delay += 200;
+        }
+    }
+
     private List<ReactorDropEntry> getDropChances() {
         return ReactorScriptManager.getInstance().getDrops(reactor.getId());
     }

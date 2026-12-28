@@ -97,6 +97,10 @@ public class EventInstanceManager {
     private int partyQuest = 0;
     private long partyQuestStart = 0;
 
+    // the share of a stage's EXP for those who had cleared the quest before this run
+    private double repeatExpShare = 1;
+    private final Set<Integer> clearedBefore = new HashSet<>();
+
     // multi-leveled PQ rewards!
     private final Map<Integer, List<Integer>> collectionSet = new HashMap<>(YamlConfig.config.server.MAX_EVENT_LEVELS);
     private final Map<Integer, List<Integer>> collectionQty = new HashMap<>(YamlConfig.config.server.MAX_EVENT_LEVELS);
@@ -267,7 +271,26 @@ public class EventInstanceManager {
         }
 
         if (partyQuest > 0) {
+            if (PartyQuestRecord.getClears(chr, partyQuest) > 0) {
+                clearedBefore.add(chr.getId());
+            }
             PartyQuestRecord.tried(chr, partyQuest);
+        }
+    }
+
+    public void setRepeatExpShare(double share) {
+        repeatExpShare = share;
+    }
+
+    /** A stage's EXP: all of it until a player has cleared this party quest once, from then on only a share. */
+    public void giveEventPlayersClearExp(int gain) {
+        if (gain == 0) {
+            return;
+        }
+
+        for (Character chr : getPlayerList()) {
+            int exp = clearedBefore.contains(chr.getId()) ? (int) (gain * repeatExpShare) : gain;
+            chr.gainExp(exp * chr.getExpRate(), true, true);
         }
     }
 
@@ -1333,7 +1356,7 @@ public class EventInstanceManager {
 
     public final void giveEventPlayersStageReward(int thisStage) {
         List<Integer> list = getClearStageBonus(thisStage);     // will give bonus exp & mesos to everyone in the event
-        giveEventPlayersExp(list.get(0));
+        giveEventPlayersClearExp(list.get(0));
         giveEventPlayersMeso(list.get(1));
     }
 

@@ -36,6 +36,7 @@ var minMapId = 920010000;
 var maxMapId = 920011300;
 
 var eventTime = 60;     // 60 minutes
+var bonusTime = 1;      // in the treasure storage
 
 const maxLobbies = 1;
 
@@ -71,20 +72,8 @@ function setEventRequirements() {
 }
 
 function setEventExclusives(eim) {
-    var itemSet = [4001044, 4001045, 4001046, 4001047, 4001048, 4001049, 4001050, 4001051, 4001052, 4001053, 4001054, 4001055, 4001056, 4001057, 4001058, 4001059, 4001060, 4001061, 4001062, 4001063];
+    var itemSet = [4001044, 4001045, 4001046, 4001047, 4001048, 4001049, 4001050, 4001051, 4001052, 4001053, 4001054, 4001055, 4001056, 4001057, 4001058, 4001059, 4001060, 4001061, 4001062, 4001063, 4001074];
     eim.setExclusiveItems(itemSet);
-}
-
-function setEventRewards(eim) {
-    var itemSet, itemQty, evLevel, expStages;
-
-    evLevel = 1;    //Rewards at clear PQ
-    itemSet = [2040602, 2040802, 2040002, 2040402, 2040505, 2040502, 2040601, 2044501, 2044701, 2044601, 2041019, 2041016, 2041022, 2041013, 2041007, 2043301, 2040301, 2040801, 2040001, 2040004, 2040504, 2040501, 2040513, 2043101, 2044201, 2044401, 2040701, 2044301, 2043801, 2040401, 2043701, 2040803, 2000003, 2000002, 2000004, 2000006, 2000005, 2022000, 2001001, 2001002, 2022003, 2001000, 2020014, 2020015, 4003000, 1102015, 1102016, 1102017, 1102018, 1102021, 1102022, 1102023, 1102024, 1102084, 1102085, 1102086, 1032019, 1032020, 1032021, 1032014, 2070011, 4010003, 4010000, 4010006, 4010002, 4010005, 4010004, 4010001, 4020001, 4020002, 4020008, 4020007, 4020003, 4020000, 4020004, 4020005, 4020006, 2210000, 2210001, 2210002, 2070006, 2070005, 2070007, 2070004, 2061003, 2060003, 2060004, 2061004, 2100000, 2100001, 2100002, 2100003, 2100004, 2100005];
-    itemQty = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 100, 100, 15, 80, 5, 25, 20, 20, 25, 20, 15, 10, 45, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 15, 15, 10, 15, 15, 15, 15, 15, 15, 10, 10, 15, 15, 15, 15, 15, 5, 5, 5, 1, 1, 1, 1, 2000, 2000, 2000, 2000, 1, 1, 1, 1, 1, 1];
-    eim.setEventRewards(evLevel, itemSet, itemQty);
-
-    expStages = [];    //bonus exp given on CLEAR stage signal
-    eim.setEventClearStageExp(expStages);
 }
 
 function getEligibleParty(party) {      //selects, from the given party, the team that is allowed to attempt this event
@@ -117,19 +106,7 @@ function setup(level, lobbyid) {
     eim.setPartyQuest(1203);
     eim.setProperty("level", level);
 
-    eim.setProperty("statusStg0", -1);
-    eim.setProperty("statusStg1", -1);
-    eim.setProperty("statusStg2", -1);
-    eim.setProperty("statusStg3", -1);
-    eim.setProperty("statusStg4", -1);
-    eim.setProperty("statusStg5", -1);
-    eim.setProperty("statusStg6", -1);
-    eim.setProperty("statusStg7", -1);
-    eim.setProperty("statusStg8", -1);
-    eim.setProperty("statusStg2_c", 0);
-    eim.setProperty("statusStg7_c", 0);
-    eim.setProperty("statusStgBonus", 0);
-
+    eim.setRepeatExpShare(0.7);
 
     eim.getInstanceMap(920010000).resetPQ(level);
     eim.getInstanceMap(920010100).resetPQ(level);
@@ -161,8 +138,20 @@ function setup(level, lobbyid) {
 
     respawnStages(eim);
 
-    var d = new Date();
-    eim.getInstanceMap(920010400).getReactorByName("music").setEventState(d.getDay());
+    // the lobby's records and the garden's pots are somewhere else each time
+    shuffle(eim.getInstanceMap(920010400), [[2002004, 2002010]]);
+    shuffle(eim.getInstanceMap(920010800), [[2001000, 2001001], [2002003, 2002003]]);
+
+    // the music player takes any record
+    eim.getInstanceMap(920010400).getReactorByName("music").setEventState(-1);
+
+    // now and then a jail has a second box
+    [920010912, 920010922, 920010932].forEach((jail, i) => {
+        if (Math.random() < 0.2) {
+            eim.getInstanceMap(jail).getReactorByName("party3_box0" + (i + 1)).forceHitReactor(1);
+        }
+    });
+
     // Eak's light and Minerva's statue take their item (a Magic Cloud, the Root of Life) only in a late state, and the
     // states before it have no events, which the map's reactors are loaded without: nothing could move them on. They
     // start where they wait for their item.
@@ -170,23 +159,28 @@ function setup(level, lobbyid) {
     eim.getInstanceMap(920010100).getReactorByName("minerva").forceHitReactor(6);
 
     eim.startEventTimer(eventTime * 60000);
-    setEventRewards(eim);
     setEventExclusives(eim);
 
     return eim;
 }
 
-function isTeamAllJobs(eim) {
-    var eventJobs = eim.getEventPlayersJobs();
-    var rangeJobs = parseInt('111110', 2);
-
-    return ((eventJobs & rangeJobs) == rangeJobs);
+function shuffle(map, ranges) {
+    var list = new (Java.type('java.util.ArrayList'))();
+    ranges.forEach(r => list.addAll(map.getReactorsByIdRange(r[0], r[1])));
+    map.shuffleReactors(list);
 }
 
+// Wonky's blessing: a warrior, a magician, a bowman and a thief in the party
 function afterSetup(eim) {
-    if (isTeamAllJobs(eim)) {
+    var players = eim.getPlayers(), jobs = [];
+    for (var i = 0; i < players.size(); i++) {
+        jobs.push(Math.floor(players.get(i).getJob().getId() / 100));
+    }
+
+    if ([1, 2, 3, 4].every(job => jobs.includes(job))) {
         var rnd = Math.floor(Math.random() * 4);
         eim.applyEventPlayersItemBuff(2022090 + rnd);
+        eim.dropMessage(6, "For fulfilling Wonky's request, your " + ["MAGIC AND WEAPON ATTACK", "MAGIC AND WEAPON DEFENSE", "ACCURACY AND AVOIDABILITY", "SPEED AND JUMP"][rnd] + " have been increased for 30 minutes.");
     }
 }
 
@@ -212,8 +206,8 @@ function playerEntry(eim, player) {
 }
 
 function scheduledTimeout(eim) {
-    if (eim.getIntProperty("statusStg8") == 1) {
-        eim.warpEventTeam(920011300);
+    if (eim.isEventCleared()) {
+        eim.warpEventTeam(clearMap);
     } else {
         end(eim);
     }
@@ -238,7 +232,7 @@ function playerLeft(eim, player) {
 }
 
 function changedMap(eim, player, mapid) {
-    if (mapid < minMapId || mapid > maxMapId) {
+    if (mapid < minMapId || mapid > maxMapId || mapid == exitMap) {
         if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
             eim.unregisterPlayer(player);
             end(eim);
@@ -306,38 +300,16 @@ function giveRandomEventReward(eim, player) {
 }
 
 function clearPQ(eim) {
-    eim.stopEventTimer();
     eim.setEventCleared();
+    eim.restartEventTimer(bonusTime * 60000);
 }
 
 function monsterKilled(mob, eim) {
-    if (mob.getId() == 9300039) {   // Papa Pixie: a moment later, see whether his seed came out
-        eim.schedule("afterPapaPixie", 3000);
+    // the last Cellion of the storage has the statue's second piece
+    if (mob.getId() == 9300040 && eim.getProperty("lastCellion") == "" + mob.getObjectId()) {
+        const Item = Java.type('client.inventory.Item');
+        mob.getMap().spawnItemDrop(mob, eim.getPlayers().get(0), new Item(4001045, 0, 1), mob.getPosition(), true, false);
     }
-}
-
-function afterPapaPixie(eim) {
-    var garden = eim.getMapInstance(920010800);
-    var rootPot = garden.getReactorById(2002003);
-    if (eim.getIntProperty("statusStg7") == 1 || (rootPot != null && rootPot.getState() > 0)) {
-        return;
-    }
-
-    if (garden.getMonsterById(9300039) != null || garden.getDroppedItemsCountById(4001054) > 0) {
-        return;
-    }
-
-    var players = eim.getPlayers();
-    for (var i = 0; i < players.size(); i++) {
-        if (players.get(i).haveItem(4001054)) {
-            return;
-        }
-    }
-
-    // no seed anywhere: the garden grows again, its pots and Papa Pixie's cracks too, so that he can be called once more
-    garden.allowSummonState(true);
-    garden.resetReactors(garden.getReactorsByIdRange(2001000, 2001016));
-    garden.instanceMapForceRespawn();
 }
 
 function allMonstersDead(eim) {}
