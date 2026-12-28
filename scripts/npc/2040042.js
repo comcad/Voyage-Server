@@ -31,63 +31,88 @@
 @	Description: You need a ranged person here. The ranged person must kill the three Ratz, and they'll trigger something. What's next is for you to find out! Get me 3 passes!
 */
 
-var status = 0;
-var curMap, stage;
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-function start() {
-    curMap = cm.getMapId();
-    stage = Math.floor((curMap - 922010100) / 100) + 1;
-
-    status = -1;
-    action(1, 0, 0);
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
 }
 
-function clearStage(stage, eim, curMap) {
-    eim.setProperty(stage + "stageclear", "true");
-    eim.showClearEffect(true);
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
 
-    eim.linkToNextStage(stage, "lpq", curMap);  //opens the portal to the next map
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        pages = null;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+const stage = 7;
+const explained = "Here's the information about the 7th stage. Here you will find a ridiculously powerful monster called #b#o9300010##k. Defeat the monster and find the #b#t4001022##k needed to proceed to the next stage. Please collect #b3 #t4001022#s#k.\r\nTo finish off the monster, defeat it from far away. The only way to attack would be from long distance, but... ah yes, be careful, #o9300010# is very dangerous. You will certainly get hurt if you're not careful. Good luck!";
+const welcome = "Hello! Welcome to the 7th stage. Here you will find a ridiculously powerful monster called #b#o9300010##k. Defeat the monster and find the #b#t4001022##k needed to proceed to the next stage. Please collect #b3 #t4001022#s#k.\r\nTo finish off the monster, defeat it from far away. The only way to attack would be from long distance, but... ah yes, be careful, #o9300010# is very dangerous. You will certainly get hurt if you're not careful. Good luck!";
+
+var eim;
+
+function start() {
+    eim = cm.getEventInstance();
+
+    if (eim == null) {
+        cm.dispose();
+    } else if (!cm.isEventLeader()) {
+        tell(explained);
+    } else if (eim.getProperty(stage + "stageclear") != null) {
+        tell("Congratulations on completing the mission for this stage. Please use the portal you see up ahead and proceed to the next stage.");
+    } else if (!eim.getPlayers().stream().allMatch(player => player.getMapId() == cm.getMapId())) {
+        tell("I don't think all the members of your party are present. You'll need to bring everyone over from the previous stage to continue. Please find the members that are missing.");
+    } else {
+        check();
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
-    } else if (mode == 0) {
-        cm.dispose();
     } else {
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        var eim = cm.getPlayer().getEventInstance();
-
-        if (eim.getProperty(stage.toString() + "stageclear") != null) {
-            cm.sendNext("Hurry, goto the next stage, the portal is open!");
-        } else {
-            if (eim.isEventLeader(cm.getPlayer())) {
-                var state = eim.getIntProperty("statusStg" + stage);
-
-                if (state == -1) {           // preamble
-                    cm.sendOk("Hi. Welcome to the #bstage " + stage + "#k. You need ranged personnel here. They must kill the three Ratz, which will trigger something. What's next is for you to find out! Get me 3 passes!");
-                    eim.setProperty("statusStg" + stage, 0);
-                } else if (state == 0) {       // check stage completion
-                    if (cm.haveItem(4001022, 3)) {
-                        cm.sendOk("Good job! You have collected all 3 #b#t4001022#'s.#k");
-                        cm.gainItem(4001022, -3);
-
-                        eim.setProperty("statusStg" + stage, 1);
-                        clearStage(stage, eim, curMap);
-                    } else {
-                        cm.sendNext("Sorry you don't have all 3 #b#t4001022#'s.#k");
-                    }
-                }
-            } else {
-                cm.sendNext("Please tell your #bParty-Leader#k to come talk to me.");
-            }
-        }
-
-        cm.dispose();
+        told(mode);
     }
+}
+
+function clear() {
+    eim.setProperty(stage + "stageclear", "true");
+    eim.showClearEffect(true);
+    eim.linkToNextStage(stage, "lpq", cm.getMapId());  // the EXP, and the portal to the next map
+}
+
+function check() {
+    if (!cm.haveItem(4001022, 3)) {
+        tell(welcome);
+        return;
+    }
+
+    cm.gainItem(4001022, -3);
+    clear();
+    tell("The portal that leads to the next stage is now open.");
 }

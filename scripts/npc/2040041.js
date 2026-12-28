@@ -28,7 +28,21 @@
 @	Function = LPQ - 6th Stage
 */
 
+const stage = "Here, you'll see boxes with numbers written on them and, if you stand on top of the correct box and press the UP ARROW, you'll be transported to the next box. I'll give the leader of the party a clue on how to get past this stage #bonly twice#k, and it's the leader's duty to remember the clue and take the right step, one at a time.\r\nOnce you reach the top, you'll find the portal to the next stage. When everyone in your party has passed through the portal, the stage is complete. It will all depend on remembering the correct boxes. ";
+
 function start() {
-    cm.sendOk("Try to find the right combination of numbers to reach the top.");
+    var eim = cm.getEventInstance();
+
+    if (eim == null || !cm.isEventLeader()) {
+        cm.sendOk("Here's the information about the 6th stage. " + stage + "Good luck!!");
+    } else if (!eim.getPlayers().stream().allMatch(player => player.getMapId() == cm.getMapId())) {
+        cm.sendOk("I don't think all the members of your party are present. You'll need to bring everyone over from the previous stage to continue. Please find the members that are missing.");
+    } else {
+        var clues = Number(eim.getProperty("clues") || 0);
+        eim.setProperty("clues", "" + (clues + 1));
+        cm.sendOk("Hello! Welcome to the 6th stage. " + stage + (clues < 2
+            ? "Here's the clue. Don't miss it!\r\n\r\n#bOne, 3, 3, 2, middle, 1, three, 3, 3, left, two, 3, 1, one, ?#k"
+            : "I've already given the clue #btwice#k, and I can't help you any more from here on. Good luck!"));
+    }
     cm.dispose();
 }

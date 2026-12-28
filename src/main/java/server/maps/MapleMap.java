@@ -1965,7 +1965,7 @@ public class MapleMap {
             if (monster.getId() == MobId.WATCH_HOG) {
                 monsterItemDrop(monster, monster.getDropPeriodTime());
             } else if (monster.getId() == MobId.MOON_BUNNY) {
-                monsterItemDrop(monster, monster.getDropPeriodTime() / 3);
+                monster.dropWhileLeftAlone(monster.getDropPeriodTime() / 10);     // (its period is in seconds)
             } else if (monster.getId() == MobId.TYLUS) {
                 monsterItemDrop(monster, monster.getDropPeriodTime());
             } else if (monster.getId() == MobId.GIANT_SNOWMAN_LV5_EASY || monster.getId() == MobId.GIANT_SNOWMAN_LV5_MEDIUM || monster.getId() == MobId.GIANT_SNOWMAN_LV5_HARD) {

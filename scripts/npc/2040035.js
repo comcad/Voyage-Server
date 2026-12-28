@@ -42,7 +42,7 @@ function action(mode, type, selection) {
             status--;
         }
         if (status == 0 && mode == 1) {
-            cm.sendNext("Congratulations on sealing the dimensional crack! For all of your hard work, I have a gift for you! Here take this prize.");
+            cm.sendNext("Incredible! You cleared all the stages and now you're here, enjoying your victory. Wow! My sincere congratulations to each and every one of you for a job well done. Here's a small prize for you. Before you accept it, please make sure your use and equip. inventories have an empty slot available.");
         } else if (status == 1) {
             var eim = cm.getEventInstance();
 

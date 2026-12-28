@@ -116,6 +116,8 @@ public class Monster extends AbstractLoadedLife {
     private volatile boolean hpBarHidden = false;
     private volatile boolean shutSet = false, invincible = false, disabled = false;
     private ScheduledFuture<?> monsterItemDrop = null;
+    private long itemDropPeriod;
+    private volatile long nextItemDrop;
     private Runnable removeAfterAction = null;
     private boolean availablePuppetUpdate = true;
 
@@ -911,29 +913,54 @@ public class Monster extends AbstractLoadedLife {
     }
 
     public void dropFromFriendlyMonster(long delay) {
-        final Monster m = this;
         monsterItemDrop = TimerManager.getInstance().register(() -> {
-            if (!m.isAlive()) {
-                if (monsterItemDrop != null) {
-                    monsterItemDrop.cancel(false);
-                }
-
+            if (!isAlive()) {
+                stopItemDrop();
                 return;
             }
-
-            MapleMap map = m.getMap();
-            List<Character> chrList = map.getAllPlayers();
-            if (!chrList.isEmpty()) {
-                Character chr = chrList.get(0);
-
-                EventInstanceManager eim = map.getEventInstance();
-                if (eim != null) {
-                    eim.friendlyItemDrop(m);
-                }
-
-                map.dropFromFriendlyMonster(chr, m);
-            }
+            dropFriendlyItem();
         }, delay, delay);
+    }
+
+    /** Drops an item each time this monster has been left alone for so long: a blow makes it start over. */
+    public void dropWhileLeftAlone(long period) {
+        itemDropPeriod = period;
+        restartItemDrop();
+        monsterItemDrop = TimerManager.getInstance().register(() -> {
+            if (!isAlive()) {
+                stopItemDrop();
+                return;
+            }
+            if (System.currentTimeMillis() >= nextItemDrop) {
+                restartItemDrop();
+                dropFriendlyItem();
+            }
+        }, 250, 250);
+    }
+
+    public void restartItemDrop() {
+        nextItemDrop = System.currentTimeMillis() + itemDropPeriod;
+    }
+
+    private void stopItemDrop() {
+        if (monsterItemDrop != null) {
+            monsterItemDrop.cancel(false);
+        }
+    }
+
+    private void dropFriendlyItem() {
+        MapleMap map = getMap();
+        List<Character> chrList = map.getAllPlayers();
+        if (!chrList.isEmpty()) {
+            Character chr = chrList.get(0);
+
+            EventInstanceManager eim = map.getEventInstance();
+            if (eim != null) {
+                eim.friendlyItemDrop(this);
+            }
+
+            map.dropFromFriendlyMonster(chr, this);
+        }
     }
 
     private void dispatchRaiseQuestMobCount() {

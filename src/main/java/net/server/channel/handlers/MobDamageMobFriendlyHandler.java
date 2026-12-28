@@ -85,6 +85,7 @@ public final class MobDamageMobFriendlyHandler extends AbstractPacketHandler {
         }
 
         monster.applyAndGetHpDamage(damage, false);
+        monster.restartItemDrop();
         int remainingHp = monster.getHp();
         if (remainingHp <= 0) {
             remainingHp = 0;

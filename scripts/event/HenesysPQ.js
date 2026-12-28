@@ -36,7 +36,7 @@ var maxMapId = 910010400;
 
 var eventTime = 10;     // 10 minutes
 
-const riceCake = 4001101;   // made on the hill; also what each run pays, and Tory takes 20 for a hat
+const riceCake = 4001101;   // made on the hill; Tory takes 20 of those left over for a hat, nobody takes any home
 
 const maxLobbies = 1;
 
@@ -72,7 +72,7 @@ function setEventRequirements() {
 }
 
 function setEventExclusives(eim) {
-    var itemSet = [4001095, 4001096, 4001097, 4001098, 4001099, 4001100];
+    var itemSet = [4001095, 4001096, 4001097, 4001098, 4001099, 4001100, riceCake];
     eim.setExclusiveItems(itemSet);
 }
 
@@ -141,36 +141,33 @@ function respawnStages(eim) {
     eim.getInstanceMap(910010000).instanceMapRespawn();
     eim.getInstanceMap(910010200).instanceMapRespawn();
 
-    eim.schedule("respawnStages", 15 * 1000);
+    eim.schedule("respawnStages", 7 * 1000);
 }
 
 function playerEntry(eim, player) {
-    eim.setIntProperty("cakes" + player.getId(), player.getItemQuantity(riceCake, false));
+    player.getAbstractPlayerInteraction().removeAll(riceCake);
     var map = eim.getMapInstance(entryMap);
     player.changeMap(map, map.getPortal(0));
 }
 
 function scheduledTimeout(eim) {
-    if (eim.getProperty("1stageclear") != null) {
-        var curStage = 910010200, toStage = 910010400;
-        eim.warpEventTeam(curStage, toStage);
+    if (eim.isEventCleared()) {
+        eim.warpEventTeam(910010000, clearMap);
+        eim.warpEventTeam(910010200, 910010400);
     } else {
         end(eim);
     }
 }
 
 function bunnyDefeated(eim) {
+    if (eim.isEventCleared()) {
+        return;
+    }
     eim.dropMessage(5, "Due to your failure to protect the Moon Bunny, you have been transported to the Exile Map.");
     end(eim);
 }
 
-// The cakes from the hill stay there; the ones saved from earlier runs are kept
-function playerUnregistered(eim, player) {
-    var extra = player.getItemQuantity(riceCake, false) - eim.getIntProperty("cakes" + player.getId());
-    if (extra > 0) {
-        player.getAbstractPlayerInteraction().gainItem(riceCake, -extra);
-    }
-}
+function playerUnregistered(eim, player) {}
 
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);
@@ -251,11 +248,16 @@ function giveRandomEventReward(eim, player) {
     eim.giveEventReward(player);
 }
 
+// Growlie has his cakes: the hill is quiet, and the leader takes everyone on
 function clearPQ(eim) {
-    eim.stopEventTimer();
     eim.setEventCleared();
+    eim.getInstanceMap(entryMap).allowSummonState(false);
+    eim.getInstanceMap(entryMap).killAllMonstersNotFriendly();
+}
 
-    eim.warpEventTeam(910010100);
+function moveOn(eim) {
+    eim.stopEventTimer();
+    eim.warpEventTeam(entryMap, clearMap);
 }
 
 function monsterKilled(mob, eim) {}

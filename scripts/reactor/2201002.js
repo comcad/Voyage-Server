@@ -25,6 +25,6 @@
  */
 
 function act() {
-    rm.mapMessage(5, "Rombard has been summoned somewhere in the map.");
-    rm.spawnMonster(9300010, 1, -211);
+    rm.mapMessage(5, "Rombard is summoned somewhere in the map.");
+    rm.spawnMonster(9300010, 0, -250);
 }

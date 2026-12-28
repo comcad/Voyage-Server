@@ -25,5 +25,5 @@
  * @map Primrose Hill
  */
 function act() {
-    rm.dropItems();
+    rm.dropFrom(Java.to([4001097, 1, 200000], "int[]"));     // one in five has a seed
 }

@@ -30,63 +30,88 @@
 @
 */
 
-var status = 0;
-var curMap, stage;
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-function start() {
-    curMap = cm.getMapId();
-    stage = Math.floor((curMap - 922010100) / 100) + 1;
-
-    status = -1;
-    action(1, 0, 0);
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
 }
 
-function clearStage(stage, eim, curMap) {
-    eim.setProperty(stage + "stageclear", "true");
-    eim.showClearEffect(true);
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
 
-    eim.linkToNextStage(stage, "lpq", curMap);  //opens the portal to the next map
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        pages = null;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+const stage = 3;
+const explained = "Here's the information about the 3rd stage. Here you will see a lot of monsters and boxes. If you defeat the monsters, they will drop #b#t4001022##k, just like the monsters from the other dimension. If you break a box, a monster will appear and it will also drop #b#t4001022##k.\r\nThe number of #b#t4001022#s#k you need to collect will be determined by the answer to the question I ask the leader of your party. Once I've asked it, the leader can discuss the answer with the members. Good luck!";
+const welcome = "Hello! Welcome to the 3rd stage. Here you will see a lot of monsters and boxes. If you defeat the monsters, they will drop #b#t4001022##k, just like the monsters from the other dimension. If you break a box, a monster will appear and it will also drop #b#t4001022##k.\r\nThe number of #b#t4001022#s#k you need to collect will be determined by the answer to the question I ask the leader of your party. Once I've asked it, the leader can discuss the answer with the members. Here's the question. Fill in the ???\r\n\r\n#bThe HP of a level 1 character - the minimum level required to make the job advancement as a magician - the minimum level required to make the job advancement as a thief = ???#k";
+
+var eim;
+
+function start() {
+    eim = cm.getEventInstance();
+
+    if (eim == null) {
+        cm.dispose();
+    } else if (!cm.isEventLeader()) {
+        tell(explained);
+    } else if (eim.getProperty(stage + "stageclear") != null) {
+        tell("Congratulations on completing the mission for this stage. Please use the portal you see up ahead and proceed to the next stage.");
+    } else if (!eim.getPlayers().stream().allMatch(player => player.getMapId() == cm.getMapId())) {
+        tell("I don't think all the members of your party are present. You'll need to bring everyone over from the previous stage to continue. Please find the members that are missing.");
+    } else {
+        check();
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
-    } else if (mode == 0) {
-        cm.dispose();
     } else {
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        var eim = cm.getPlayer().getEventInstance();
-
-        if (eim.getProperty(stage.toString() + "stageclear") != null) {
-            cm.sendNext("Hurry, goto the next stage, the portal is open!");
-        } else {
-            if (eim.isEventLeader(cm.getPlayer())) {
-                var state = eim.getIntProperty("statusStg" + stage);
-
-                if (state == -1) {           // preamble
-                    cm.sendOk("Hi. Welcome to the #bstage " + stage + "#k. Collect 32 #t4001022#'s scattered across the map, then talk to me.");
-                    eim.setProperty("statusStg" + stage, 0);
-                } else {       // check stage completion
-                    if (cm.haveItem(4001022, 32)) {
-                        cm.sendOk("Good job! You have collected all 32 #b#t4001022#'s.#k");
-                        cm.gainItem(4001022, -32);
-
-                        eim.setProperty("statusStg" + stage, 1);
-                        clearStage(stage, eim, curMap);
-                    } else {
-                        cm.sendNext("Sorry you don't have all 32 #b#t4001022#'s.#k");
-                    }
-                }
-            } else {
-                cm.sendNext("Please tell your #bParty-Leader#k to come talk to me.");
-            }
-        }
-
-        cm.dispose();
+        told(mode);
     }
+}
+
+function clear() {
+    eim.setProperty(stage + "stageclear", "true");
+    eim.showClearEffect(true);
+    eim.linkToNextStage(stage, "lpq", cm.getMapId());  // the EXP, and the portal to the next map
+}
+
+function check() {
+    if (cm.getItemQuantity(4001022) != 32) {
+        tell(welcome);
+        return;
+    }
+
+    cm.gainItem(4001022, -32);
+    clear();
+    tell("The portal that leads to the next stage is now open.");
 }

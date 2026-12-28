@@ -25,113 +25,122 @@
  * @NPC Tory
  */
 
-var status = 0;
-var em = null;
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-const riceCake = 4001101;
-const hat = 1002798;
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
+}
 
-// back to Henesys Park, with a rice cake for a run that was finished
-function goHome(finished) {
-    if (finished && !cm.canHold(riceCake, 1)) {
-        cm.sendOk("It seems you are short on space in one of your inventories. Please check that first to get rewarded properly.");
-        return;
-    }
-    cm.warp(100000200);
-    if (finished) {
-        cm.gainItem(riceCake, 1);      // after leaving: the cakes from the hill are taken away then
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
     }
 }
 
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        pages = null;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+const cake = 4001101, hat = 1002798, cakesForHat = 20;
+
+var step;
+
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    if (cm.getMapId() == 100000200) {
+        if (cm.getParty() == null || !cm.isLeader()) {
+            tell(["Hi there! I'm Tory. This place is covered with mysterious aura of the full moon, and no one person can enter here by him/herself.",
+                "If you'd like to enter here, the leader of your party will have to talk to me. Talk to your party leader about this."]);
+        } else {
+            tell("Hi there! I'm Tory. Inside here is a beautiful hill where the primrose blooms. There's a tiger that lives in the hill, Growlie, and he seems to be looking for something to eat.", () => {
+                step = (mode) => {
+                    if (mode == 1) {
+                        enter();
+                    } else {
+                        cm.dispose();
+                    }
+                };
+                cm.sendSimple("Would you like to head over to the hill of primrose and join forces with your party members to help Growlie out?\r\n#b#L0# Yes, I will go.#l");
+            });
+        }
+        return;
+    }
+
+    step = (mode, selection) => {
+        if (mode != 1) {
+            cm.dispose();
+        } else if (selection == 0) {
+            giveCakes();
+        } else {
+            cm.warp(100000200);     // (the cakes stay here)
+            cm.dispose();
+        }
+    };
+    cm.sendSimple("I appreciate you giving some rice cakes for the hungry Growlie. It looks like you have nothing else to do now. Would you like to leave this place?\r\n#b#L0# I want to give you the rest of my rice cakes.#l\r\n#L1# Yes, please get me out of here.#l");
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
+    } else if (pages) {
+        told(mode);
     } else {
-        if (mode == 0 && status == 0) {
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        if (cm.getMapId() == 100000200) {
-            if (status == 0) {
-                em = cm.getEventManager("HenesysPQ");
-                if (em == null) {
-                    cm.sendOk("The Henesys PQ has encountered an error.");
-                    cm.dispose();
-                    return;
-                } else if (cm.isUsingOldPqNpcStyle()) {
-                    action(1, 0, 0);
-                    return;
-                }
-
-                cm.sendSimple("#e#b<Party Quest: Primrose Hill>\r\n#k#n" + em.getProperty("party") + "\r\n\r\nI'm Tory. Inside here is a beautiful hill where the primrose blooms. There's a tiger that lives in the hill, Growlie, and he seems to be looking for something to eat. Would you like to head over to the hill of primrose and join forces with your party members to help Growlie out?#b\r\n#L0#I want to participate in the party quest.\r\n#L1#I would like to " + (cm.getPlayer().isRecvPartySearchInviteEnabled() ? "disable" : "enable") + " Party Search.\r\n#L2#I would like to hear more details.\r\n#L3#I would like to redeem an instance hat.");
-            } else if (status == 1) {
-                if (selection == 0) {
-                    if (cm.getParty() == null) {
-                        cm.sendOk("Hi there! I'm Tory. This place is covered with mysterious aura of the full moon, and no one person can enter here by him/herself.");
-                        cm.dispose();
-                    } else if (!cm.isLeader()) {
-                        cm.sendOk("If you'd like to enter here, the leader of your party will have to talk to me. Talk to your party leader about this.");
-                        cm.dispose();
-                    } else {
-                        var eli = em.getEligibleParty(cm.getParty());
-                        if (eli.size() > 0) {
-                            if (!em.startInstance(cm.getParty(), cm.getPlayer().getMap(), 1)) {
-                                cm.sendOk("Someone is already attempting the PQ. Please wait for them to finish, or find another channel.");
-                            }
-                        } else {
-                            cm.sendOk("You cannot start this party quest yet, because either your party is not in the range size, some of your party members are not eligible to attempt it or they are not in this map. If you're having trouble finding party members, try Party Search.");
-                        }
-
-                        cm.dispose();
-                    }
-                } else if (selection == 1) {
-                    var psState = cm.getPlayer().toggleRecvPartySearchInvite();
-                    cm.sendOk("Your Party Search status is now: #b" + (psState ? "enabled" : "disabled") + "#k. Talk to me whenever you want to change it back.");
-                    cm.dispose();
-                } else if (selection == 2) {
-                    cm.sendOk("#e#b<Party Quest: Primrose Hill>#k#n\r\nCollect primrose seeds from the flowers at the bottom part of the map and drop them by the platforms above the stage. Primrose seed color must match to grow the seeds, so test until you find the correct combination. When all the seeds have been planted, that is, starting second part of the mission, scout the Moon Bunny while it prepares Rice Cakes for the hungry Growlie. Once Growlie becomes satisfied, your mission is complete.");
-                    cm.dispose();
-                } else {
-                    cm.sendYesNo("So you want to exchange #b20 #t4001101#s#k for #b#t1002798##k?");
-                }
-            } else {
-                if (cm.hasItem(riceCake, 20)) {
-                    if (cm.canHold(hat)) {
-                        cm.gainItem(riceCake, -20);
-                        cm.gainItem(hat, 1);
-                        cm.sendNext("Here it is. Enjoy!");
-                    }
-                } else {
-                    cm.sendNext("You don't have enough #t4001101#s for it yet!");
-                }
-
-                cm.dispose();
-            }
-        } else if (cm.getMapId() == 910010100) {
-            if (status == 0) {
-                cm.sendYesNo("Thank you for aiding in the effort of feeding the Growlie. As a matter of fact, your team has already been rewarded for reaching this far. With this problem now solved, there is another issue happening right now, if you are interessed check #bTommy#k there for the info. So, are you returning straight to Henesys now?");
-            } else if (status == 1) {
-                goHome(true);
-                cm.dispose();
-            }
-        } else if (cm.getMapId() == 910010400) {
-            if (status == 0) {
-                cm.sendYesNo("So, are you returning to Henesys now?");
-            } else if (status == 1) {
-                goHome(cm.getEventInstance() != null);
-                cm.dispose();
-            }
-        }
+        step(mode, selection);
     }
+}
+
+function enter() {
+    var em = cm.getEventManager("HenesysPQ"), party = cm.getParty();
+    var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+
+    if (here.size() < 3) {
+        tell("I'm sorry, but the party you're a member of does NOT consist of at least 3 members. Please adjust your party to make sure that your party consists of at least 3 members that are all at Level 10 or higher. Let me know when you're done.");
+    } else if (here.stream().anyMatch(member => member.getLevel() < 10)) {
+        tell("I'm sorry, but someone in your party is below Level 10. Please adjust your party to make sure that your party consists of at least 3 members that are all at Level 10 or higher. Let me know when you're done.");
+    } else if (em == null || em.getEligibleParty(party).size() == 0) {
+        tell("I have reasons not to let you in. Please try again later.");
+    } else if (!em.startInstance(party, cm.getPlayer().getMap(), 1)) {
+        tell("I'm sorry, but there's another party inside, finishing up the quest. Please talk to me after a little bit.");
+    } else {
+        cm.dispose();
+    }
+}
+
+function giveCakes() {
+    step = (mode) => {
+        if (mode != 1) {
+            cm.dispose();
+        } else if (!cm.canHold(hat)) {
+            tell("Please check and see if you have enough space in your inventory.");
+        } else if (!cm.haveItem(cake, cakesForHat)) {
+            tell("Are you sure you have rice cakes with you? Don't you tease me now!");
+        } else {
+            cm.gainItem(cake, -cakesForHat);
+            cm.gainItem(hat, 1);
+            tell("Thank you so much. I'm really going to enjoy these.");
+        }
+    };
+    cm.sendSimple("Oh, my! You brought Moon Bunny's Rice Cakes for me? Well, I've prepared some gifts to show you my appreciation. How many rice cakes do you want to give me?\r\n#b#L0# #t4001101# x20 - #t1002798##l");
 }

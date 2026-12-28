@@ -30,35 +30,22 @@
 @
  */
 
-var status;
-
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    var map = cm.getMapId();
+
+    if (map == 922010000) {
+        cm.warp(221024500);
+        cm.dispose();
+    } else {
+        cm.sendYesNo("You'll have to start over from scratch if you want to take a crack at this quest after leaving this stage. Are you sure you want to leave this map?");
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == 1) {
-        status++;
-    } else {
-        cm.dispose();
-        return;
+        cm.warp(922010000, "st00");
+    } else if (mode == 0) {
+        cm.sendOk("I see. Gather up the strength of your party members and try harder!");
     }
-    var mapId = cm.getPlayer().getMapId();
-    if (mapId == 922010000) {
-        if (status == 0) {
-            cm.sendNext("To return back to the recruitment map, follow this way.");
-        } else {
-            cm.warp(221024500);
-            cm.dispose();
-        }
-    } else {
-        if (status == 0) {
-            var outText = "Once you leave the map, you'll have to restart the whole quest if you want to try it again.  Do you still want to leave this map?";
-            cm.sendYesNo(outText);
-        } else if (mode == 1) {
-            cm.warp(922010000); // Warp player
-            cm.dispose();
-        }
-    }
+    cm.dispose();
 }

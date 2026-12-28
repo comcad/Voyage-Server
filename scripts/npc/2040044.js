@@ -31,62 +31,84 @@
 @	Description: Used after the boss is killed to trigger the bonus stage.
 */
 
-var status = 0;
-var curMap, stage;
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
+
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
+}
+
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        pages = null;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+const stage = 9;
+const explained = "Here's the information about the 9th stage. Now is your chance to finally get your hands on the real culprit. Go to the right and you'll see a monster. Defeat it to find the monstrous #b#o9300012##k appearing out of nowhere. He will be very agitated by the presence of your party, so be careful.\r\nYour task is to defeat him, collect the #b#t4001023##k he has and bring it to me. If you succeed in taking the key from the monster, there is no way for the dimensional door to open again. I have faith in you. Good luck!";
+
+var eim;
 
 function start() {
-    curMap = cm.getMapId();
-    stage = Math.floor((curMap - 922010100) / 100) + 1;
+    eim = cm.getEventInstance();
 
-    status = -1;
-    action(1, 0, 0);
+    if (eim == null) {
+        cm.dispose();
+    } else if (!cm.isEventLeader()) {
+        tell(explained);
+    } else if (eim.getProperty(stage + "stageclear") != null) {
+        tell("Congratulations on completing the mission for this stage. Please use the portal you see up ahead and proceed to the next stage.");
+    } else if (!eim.getPlayers().stream().allMatch(player => player.getMapId() == cm.getMapId())) {
+        tell("I don't think all the members of your party are present. You'll need to bring everyone over from the previous stage to continue. Please find the members that are missing.");
+    } else {
+        check();
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
-    } else if (mode == 0) {
-        cm.dispose();
     } else {
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        var eim = cm.getPlayer().getEventInstance();
-
-        if (eim.getProperty(stage.toString() + "stageclear") != null) {
-            cm.sendNext("Hurry, goto the next stage, the portal is open!");
-        } else {
-            if (eim.isEventLeader(cm.getPlayer())) {
-                var state = eim.getIntProperty("statusStg" + stage);
-
-                if (state == -1) {           // preamble
-                    cm.sendOk("Hi. Welcome to the #bBOSS stage#k. Kill the Ratz on that platform to reveal the Alishar, and defeat him!");
-                    eim.setProperty("statusStg" + stage, 0);
-                } else {                      // check stage completion
-                    if (cm.haveItem(4001023, 1)) {
-                        cm.gainItem(4001023, -1);
-                        eim.setProperty("statusStg" + stage, 1);
-
-                        var list = eim.getClearStageBonus(stage);     // will give bonus exp & mesos to everyone in the event
-                        eim.giveEventPlayersExp(list.get(0));
-                        eim.giveEventPlayersMeso(list.get(1));
-
-                        eim.setProperty(stage + "stageclear", "true");
-                        eim.showClearEffect(true);
-
-                        eim.clearPQ();
-                    } else {
-                        cm.sendNext("Please defeat Alishar and bring me his #b#t4001023#.#k");
-                    }
-                }
-            } else {
-                cm.sendNext("Please tell your #bParty-Leader#k to come talk to me.");
-            }
-        }
-
-        cm.dispose();
+        told(mode);
     }
+}
+
+function check() {
+    if (!cm.haveItem(4001023, 1)) {
+        tell("You've made it this far. Now is your chance to finally get your hands on the real culprit. Go to the right and you'll see a monster. Defeat it to find the monstrous #b#o9300012##k appearing out of nowhere. He will be very agitated by the presence of your party, so be careful.\r\nYour task is to defeat him, collect the #b#t4001023##k he has and bring it to me. If you succeed in taking the key from the monster, there is no way for the dimensional door to open again. I have faith in you. Good luck!");
+        return;
+    }
+
+    cm.gainItem(4001023, -1);
+    eim.setProperty(stage + "stageclear", "true");
+    eim.showClearEffect(true);
+    eim.giveEventPlayersStageReward(stage);
+    eim.clearPQ();
+    cm.dispose();
 }

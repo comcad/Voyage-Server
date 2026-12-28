@@ -31,31 +31,7 @@
 @
 */
 
-var status = 0;
-
 function start() {
-    status = -1;
-    action(1, 0, 0);
-}
-
-function action(mode, type, selection) {
-    if (mode == -1) {
-        cm.dispose();//ExitChat
-    } else if (mode == 0) {
-        cm.sendOk("Wise choice. Who wouldn't want free mesos from the #bBonus Stage#k?");
-        cm.dispose();//No
-    } else {
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        if (status == 0) {
-            cm.sendYesNo("Would you like to leave the bonus stage?");
-        } else {
-            cm.warp(922011100, "st00");
-            cm.dispose();
-        }
-    }
+    cm.sendOk("Welcome to the bonus stage. I can't believe you guys really defeated #b#o9300012##k! Incredible! But we don't have much time, so I'll get right to the point. There are many boxes here. Your task is to break the boxes within the time limit and pick up the items inside. If you're lucky, you may even get a great item here and there. If that doesn't excite you, I don't know what will. Good luck!!");
+    cm.dispose();
 }
