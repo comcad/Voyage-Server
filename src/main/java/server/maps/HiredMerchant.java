@@ -33,11 +33,14 @@ import client.processor.npc.FredrickProcessor;
 import config.YamlConfig;
 import net.packet.Packet;
 import net.server.Server;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import server.ItemInformationProvider;
 import server.Trade;
 import tools.DatabaseConnection;
 import tools.PacketCreator;
 import tools.Pair;
+import tools.Randomizer;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -60,6 +63,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * @author Ronan - concurrency protection
  */
 public class HiredMerchant extends AbstractMapObject {
+    private static final Logger log = LoggerFactory.getLogger(HiredMerchant.class);
     private static final int VISITOR_HISTORY_LIMIT = 10;
     private static final int BLACKLIST_LIMIT = 20;
 
@@ -659,30 +663,60 @@ public class HiredMerchant extends AbstractMapObject {
         return list;
     }
 
+    private static final int SAVE_TRIES = 10;
+
+    /**
+     * Saves the shop's items: all of them, or it stays as it was saved before. One save at a time, the items held still
+     * meanwhile, or an older one could finish last and bring a sold item back.
+     */
     public void saveItems(boolean shutdown) throws SQLException {
-        List<Pair<Item, InventoryType>> itemsWithType = new ArrayList<>();
-        List<Short> bundles = new ArrayList<>();
+        synchronized (items) {
+            List<Pair<Item, InventoryType>> itemsWithType = new ArrayList<>();
+            List<Short> bundles = new ArrayList<>();
 
-        for (PlayerShopItem pItems : getItems()) {
-            Item newItem = pItems.getItem();
-            short newBundle = pItems.getBundles();
-
-            if (shutdown) { //is "shutdown" really necessary?
-                newItem.setQuantity(pItems.getItem().getQuantity());
-            } else {
-                newItem.setQuantity(pItems.getItem().getQuantity());
+            for (PlayerShopItem pItems : items) {
+                if (pItems.getBundles() > 0) {
+                    itemsWithType.add(new Pair<>(pItems.getItem(), pItems.getItem().getInventoryType()));
+                    bundles.add(pItems.getBundles());
+                }
             }
-            if (newBundle > 0) {
-                itemsWithType.add(new Pair<>(newItem, newItem.getInventoryType()));
-                bundles.add(newBundle);
-            }
-        }
 
-        try (Connection con = DatabaseConnection.getConnection()) {
-            ItemFactory.MERCHANT.saveItems(itemsWithType, bundles, this.ownerId, con);
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    writeItems(itemsWithType, bundles);
+                    break;
+                } catch (SQLException e) {
+                    if (attempt == SAVE_TRIES || !DatabaseConnection.isTurnedDown(e)) {
+                        log.error("Error saving the Hired Merchant items of {}", ownerName, e);
+                        throw e;
+                    }
+                    log.warn("The Hired Merchant of {} is saving again: another save was in the way (attempt {})", ownerName, attempt);
+                }
+
+                try {
+                    Thread.sleep(Randomizer.rand(20, 50 * attempt));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();     // (the server is stopping: go on without a pause)
+                }
+            }
         }
 
         FredrickProcessor.insertFredrickLog(this.ownerId);
+    }
+
+    private void writeItems(List<Pair<Item, InventoryType>> itemsWithType, List<Short> bundles) throws SQLException {
+        try (Connection con = DatabaseConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                ItemFactory.MERCHANT.saveItems(itemsWithType, bundles, this.ownerId, con);
+                con.commit();
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(true);
+            }
+        }
     }
 
     private static boolean check(Character chr, List<PlayerShopItem> items) {

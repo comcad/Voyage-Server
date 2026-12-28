@@ -35,6 +35,17 @@ public class DatabaseConnection {
         return dataSource.getConnection();
     }
 
+    /** Whether the database turned a transaction down over another one at the same moment; nothing of it is kept then. */
+    public static boolean isTurnedDown(Throwable t) {
+        final int deadlock = 1213, lockTimeout = 1205;
+        for (; t != null; t = t.getCause()) {
+            if (t instanceof SQLException e && (e.getErrorCode() == deadlock || e.getErrorCode() == lockTimeout)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static Handle getHandle() {
         if (jdbi == null) {
             throw new IllegalStateException("Unable to get handle - connection pool is uninitialized");

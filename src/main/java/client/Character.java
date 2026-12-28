@@ -8307,7 +8307,7 @@ public class Character extends AbstractCharacterObject {
                 writeToDB();
                 return;
             } catch (Exception e) {
-                if (attempt == SAVE_TRIES || !isTurnedDown(e)) {
+                if (attempt == SAVE_TRIES || !DatabaseConnection.isTurnedDown(e)) {
                     log.error("Error saving chr {}, level: {}, job: {}", name, level, job.getId(), e);
                     return;
                 }
@@ -8320,17 +8320,6 @@ public class Character extends AbstractCharacterObject {
                 Thread.currentThread().interrupt();     // (the server is stopping: go on without a pause)
             }
         }
-    }
-
-    /** Whether the database turned a save down over another one at the same moment; nothing of it is kept then. */
-    private static boolean isTurnedDown(Throwable t) {
-        final int deadlock = 1213, lockTimeout = 1205;
-        for (; t != null; t = t.getCause()) {
-            if (t instanceof SQLException e && (e.getErrorCode() == deadlock || e.getErrorCode() == lockTimeout)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
