@@ -25,6 +25,7 @@ package client.command.commands.gm2;
 
 import client.Character;
 import client.Client;
+import client.CustomJobs;
 import client.Job;
 import client.command.Command;
 
@@ -38,7 +39,7 @@ public class JobCommand extends Command {
         Character player = c.getPlayer();
         if (params.length == 1) {
             int jobid = Integer.parseInt(params[0]);
-            if (jobid < 0 || jobid >= 2200) {
+            if (jobid < 0 || (jobid >= 2200 && CustomJobs.get(jobid) == null)) {
                 player.message("Jobid " + jobid + " is not available.");
                 return;
             }
@@ -50,7 +51,7 @@ public class JobCommand extends Command {
 
             if (victim != null) {
                 int jobid = Integer.parseInt(params[1]);
-                if (jobid < 0 || jobid >= 2200) {
+                if (jobid < 0 || (jobid >= 2200 && CustomJobs.get(jobid) == null)) {
                     player.message("Jobid " + jobid + " is not available.");
                     return;
                 }

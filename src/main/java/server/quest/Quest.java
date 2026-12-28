@@ -22,6 +22,7 @@
 package server.quest;
 
 import client.Character;
+import client.CustomJobs;
 import client.QuestStatus;
 import client.QuestStatus.Status;
 import config.YamlConfig;
@@ -420,6 +421,7 @@ public class Quest {
         newStatus.setCompleted(chr.getQuest(this).getCompleted());
         newStatus.setCompletionTime(System.currentTimeMillis());
         chr.updateQuestStatus(newStatus);
+        CustomJobs.questCompleted(chr, id);   // the last quest of a made class's job makes you it
 
         chr.sendPacket(PacketCreator.showSpecialEffect(9)); // Quest completion
         chr.getMap().broadcastMessage(chr, PacketCreator.showForeignEffect(chr.getId(), 9), false); //use 9 instead of 12 for both

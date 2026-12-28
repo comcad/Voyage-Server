@@ -134,8 +134,8 @@ public class AssignAPProcessor {
                 }
 
                 Stat primary, secondary, tertiary = Stat.LUK;
-                switch (stance) {
-                    case MAGICIAN:
+                switch (stance.name()) {
+                    case "MAGICIAN":
                         CAP = 165;
                         scStat = (chr.getLevel() + 3) - (chr.getLuk() + luk - eqpLuk);
                         if (scStat < 0) {
@@ -167,7 +167,7 @@ public class AssignAPProcessor {
 
                         break;
 
-                    case BOWMAN:
+                    case "BOWMAN":
                         CAP = 125;
                         scStat = (chr.getLevel() + 5) - (chr.getStr() + str - eqpStr);
                         if (scStat < 0) {
@@ -198,8 +198,8 @@ public class AssignAPProcessor {
 
                         break;
 
-                    case GUNSLINGER:
-                    case CROSSBOWMAN:
+                    case "GUNSLINGER":
+                    case "CROSSBOWMAN":
                         CAP = 120;
                         scStat = chr.getLevel() - (chr.getStr() + str - eqpStr);
                         if (scStat < 0) {
@@ -230,7 +230,7 @@ public class AssignAPProcessor {
 
                         break;
 
-                    case THIEF:
+                    case "THIEF":
                         CAP = 160;
 
                         scStat = 0;
@@ -298,7 +298,7 @@ public class AssignAPProcessor {
 
                         break;
 
-                    case BRAWLER:
+                    case "BRAWLER":
                     default:    //warrior, beginner, ...
                         CAP = 300;
 
@@ -885,6 +885,7 @@ public class AssignAPProcessor {
     }
 
     public static int getMinHp(Job job, int level) {
+        job = job.explorer();
         int multiplier = 0;
         int offset = 0;
 
@@ -936,6 +937,7 @@ public class AssignAPProcessor {
     }
 
     public static int getMinMp(Job job, int level) {
+        job = job.explorer();
         int multiplier = 0;
         int offset = 0;
 

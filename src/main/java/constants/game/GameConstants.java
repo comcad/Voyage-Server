@@ -1,5 +1,6 @@
 package constants.game;
 
+import client.CustomJobs;
 import client.Disease;
 import client.Job;
 import config.YamlConfig;
@@ -309,7 +310,10 @@ public class GameConstants {
         if (name == null) {
             Job job = Job.getById(jobid);
 
-            if (job != null) {
+            CustomJobs.Entry made = Job.isCustom(jobid) ? CustomJobs.get(jobid) : null;
+            if (made != null) {
+                name = made.name();
+            } else if (job != null) {
                 name = job.name().toLowerCase();
                 name = name.replaceAll("[*0-9]", "");
                 name = name.substring(0, 1).toUpperCase() + name.substring(1);
@@ -528,6 +532,10 @@ public class GameConstants {
     public static boolean isInJobTree(int skillId, int jobId) {
         int skillJob = skillId / 10000;
 
+        if (Job.isCustom(jobId) && skillJob == 0) {
+            return true;   // a made class starts from the Beginner, whose skills it keeps
+        }
+
         if (!isInBranchJobTree(skillJob, jobId, 0)) {
             for (int i = 1; i <= 3; i++) {
                 if (hasDivergedBranchJobTree(skillJob, jobId, i)) {
@@ -595,22 +603,8 @@ public class GameConstants {
     }
 
     public static boolean hasSPTable(Job job) {
-        switch (job) {
-            case EVAN:
-            case EVAN1:
-            case EVAN2:
-            case EVAN3:
-            case EVAN4:
-            case EVAN5:
-            case EVAN6:
-            case EVAN7:
-            case EVAN8:
-            case EVAN9:
-            case EVAN10:
-                return true;
-            default:
-                return false;
-        }
+        int id = job.getId();
+        return id == Job.EVAN.getId() || (id >= Job.EVAN1.getId() && id <= Job.EVAN10.getId());
     }
 
     public static int getMonsterHP(final int level) {

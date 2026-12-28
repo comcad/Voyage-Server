@@ -23,6 +23,7 @@ package server;
 
 import client.BuffStat;
 import client.Character;
+import client.CustomSkill;
 import client.Disease;
 import client.Job;
 import client.Mount;
@@ -151,6 +152,8 @@ public class StatEffect implements Cloneable {
     private short bulletCount, bulletConsume;
     private byte mapProtection;
     private CardItemupStats cardStats;
+    private CustomSkill custom;   // a skill made in the editor: what it does
+    private int customHpR, customMpR, customCritical;   // a made passive's max HP and MP % and critical chance
 
     private static class CardItemupStats {
         protected int itemCode, prob;
@@ -214,11 +217,64 @@ public class StatEffect implements Cloneable {
     }
 
     public static StatEffect loadSkillEffectFromData(Data source, int skillid, boolean overtime) {
-        return loadFromData(source, skillid, true, overtime);
+        return loadFromData(source, skillid, true, overtime, null);
+    }
+
+    public static StatEffect loadSkillEffectFromData(Data source, int skillid, boolean overtime, CustomSkill custom) {
+        return loadFromData(source, skillid, true, overtime, custom);
+    }
+
+    /**
+     * What a made skill's level gives beyond the plain stats every buff reads: a buff's own effects, and what an attack
+     * does to the monsters it strikes (at its prop chance, for its time).
+     */
+    private static void addCustom(StatEffect ret, Data source, List<Pair<BuffStat, Integer>> statups, Map<MonsterStatus, Integer> monsterStatus) {
+        if (ret.custom.isBuff()) {
+            addBuffStatPairToListIfNotZero(statups, BuffStat.BOOSTER, DataTool.getInt("booster", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.MAPLE_WARRIOR, DataTool.getInt("allStat", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.HYPERBODYHP, DataTool.getInt("maxHp", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.HYPERBODYMP, DataTool.getInt("maxMp", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.STANCE, DataTool.getInt("stance", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.MAGIC_GUARD, DataTool.getInt("magicGuard", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.POWERGUARD, DataTool.getInt("powerGuard", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.INVINCIBLE, DataTool.getInt("invincible", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.HOLY_SYMBOL, DataTool.getInt("expUp", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.MESOUP, DataTool.getInt("mesoUp", source, 0));
+            addBuffStatPairToListIfNotZero(statups, BuffStat.SOULARROW, DataTool.getInt("soulArrow", source, 0));
+            int rate = Math.min(100, DataTool.getInt("critRate", source, 0));
+            if (rate > 0) {
+                statups.add(new Pair<>(BuffStat.SHARP_EYES, rate << 8 | Math.min(255, DataTool.getInt("critDamage", source, 0))));
+            }
+        } else if (ret.custom.isPassive()) {
+            ret.customHpR = DataTool.getInt("maxHp", source, 0);
+            ret.customMpR = DataTool.getInt("maxMp", source, 0);
+            ret.customCritical = DataTool.getInt("critRate", source, 0);
+        }
+        switch (ret.custom.status()) {
+            case "stun" -> monsterStatus.put(MonsterStatus.STUN, 1);
+            case "freeze" -> monsterStatus.put(MonsterStatus.FREEZE, 1);
+            case "poison" -> monsterStatus.put(MonsterStatus.POISON, 1);
+            case "seal" -> monsterStatus.put(MonsterStatus.SEAL, 1);
+            case "slow" -> monsterStatus.put(MonsterStatus.SPEED, -Math.abs(DataTool.getInt("slow", source, 40)));
+            default -> {
+            }
+        }
+    }
+
+    public int getCustomHpR() {
+        return customHpR;
+    }
+
+    public int getCustomCritical() {
+        return customCritical;
+    }
+
+    public int getCustomMpR() {
+        return customMpR;
     }
 
     public static StatEffect loadItemEffectFromData(Data source, int itemid) {
-        return loadFromData(source, itemid, false, false);
+        return loadFromData(source, itemid, false, false, null);
     }
 
     private static void addBuffStatPairToListIfNotZero(List<Pair<BuffStat, Integer>> list, BuffStat buffstat, Integer val) {
@@ -237,8 +293,9 @@ public class StatEffect implements Cloneable {
         }
     }
 
-    private static StatEffect loadFromData(Data source, int sourceid, boolean skill, boolean overTime) {
+    private static StatEffect loadFromData(Data source, int sourceid, boolean skill, boolean overTime, CustomSkill custom) {
         StatEffect ret = new StatEffect();
+        ret.custom = custom;
         ret.duration = DataTool.getIntConvert("time", source, -1);
         ret.hp = (short) DataTool.getInt("hp", source, 0);
         ret.hpR = DataTool.getInt("hpR", source, 0) / 100.0;
@@ -864,6 +921,9 @@ public class StatEffect implements Cloneable {
                     statups.add(new Pair<>(BuffStat.WK_CHARGE, ret.duration));
                     break;
                 default:
+                    if (custom != null) {
+                        addCustom(ret, source, statups, monsterStatus);
+                    }
                     break;
             }
         }
@@ -965,7 +1025,7 @@ public class StatEffect implements Cloneable {
             }
         }
 
-        if (isDispel() && makeChanceResult()) {
+        if ((isDispel() && makeChanceResult()) || (custom != null && custom.cure())) {
             applyto.dispelDebuffs();
         } else if (isCureAllAbnormalStatus()) {
             applyto.purgeDebuffs();
@@ -1576,7 +1636,7 @@ public class StatEffect implements Cloneable {
     }
 
     private boolean isHeal() {
-        return sourceid == Cleric.HEAL || sourceid == SuperGM.HEAL_PLUS_DISPEL;
+        return sourceid == Cleric.HEAL || sourceid == SuperGM.HEAL_PLUS_DISPEL || (custom != null && custom.isHeal());
     }
 
     private boolean isResurrection() {
@@ -1668,7 +1728,8 @@ public class StatEffect implements Cloneable {
     }
 
     public boolean isPoison() {
-        return skill && (sourceid == FPMage.POISON_MIST || sourceid == FPWizard.POISON_BREATH || sourceid == FPMage.ELEMENT_COMPOSITION || sourceid == NightWalker.POISON_BOMB || sourceid == BlazeWizard.FLAME_GEAR);
+        return skill && (sourceid == FPMage.POISON_MIST || sourceid == FPWizard.POISON_BREATH || sourceid == FPMage.ELEMENT_COMPOSITION || sourceid == NightWalker.POISON_BOMB || sourceid == BlazeWizard.FLAME_GEAR
+                || (custom != null && custom.status().equals("poison")));
     }
 
     public boolean isMorph() {
@@ -1684,7 +1745,8 @@ public class StatEffect implements Cloneable {
     }
 
     private boolean isSoulArrow() {
-        return skill && (sourceid == Hunter.SOUL_ARROW || sourceid == Crossbowman.SOUL_ARROW || sourceid == WindArcher.SOUL_ARROW);
+        return skill && (sourceid == Hunter.SOUL_ARROW || sourceid == Crossbowman.SOUL_ARROW || sourceid == WindArcher.SOUL_ARROW
+                || (custom != null && statups.stream().anyMatch(s -> s.getLeft() == BuffStat.SOULARROW)));
     }
 
     private boolean isShadowClaw() {

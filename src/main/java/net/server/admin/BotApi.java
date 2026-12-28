@@ -448,7 +448,7 @@ public final class BotApi {
             values.add(0);
         }
         if (body.containsKey("job")) {
-            int job = number(body, "job", 0, 2218);
+            int job = number(body, "job", 0, 9999);
             if (Job.getById(job) == null) {
                 throw new IllegalArgumentException("There is no job " + job + ".");
             }

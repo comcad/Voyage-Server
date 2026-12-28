@@ -57,6 +57,11 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 public final class RangedAttackHandler extends AbstractDealDamageHandler {
     private static final Logger log = LoggerFactory.getLogger(RangedAttackHandler.class);
 
+    private static boolean madeWithoutAmmo(int skillId) {
+        Skill skill = skillId != 0 ? SkillFactory.getSkill(skillId) : null;
+        return skill != null && skill.getCustom() != null && skill.getCustom().noAmmo();
+    }
+
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
@@ -110,6 +115,21 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
                 chr.setCombo((short) 0);
                 applyAttack(attack, chr, 4);
             }
+        } else if (madeWithoutAmmo(attack.skill)) {
+            // a made shot that takes nothing to shoot
+            StatEffect effect = attack.getAttackEffect(chr, null);
+            if (effect == null || (effect.getCooldown() > 0 && chr.skillIsCooling(attack.skill))) {
+                c.sendPacket(PacketCreator.enableActions());
+                return;
+            }
+            chr.getMap().broadcastMessage(chr, PacketCreator.rangedAttack(chr, attack.skill, attack.skilllevel,
+                    attack.stance, attack.numAttackedAndDamage, 0, attack.targets, attack.speed,
+                    attack.direction, attack.display), false, true);
+            if (effect.getCooldown() > 0) {
+                c.sendPacket(PacketCreator.skillCooldown(attack.skill, effect.getCooldown()));
+                chr.addCooldown(attack.skill, currentServerTime(), SECONDS.toMillis(effect.getCooldown()));
+            }
+            applyAttack(attack, chr, effect.getAttackCount());
         } else {
             Item weapon = chr.getInventory(InventoryType.EQUIPPED).getItem((short) -11);
             WeaponType type = ItemInformationProvider.getInstance().getWeaponType(weapon.getItemId());

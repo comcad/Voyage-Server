@@ -188,7 +188,7 @@ public final class TakeDamageHandler extends AbstractPacketHandler {
             }
         }
 
-        if (damage == -1) {
+        if (damage == -1 && !chr.getJob().isCustom()) {
             fake = 4020002 + (chr.getJob().getId() / 10 - 40) * 100000;
         }
 

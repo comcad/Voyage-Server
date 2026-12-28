@@ -422,7 +422,7 @@ public class Character extends AbstractCharacterObject {
     }
 
     private static Job getJobStyleInternal(int jobid, byte opt) {
-        int jobtype = jobid / 100;
+        int jobtype = Job.isCustom(jobid) ? jobid / 100 % 10 : jobid / 100;
 
         if (jobtype == Job.WARRIOR.getId() / 100 || jobtype == Job.DAWNWARRIOR1.getId() / 100 || jobtype == Job.ARAN1.getId() / 100) {
             return (Job.WARRIOR);
@@ -1262,6 +1262,7 @@ public class Character extends AbstractCharacterObject {
             family.broadcast(PacketCreator.jobMessage(1, job.getId(), name), this.getId());
         }
         setMasteries(this.job.getId());
+        CustomJobs.grantSkills(this);
         guildUpdate();
 
         broadcastChangeJob();
@@ -1823,6 +1824,9 @@ public class Character extends AbstractCharacterObject {
             skills.put(skill, new SkillEntry(newLevel, newMasterlevel, expiration));
             if (!GameConstants.isHiddenSkills(skill.getId())) {
                 sendPacket(PacketCreator.updateSkill(skill.getId(), newLevel, newMasterlevel, expiration));
+            }
+            if (skill.getCustom() != null && skill.getCustom().isPassive()) {
+                updateLocalStats();   // its attack, max HP and the rest count from now
             }
         } else {
             skills.remove(skill);
@@ -4595,7 +4599,7 @@ public class Character extends AbstractCharacterObject {
     }
 
     private static int getJobMapChair(Job job) {
-        switch (job.getId() / 1000) {
+        switch (job.getType()) {
             case 0:
                 return Beginner.MAP_CHAIR;
             case 1:
@@ -5186,7 +5190,7 @@ public class Character extends AbstractCharacterObject {
     }
 
     public int getJobType() {
-        return job.getId() / 1000;
+        return job.getType();
     }
 
     public Map<Integer, KeyBinding> getKeymap() {
@@ -5859,6 +5863,14 @@ public class Character extends AbstractCharacterObject {
      * crossbow's expert skill's once learnt). Those watching pick your swing trail by it (Character/Afterimage).
      */
     public int getWeaponMastery(boolean ranged) {
+        int made = 0;
+        for (StatEffect passive : customPassives()) {
+            made = Math.max(made, passive.getMastery());
+        }
+        return Math.max(made, getGameWeaponMastery(ranged));
+    }
+
+    private int getGameWeaponMastery(boolean ranged) {
         Item weapon = getInventory(InventoryType.EQUIPPED).getItem((short) -11);
         if (weapon == null) {
             return 0;
@@ -7687,6 +7699,32 @@ public class Character extends AbstractCharacterObject {
         localwatk += equipwatk;
     }
 
+    /** The levels of your job's made passives that count with the weapon you hold. */
+    private List<StatEffect> customPassives() {
+        if (SkillFactory.customSkills().isEmpty()) {
+            return List.of();
+        }
+        Item held = getInventory(InventoryType.EQUIPPED).getItem((short) -11);
+        int weapon = held != null ? held.getItemId() / 10000 % 100 : 0;
+        List<StatEffect> out = new ArrayList<>();
+        for (Skill skill : SkillFactory.customSkills()) {
+            CustomSkill made = skill.getCustom();
+            if (!made.isPassive() || !made.worksWith(weapon) || !GameConstants.isInJobTree(skill.getId(), job.getId())) {
+                continue;
+            }
+            int level = Math.min(getSkillLevel(skill), skill.getMaxLevel());
+            if (level > 0) {
+                out.add(skill.getEffect(level));
+            }
+        }
+        return out;
+    }
+
+    /** Whether a made passive of yours gives critical hits. */
+    public boolean hasCustomCritical() {
+        return customPassives().stream().anyMatch(p -> p.getCustomCritical() > 0);
+    }
+
     private void reapplyLocalStats() {
         effLock.lock();
         chrLock.lock();
@@ -7713,6 +7751,13 @@ public class Character extends AbstractCharacterObject {
             Integer hbmp = getBuffedValue(BuffStat.HYPERBODYMP);
             if (hbmp != null) {
                 localmaxmp += (hbmp.doubleValue() / 100) * localmaxmp;
+            }
+
+            for (StatEffect passive : customPassives()) {
+                localmaxhp += localmaxhp * passive.getCustomHpR() / 100;
+                localmaxmp += localmaxmp * passive.getCustomMpR() / 100;
+                localwatk += passive.getWatk();
+                localmagic += passive.getMatk();
             }
 
             localmaxhp = Math.min(30000, localmaxhp);
@@ -7972,7 +8017,7 @@ public class Character extends AbstractCharacterObject {
             int tap = remainingAp + str + dex + int_ + luk, tsp = 1;
             int tstr = 4, tdex = 4, tint = 4, tluk = 4;
 
-            switch (job.getId()) {
+            switch (job.isCustom() ? job.getId() % 1000 : job.getId()) {
                 case 100:
                 case 1100:
                 case 2100:

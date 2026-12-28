@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Client;
+import client.Skill;
 import client.SkillFactory;
 import constants.skills.Bishop;
 import constants.skills.Bowmaster;
@@ -56,7 +57,10 @@ public final class CancelBuffHandler extends AbstractPacketHandler implements Pa
                 break;
 
             default:
-                c.getPlayer().cancelEffect(SkillFactory.getSkill(sourceid).getEffect(1), false, -1);
+                Skill skill = SkillFactory.getSkill(sourceid);
+                if (skill != null) {
+                    c.getPlayer().cancelEffect(skill.getEffect(1), false, -1);
+                }
                 break;
         }
     }

@@ -72,6 +72,8 @@ import constants.skills.ThunderBreaker;
 import constants.skills.Warrior;
 import constants.skills.WhiteKnight;
 import constants.skills.WindArcher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import provider.Data;
 import provider.DataDirectoryEntry;
 import provider.DataFileEntry;
@@ -82,15 +84,29 @@ import provider.wz.WZFiles;
 import server.StatEffect;
 import server.life.Element;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class SkillFactory {
+    private static final Logger log = LoggerFactory.getLogger(SkillFactory.class);
     private static volatile Map<Integer, Skill> skills = new HashMap<>();
+    private static volatile List<Skill> customSkills = List.of();
     private static final DataProvider datasource = DataProviderFactory.getDataProvider(WZFiles.SKILL);
 
     public static Skill getSkill(int id) {
         return skills.get(id);
+    }
+
+    /** The skills made in the editor. */
+    public static Collection<Skill> customSkills() {
+        return customSkills;
+    }
+
+    /** Every skill there is. */
+    public static Collection<Skill> allSkills() {
+        return skills.values();
     }
 
     public static void loadAllSkills() {
@@ -102,8 +118,17 @@ public class SkillFactory {
                     if (data.getName().equals("skill")) {
                         for (Data data2 : data) { // Loop thru each jobs
                             if (data2 != null) {
-                                int skillId = Integer.parseInt(data2.getName());
-                                loadedSkills.put(skillId, loadFromData(skillId, data2));
+                                // (a made skill that can't be read is left out: it mustn't keep the server from starting)
+                                boolean made = data2.getChildByPath("own") != null;
+                                try {
+                                    int skillId = Integer.parseInt(data2.getName());
+                                    loadedSkills.put(skillId, loadFromData(skillId, data2));
+                                } catch (RuntimeException e) {
+                                    if (!made) {
+                                        throw e;
+                                    }
+                                    log.warn("The customs folder's skill {} can't be read and is left out", data2.getName(), e);
+                                }
                             }
                         }
                     }
@@ -112,6 +137,10 @@ public class SkillFactory {
         }
 
         skills = loadedSkills;
+        customSkills = loadedSkills.values().stream().filter(s -> s.getCustom() != null).toList();
+        if (!customSkills.isEmpty()) {
+            log.info("{} made skills loaded", customSkills.size());
+        }
     }
 
     private static Skill loadFromData(int id, Data data) {
@@ -125,7 +154,12 @@ public class SkillFactory {
             ret.setElement(Element.NEUTRAL);
         }
         Data effect = data.getChildByPath("effect");
-        if (skillType != -1) {
+        CustomSkill custom = CustomSkill.from(data);
+        ret.setCustom(custom);
+        if (custom != null) {
+            isBuff = custom.isBuff();
+            ret.setAction(true);
+        } else if (skillType != -1) {
             if (skillType == 2) {
                 isBuff = true;
             }
@@ -373,7 +407,7 @@ public class SkillFactory {
         }
 
         for (Data level : data.getChildByPath("level")) {
-            ret.addLevelEffect(StatEffect.loadSkillEffectFromData(level, id, isBuff));
+            ret.addLevelEffect(StatEffect.loadSkillEffectFromData(level, id, isBuff, custom));
         }
         ret.setAnimationTime(0);
         if (effect != null) {

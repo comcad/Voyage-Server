@@ -24,10 +24,10 @@ public class MakeCharInfoValidator {
     }
 
     private static MakeCharInfo getMakeCharInfo(Character character) {
-        return switch (character.getJob()) {
-            case BEGINNER, WARRIOR, MAGICIAN, BOWMAN, THIEF, PIRATE -> character.isMale() ? charMale : charFemale;
-            case NOBLESSE -> character.isMale() ? premiumCharMale : premiumCharFemale;
-            case LEGEND -> character.isMale() ? orientCharMale : orientCharFemale;
+        return switch (character.getJob().getId()) {
+            case 0, 100, 200, 300, 400, 500 -> character.isMale() ? charMale : charFemale;   // Beginner and the 1st jobs
+            case 1000 -> character.isMale() ? premiumCharMale : premiumCharFemale;   // Noblesse
+            case 2000 -> character.isMale() ? orientCharMale : orientCharFemale;   // Legend
             default -> null;
         };
     }

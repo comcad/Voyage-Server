@@ -293,7 +293,7 @@ public class ItemAction extends AbstractQuestAction {
             final List<Integer> code = getJobBy5ByteEncoding(item.getJob());
             boolean jobFound = false;
             for (int codec : code) {
-                if (codec / 100 == chr.getJob().getId() / 100) {
+                if (codec / 100 == chr.getJob().explorer().getId() / 100) {
                     jobFound = true;
                     break;
                 }

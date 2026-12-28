@@ -21,6 +21,7 @@
 */
 package net.server.task;
 
+import client.CustomJobs;
 import client.Job;
 import config.YamlConfig;
 import net.server.Server;
@@ -101,6 +102,9 @@ public class RankingLoginTask implements Runnable {
                     updateRanking(-1, j);    //overall ranking
                     for (int i = 0; i <= Job.getMax(); i++) {
                         updateRanking(i, j);
+                    }
+                    for (int made : CustomJobs.all().stream().mapToInt(e -> e.id() / 100).distinct().toArray()) {
+                        updateRanking(made, j);
                     }
                     con.commit();
                 }

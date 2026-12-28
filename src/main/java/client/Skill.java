@@ -34,6 +34,7 @@ public class Skill {
     private int animationTime;
     private final int job;
     private boolean action;
+    private CustomSkill custom;
 
     public Skill(int id) {
         this.id = id;
@@ -45,7 +46,16 @@ public class Skill {
     }
 
     public StatEffect getEffect(int level) {
-        return effects.get(level - 1);
+        return effects.get(Math.min(level, effects.size()) - 1);   // (one learned further than it goes now: its highest)
+    }
+
+    /** What a skill made in the editor does, or null for one of the game's. */
+    public CustomSkill getCustom() {
+        return custom;
+    }
+
+    public void setCustom(CustomSkill custom) {
+        this.custom = custom;
     }
 
     public int getMaxLevel() {

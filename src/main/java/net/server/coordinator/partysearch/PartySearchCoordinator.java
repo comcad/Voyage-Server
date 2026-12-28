@@ -208,6 +208,7 @@ public class PartySearchCoordinator {
     }
 
     private static Job getPartySearchJob(Job job) {
+        job = job.explorer();
         if (job.getJobNiche() == 0) {
             return Job.BEGINNER;
         } else if (job.getId() < 600) { // explorers

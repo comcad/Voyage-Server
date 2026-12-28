@@ -37,6 +37,8 @@ import java.util.List;
 public class JobRequirement extends AbstractQuestRequirement {
     List<Integer> jobs = new ArrayList<>();
 
+    private static final List<Integer> EXPLORERS = List.of(100, 200, 300, 400, 500);
+
     public JobRequirement(Quest quest, Data data) {
         super(QuestRequirementType.JOB);
         processData(data);
@@ -60,6 +62,7 @@ public class JobRequirement extends AbstractQuestRequirement {
                 return true;
             }
         }
-        return false;
+        // a quest for every Explorer class takes the made ones too
+        return chr.getJob().isCustom() && jobs.containsAll(EXPLORERS);
     }
 }

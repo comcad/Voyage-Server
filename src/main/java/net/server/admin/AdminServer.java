@@ -1,6 +1,7 @@
 package net.server.admin;
 
 import client.Character;
+import client.CustomJobs;
 import client.DefaultDates;
 import client.Job;
 import com.sun.net.httpserver.HttpExchange;
@@ -452,7 +453,7 @@ public final class AdminServer {
 
     private static String jobName(int id) {
         Job job = Job.getById(id);
-        return job != null ? words(job.name()) : "";
+        return job == null ? "" : CustomJobs.get(id) != null ? CustomJobs.get(id).name() : CustomJobs.gameName(id) != null ? CustomJobs.gameName(id) : words(job.name());
     }
 
     /** The class a job belongs to: Cygnus Knights and Aran count with the class they fight as. */
