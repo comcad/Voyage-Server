@@ -236,7 +236,7 @@ public class Character extends AbstractCharacterObject {
     private int linkedLevel = 0;
     private String linkedName = null;
     private boolean finishedDojoTutorial;
-    private boolean usedStorage = false;
+    private volatile boolean usedStorage = false;
     private String name;
     private String chalktext;
     private String commandtext;
@@ -8290,7 +8290,8 @@ public class Character extends AbstractCharacterObject {
         }
     }
 
-    //ItemFactory saveItems and monsterbook.saveCards are the most time consuming here.
+    private static final int SAVE_TRIES = 10;
+
     public synchronized void saveCharToDB(boolean notAutosave) {
         if (!loggedIn) {
             return;
@@ -8300,6 +8301,46 @@ public class Character extends AbstractCharacterObject {
         log.debug("Attempting to {} chr {}", notAutosave ? "save" : "autosave", name);
 
         Server.getInstance().updateCharacterEntry(this);
+
+        for (int attempt = 1; ; attempt++) {
+            try {
+                writeToDB();
+                return;
+            } catch (Exception e) {
+                if (attempt == SAVE_TRIES || !isTurnedDown(e)) {
+                    log.error("Error saving chr {}, level: {}, job: {}", name, level, job.getId(), e);
+                    return;
+                }
+                log.warn("Chr {} is saving again: another save was in the way (attempt {})", name, attempt);
+            }
+
+            try {
+                Thread.sleep(Randomizer.rand(20, 50 * attempt));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();     // (the server is stopping: go on without a pause)
+            }
+        }
+    }
+
+    /** Whether the database turned a save down over another one at the same moment; nothing of it is kept then. */
+    private static boolean isTurnedDown(Throwable t) {
+        final int deadlock = 1213, lockTimeout = 1205;
+        for (; t != null; t = t.getCause()) {
+            if (t instanceof SQLException e && (e.getErrorCode() == deadlock || e.getErrorCode() == lockTimeout)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Writes everything of this character, or nothing. What only gets written when it changed (storage, family
+     * reputation) counts as changed again when the save fails, or the next attempt would leave it out.
+     */
+    //ItemFactory saveItems and monsterbook.saveCards are the most time consuming here.
+    private void writeToDB() throws Exception {
+        final boolean saveStorage = storage != null && usedStorage;
+        final List<FamilyEntry> familyWritten = new ArrayList<>(3);
 
         try (Connection con = DatabaseConnection.getConnection()) {
             con.setAutoCommit(false);
@@ -8520,7 +8561,10 @@ public class Character extends AbstractCharacterObject {
                 // Skills
                 try (PreparedStatement psSkill = con.prepareStatement("REPLACE INTO skills (characterid, skillid, skilllevel, masterlevel, expiration) VALUES (?, ?, ?, ?, ?)")) {
                     psSkill.setInt(1, id);
-                    for (Entry<Skill, SkillEntry> skill : skills.entrySet()) {
+                    // (always in the same order, or two saves at the same moment can block each other)
+                    List<Entry<Skill, SkillEntry>> inOrder = new ArrayList<>(skills.entrySet());
+                    inOrder.sort(Comparator.comparingInt(skill -> skill.getKey().getId()));
+                    for (Entry<Skill, SkillEntry> skill : inOrder) {
                         psSkill.setInt(2, skill.getKey().getId());
                         psSkill.setInt(3, skill.getValue().skillevel);
                         psSkill.setInt(4, skill.getValue().masterlevel);
@@ -8654,43 +8698,42 @@ public class Character extends AbstractCharacterObject {
 
                 FamilyEntry familyEntry = getFamilyEntry(); //save family rep
                 if (familyEntry != null) {
-                    if (familyEntry.saveReputation(con)) {
-                        familyEntry.savedSuccessfully();
-                    }
+                    familyWritten.add(familyEntry);
                     FamilyEntry senior = familyEntry.getSenior();
                     if (senior != null && senior.getChr() == null) { //only save for offline family members
-                        if (senior.saveReputation(con)) {
-                            senior.savedSuccessfully();
-                        }
+                        familyWritten.add(senior);
                         senior = senior.getSenior(); //save one level up as well
                         if (senior != null && senior.getChr() == null) {
-                            if (senior.saveReputation(con)) {
-                                senior.savedSuccessfully();
-                            }
+                            familyWritten.add(senior);
                         }
                     }
-
+                    for (FamilyEntry entry : familyWritten) {
+                        entry.writeReputation(con);
+                        entry.savedSuccessfully();
+                    }
                 }
 
                 if (cashshop != null) {
                     cashshop.save(con);
                 }
 
-                if (storage != null && usedStorage) {
+                if (saveStorage) {
+                    usedStorage = false;    // (before it is read: what is put in from here on is for the next save)
                     storage.saveToDB(con);
-                    usedStorage = false;
                 }
 
                 con.commit();
             } catch (Exception e) {
+                if (saveStorage) {
+                    usedStorage = true;
+                }
+                familyWritten.forEach(FamilyEntry::saveUndone);
                 con.rollback();
                 throw e;
             } finally {
                 con.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
                 con.setAutoCommit(true);
             }
-        } catch (Exception e) {
-            log.error("Error saving chr {}, level: {}, job: {}", name, level, job.getId(), e);
         }
     }
 

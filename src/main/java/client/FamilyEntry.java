@@ -596,8 +596,19 @@ public class FamilyEntry {
     }
 
     public boolean saveReputation(Connection con) {
-        if (!repChanged) {
+        try {
+            writeReputation(con);
             return true;
+        } catch (SQLException e) {
+            log.error("Failed to autosave rep to 'family_character' for chrId {}", getChrId(), e);
+            return false;
+        }
+    }
+
+    /** Part of a character's save: when it fails, the whole save does. */
+    public void writeReputation(Connection con) throws SQLException {
+        if (!repChanged) {
+            return;
         }
         try (PreparedStatement ps = con.prepareStatement("UPDATE family_character SET reputation = ?, todaysrep = ?, totalreputation = ?, reptosenior = ? WHERE cid = ?")) {
             ps.setInt(1, getReputation());
@@ -606,11 +617,12 @@ public class FamilyEntry {
             ps.setInt(4, getRepsToSenior());
             ps.setInt(5, getChrId());
             ps.executeUpdate();
-        } catch (SQLException e) {
-            log.error("Failed to autosave rep to 'family_character' for chrId {}", getChrId(), e);
-            return false;
         }
-        return true;
+    }
+
+    /** What was written didn't last: it is for the next save again. */
+    public void saveUndone() {
+        this.repChanged = true;
     }
 
     public void savedSuccessfully() {

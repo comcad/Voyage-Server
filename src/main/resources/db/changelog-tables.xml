@@ -113,4 +113,8 @@
         <sqlFile path="db/tables/027-area-info-index.sql"/>
     </changeSet>
 
+    <changeSet id="28" author="voyage">
+        <sqlFile path="db/tables/028-save-indexes.sql"/>
+    </changeSet>
+
 </databaseChangeLog>
