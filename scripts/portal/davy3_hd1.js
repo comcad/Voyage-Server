@@ -1,11 +1,7 @@
-var windowTime = 10 * 1000;
-
 function enter(pi) {
-    var eim = pi.getEventInstance();
-    var level = eim.getProperty("level");
-    if (eim.getProperty("stage3b") == "0") {
-        pi.getMap(925100302).spawnAllMonstersFromMapSpawnList(level, true);
-        eim.setProperty("stage3b", "1");
+    if (!pi.getEventInstance().invokeScriptFunction("enterServants", pi.getEventInstance(), pi.getPlayer(), 925100302)) {
+        pi.playerMessage(5, "This portal has been closed due to excessive time spent here.");
+        return false;
     }
 
     pi.playPortalSound();

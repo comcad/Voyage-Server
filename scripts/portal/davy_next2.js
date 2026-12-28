@@ -1,17 +1,11 @@
-function passedGrindMode(map, eim) {
-    if (eim.getIntProperty("grindMode") == 0) {
-        return true;
-    }
-    return eim.activatedAllReactorsOnMap(map, 2511000, 2517999);
-}
-
 function enter(pi) {
-    if (pi.getMap().getMonsters().size() == 0 && passedGrindMode(pi.getMap(), pi.getEventInstance())) {
-        pi.playPortalSound();
-        pi.warp(925100300, 0); //next
-        return true;
-    } else {
-        pi.playerMessage(5, "The portal is not opened yet.");
+    var map = pi.getMap();
+    if ([9300123, 9300124, 9300125].some(mob => map.countMonster(mob) > 0)) {
+        pi.playerMessage(5, "The portal is currently sealed shut.");
         return false;
     }
+
+    pi.playPortalSound();
+    pi.warp(925100300, 0);
+    return true;
 }

@@ -1,133 +1,179 @@
-var status = -1;
-var level = 1;
+// Guon on board the pirate ship
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
+
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
+}
+
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        pages = null;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+const deck = ["This is the deck of the pirate ship controlled by Lord Pirate. Lord Pirate rests at the very end of the ship. #bWu Yang#k should also be there. Please defeat the pirates and rescue #bWu Yang#k!"];
+const servants = ["This is an area where only the servants of Lord Pirates stay. They have a special ability to suddenly appear, only to disappear afterwards.",
+    "It looks like Lord Pirate left something very important to his most trustworthy servant..."];
+const story = {
+    925100000: ["I'm Guon, the servant of the king of bellflowers, Wu Yang. Did you see the bellflowers at the herb field? They have collectively turned into violent monsters and are attacking people at will. You must know that we, the bellflowers, are not responsible for this. It's all because of #bLord Pirate#k!",
+        "#bLord Pirate#k kidnapped the king of bellflowers, #b#p2094001##k, and has been ruthlessly controlling us ever since. We the bellflowers have no other choice but to follow his order, for we do not wish to risk the life of #b#p2094001##k.",
+        "I would like nothing more than for you to rescue #b#p2094001##k from the evil hands of #bLord Pirate#k. That would be the only way we, the bellflowers, can regain peace. Please be aware that the pirate ship that carries both Lord Pirate and Wu Yang is ready to leave any minute. I strongly advise you board the ship that's located at the tail end of the East!"],
+    925100200: deck,
+    925100202: servants,
+    925100300: deck,
+    925100302: servants,
+    925100400: ["All the pirates are now aware that you are on their ship. Everyone is ready to attack you, even the ones not appointed to fight. This will be a never-ending flow of pirates, so I suggest you close the door where the pirates are coming from.",
+        "The #b#t4001117##k needed to close the door is probably with the pirates right now. Defeat them and close the door of the ship!"]
+};
+
+const marks = [4001120, 4001121, 4001122], pirates = [9300114, 9300115, 9300116], needed = 20;
+
+var step;
 
 function start() {
-    action(1, 0, 0);
+    var map = cm.getMapId();
+
+    if (map == 925100700) {
+        [4001117, 4001119, 4001120, 4001121, 4001122, 4001123].forEach(item => cm.removeAll(item));
+        cm.warp(251010404, 0);
+        cm.dispose();
+    } else if (cm.getEventInstance() == null) {
+        cm.warp(925100700, 0);
+        cm.dispose();
+    } else if (map == 925100500) {
+        askLeave();
+    } else if (map == 925100201 || map == 925100301) {
+        bellflowers();
+    } else {
+        step = (mode, selection) => {
+            if (mode != 1) {
+                cm.dispose();
+            } else if (selection == 1) {
+                askLeave();
+            } else if (map == 925100100) {
+                seals();
+            } else {
+                tell(story[map]);
+            }
+        };
+        cm.sendSimple("What do you wish to do?\r\n#b#L0# " + (map == 925100100 ? "Get on with the quest." : "Listen to Guon's story.") + "#l\r\n#L1# Get off the pirate ship.#l");
+    }
 }
 
 function action(mode, type, selection) {
-    if (mode == 1) {
-        status++;
-    } else {
-        status--;
-    }
-    if (cm.getPlayer().getMapId() == 925100700) {
-        cm.warp(251010404, 0);
+    if (mode == -1) {
         cm.dispose();
-        return;
+    } else if (pages) {
+        told(mode);
+    } else {
+        step(mode, selection);
     }
+}
 
-    if (status == 1) {   // leaders cant withdraw
-        cm.warp(251010404, 0);
-        return;
-    }
-
-    if (!cm.isEventLeader()) {
-        // Player chose "No" or "End Chat"
-        if (mode <= 0) {
+function askLeave() {
+    step = (mode) => {
+        if (mode == 1) {
+            cm.warp(925100700, 0);
             cm.dispose();
         } else {
-            cm.sendYesNo("I wish for your leader to talk to me. Alternatively, you may be wanting to quit. Are you going to abandon this campaign?");
+            tell("Please think again carefully, and then talk to me.");
         }
-    } else {
-        var eim = cm.getEventInstance();
-        if (eim == null) {
-            cm.warp(251010404, 0);
-            cm.sendNext("How are you even here without being registered on an instance?");
-            cm.dispose();
-            return;
-        }
+    };
+    cm.sendYesNo("Would you like to discontinue this quest and leave the area?");
+}
 
-        level = eim.getProperty("level");
+// ---- The head of the ship: three seals, each for the marks of one kind of pirate.
+// "marks": 1, 3, 5 while they come, 2 and 4 in between, "end" when all is done
 
-        switch (cm.getPlayer().getMapId()) {
-            case 925100000:
-                cm.sendNext("We are heading into the Pirate Ship now! To get in, we must destroy all the monsters guarding it.");
-                cm.dispose();
-                break;
-            case 925100100:
-                var emp = eim.getProperty("stage2");
-                if (emp === "0") {
-                    if (cm.haveItem(4001120, 20)) {
-                        cm.sendNext("Excellent! Now hunt me 20 Rising Medals.");
-                        cm.gainItem(4001120, -20);
-                        cm.getMap().killAllMonsters();
-                        eim.setProperty("stage2", "1");
-                    } else {
-                        cm.sendNext("We are heading into the Pirate Ship now! To get in, we must qualify ourselves as noble pirates. Hunt me 20 Rookie Medals.");
-                    }
-                } else if (emp === "1") {
-                    if (cm.haveItem(4001121, 20)) {
-                        cm.sendNext("Excellent! Now hunt me 20 Veteran Medals.");
-                        cm.gainItem(4001121, -20);
-                        cm.getMap().killAllMonsters();
-                        eim.setProperty("stage2", "2");
-                    } else {
-                        cm.sendNext("We are heading into the Pirate Ship now! To get in, we must qualify ourselves as noble pirates. Hunt me 20 Rising Medals.");
-                    }
-                } else if (emp === "2") {
-                    if (cm.haveItem(4001122, 20)) {
-                        cm.sendNext("Excellent! Now let us go.");
-                        cm.gainItem(4001122, -20);
-                        cm.getMap().killAllMonsters();
-                        eim.setProperty("stage2", "3");
-                        eim.showClearEffect(cm.getMapId());
-                    } else {
-                        cm.sendNext("We are heading into the Pirate Ship now! To get in, we must qualify ourselves as noble pirates. Hunt me 20 Veteran Medals.");
-                    }
-                } else {
-                    cm.sendNext("The next stage has opened. GO!");
-                }
-                cm.dispose();
-                break;
-            case 925100200:
-            case 925100300:
-                cm.sendNext("To assault the pirate ship, we must destroy the guards first.");
-                cm.dispose();
-                break;
-            case 925100201:
-                if (cm.getMap().getMonsters().size() == 0) {
-                    cm.sendNext("The Lord Pirate's chest has appeared! If you happen to have a key, drop it by the chest to reveal it's treasures. That will certainly make him upset.");
-                    if (eim.getProperty("stage2a") == "0") {
-                        cm.getMap().setReactorState();
-                        eim.setProperty("stage2a", "1");
-                    }
-                } else {
-                    cm.sendNext("These bellflowers are in hiding. We must liberate them.");
-                }
-                cm.dispose();
-                break;
-            case 925100301:
-                if (cm.getMap().getMonsters().size() == 0) {
-                    cm.sendNext("The Lord Pirate's chest has appeared! If you happen to have a key, drop it by the chest to reveal it's treasures. That will certainly make him upset.");
-                    if (eim.getProperty("stage3a") === "0") {
-                        cm.getMap().setReactorState();
-                        eim.setProperty("stage3a", "1");
-                    }
-                } else {
-                    cm.sendNext("These bellflowers are in hiding. We must liberate them.");
-                }
-                cm.dispose();
-                break;
-            case 925100202:
-            case 925100302:
-                cm.sendNext("These are the Captains and Krus that devote their lives to the Lord Pirate. Kill them as you see fit.");
-                cm.dispose();
-                break;
-            case 925100400:
-                cm.sendNext("These are the sources of the ship's power. We must seal it by using the Old Metal Keys on the doors!");
-                cm.dispose();
-                break;
-            case 925100500:
-                if (cm.getMap().getMonsters().size() == 0) {
-                    cm.sendNext("Thanks for saving our leader! We are in your debt.");
-                } else {
-                    cm.sendNext("Defeat all monsters! Even Lord Pirate's minions!");
-                }
-                cm.dispose();
-                break;
-        }
+function seals() {
+    var eim = cm.getEventInstance(), at = eim.getProperty("marks"), map = cm.getMap();
+
+    if (!cm.isEventLeader()) {
+        tell(at == "end" ? "You have succeeded in unsealing the seal created by Lord Pirate. Please move to the next spot immediately."
+            : ["Watch out! You may see pirates popping up any minute here. That does NOT mean, however, that you can just walk past this area, thanks to Lord Pirate sealing up the portal that sends you to the next stage 3 times!",
+                "To break the seal, you'll need to acquire the #bPirate Emblem#k, an item that identifies the carrier as a pirate. Place the emblem in front of the seal, and the seal will be automatically disarmed. What you'll need to do is defeat the pirates here, find a way to obtain the #bPirate Emblem#k, and give it to me so I can find a way to disable the seal.",
+                "Please start this through the leader of your party."]);
+        return;
+    } else if (at == "end") {
+        tell("You have done everything you could here. Please move on to the next spot immediately.");
+        return;
     }
 
+    var n = Number(at), i = Math.floor(n / 2), mark = marks[i];
+    if (n % 2 == 0) {       // (the next ones come)
+        var come = () => {
+            if (eim.getProperty("marks") == at) {
+                eim.setProperty("marks", "" + (n + 1));
+                map.setMobGen(pirates[i], true);
+            }
+        };
+        if (n == 0) {
+            tell(["Watch out! You may see pirates popping up around here any minute now. Thanks to Lord Pirate sealing up the portal to the next stage 3 times, you cannot just walk past this area!",
+                "To break the seal, you'll need to acquire the #bPirate Emblem#k, an item that identifies the carrier as a pirate. Place the emblem in front of the seal, and the seal will be automatically disarmed. Please defeat the pirates that appear and collect the emblems they drop. Once you have enough #bPirate emblems#k, hand them to me and I will break the seal for you.",
+                "The pirates will be rushing out here soon. I want you to defeat them and obtain at least #b20 #t" + mark + "# emblems#k. "], () => {
+                come();
+                cm.dispose();
+            });
+        } else {
+            come();
+            tell(n == 2 ? "Okay, now I want you to find a way to gather #b20 #t" + mark + "# emblems#k. And be careful--the pirates are on their way!"
+                : "You're nearly finished--to open the last seal, you'll need #b20 #t" + mark + "# emblems#k. Hurry! The Pirates are on their way!");
+        }
+    } else if (!cm.haveItem(mark, needed)) {
+        tell("I do not think you have gathered up #b20 #t" + mark + "# emblems#k, yet." + (n == 5 ? " Or do you wish to get off the pirate ship now?" : ""));
+    } else {
+        cm.gainItem(mark, -needed);
+        eim.setProperty("marks", n == 5 ? "end" : "" + (n + 1));
+        map.killAllMonsters();
+        pirates.forEach(mob => map.setMobGen(mob, false));
+        map.broadcastStringMessage(6, ["Guon has disabled the portal's first seal.", "Guon has disabled the portal's second seal.", "Guon has disabled the portal's final seal. Please move to the next spot immediately."][i]);
+        tell("I see that you have gathered up all the #b#t" + mark + "# emblems#k. " + (n == 5 ? "Great work defeating these pirates. Now move to the portal located on the very right side of the ship."
+            : "Let me know when you are ready to take on more pirates."));
+    }
+}
 
+// ---- The bellflowers' rooms: once they are gone the chest is there
+
+function bellflowers() {
+    var eim = cm.getEventInstance(), map = cm.getMap(), room = "bellflowers" + map.getId(), at = eim.getProperty(room);
+
+    if (at == null) {
+        eim.setProperty(room, "asked");
+        tell("The bellflowers here are completely taken over by the Lord Pirate. It's a very unfortunate situation, but please defeat them with your hands. Once you have defeated them all, then talk to me.");
+    } else if (map.countMonster(9300112) + map.countMonster(9300113) > 0) {
+        tell("Have you defeated all of Lord Pirate's bellflowers?");
+    } else if (at == "chest") {
+        tell("Now that you have found the treasures, Lord Pirate may get incredibly incensed over this...");
+    } else {
+        eim.setProperty(room, "chest");
+        map.setReactorState();
+        tell("It looks like you have successfully defeated Lord Pirate's bellflowers! Hey, isn't ... aren't those Lord Pirate's treasures that they have feverishly tried to protect? Well, if anyone takes the treasure away, Lord Pirate will not be very happy about this. Also, in order to open this treasure chest, we'll need a key...");
+    }
 }

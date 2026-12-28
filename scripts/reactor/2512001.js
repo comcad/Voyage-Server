@@ -1,34 +1,39 @@
-/*
-	This file is part of the OdinMS Maple Story Server
-    Copyright (C) 2008 Patrick Huy <patrick.huy@frz.cc>
-		       Matthias Butz <matze@odinms.de>
-		       Jan Christian Meyer <vimes@odinms.de>
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as
-    published by the Free Software Foundation version 3 as published by
-    the Free Software Foundation. You may not use, modify or distribute
-    this program under any other version of the GNU Affero General Public
-    License.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU Affero General Public License for more details.
-
-    You should have received a copy of the GNU Affero General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/
-
-/*2512001.js
- *@Author Ronan
- *Pirate PQ Treasure chest
- */
-
+// Lord Pirate's treasure chest: item (0: mesos), how many, chance in a million. Each one opened makes him angrier.
 function act() {
-    var eim = rm.getPlayer().getEventInstance();
-    var now = eim.getIntProperty("openedChests");
-    var nextNum = now + 1;
-    eim.setIntProperty("openedChests", nextNum);
-    rm.sprayItems(true, 1, 50, 100, 15);
+    var eim = rm.getEventInstance();
+    eim.setIntProperty("openedChests", eim.getIntProperty("openedChests") + 1);
+
+    rm.dropFrom(Java.to([
+        2040001, 1, 70000,
+        2040002, 1, 70000,
+        2040704, 1, 30000,
+        2040705, 1, 30000,
+        2000002, 1, 150000,
+        2000006, 1, 150000,
+        2020013, 1, 150000,
+        2020014, 1, 150000,
+        2020015, 1, 150000,
+        4004004, 1, 50000,
+        2022131, 1, 600000,
+        2022131, 1, 600000,
+        2022131, 1, 600000,
+        2022131, 1, 600000,
+        2022131, 1, 600000,
+        2000003, 1, 300000,
+        2000002, 1, 150000,
+        2000002, 1, 150000,
+        2000002, 1, 150000,
+        2000002, 1, 150000,
+        2000006, 1, 150000,
+        2000006, 1, 150000,
+        2000003, 1, 300000,
+        2000003, 1, 300000,
+        0, 200, 400000,
+        0, 200, 400000,
+        0, 200, 400000,
+        0, 300, 400000,
+        0, 300, 400000,
+        0, 300, 400000
+    ], "int[]"));
+    rm.dropItems();     // his treasures, for those on the quest
 }

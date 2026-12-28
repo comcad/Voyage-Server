@@ -3540,6 +3540,15 @@ public class MapleMap {
         }
     }
 
+    /** Whether the map's monsters of one kind keep appearing. */
+    public void setMobGen(int mobId, boolean on) {
+        for (SpawnPoint sp : getMonsterSpawn()) {
+            if (sp.getMonsterId() == mobId) {
+                sp.setDenySpawn(!on);
+            }
+        }
+    }
+
     public void setAllowSpawnPointInBox(boolean allow, Rectangle box) {
         for (SpawnPoint sp : getMonsterSpawn()) {
             if (box.contains(sp.getPosition())) {
