@@ -943,6 +943,11 @@ public class Server {
             }
         }
 
+        // before anyone can sign in: until a channel has its events, every NPC and portal that asks for one fails
+        for (Channel ch : this.getAllChannels()) {
+            ch.reloadEventScriptManager();
+        }
+
         loginServer = initLoginServer(8484);
 
         log.info("Listening on port 8484");
@@ -954,10 +959,6 @@ public class Server {
 
         OpcodeConstants.generateOpcodeNames();
         CommandsExecutor.getInstance();
-
-        for (Channel ch : this.getAllChannels()) {
-            ch.reloadEventScriptManager();
-        }
     }
 
     private ChannelDependencies registerChannelDependencies() {
