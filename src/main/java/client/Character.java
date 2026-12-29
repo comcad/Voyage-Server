@@ -7150,6 +7150,7 @@ public class Character extends AbstractCharacterObject {
             }
 
             // Event stats
+            ret.events.put("rescueGaga", new RescueGaga(0));    // until there is something saved
             try (PreparedStatement ps = con.prepareStatement("SELECT `name`,`info` FROM eventstats WHERE characterid = ?")) {
                 ps.setInt(1, ret.id);
 
