@@ -281,6 +281,17 @@ function isUnsealedBalrog(mob) {
     return balrogid >= 0 && balrogid <= 2;
 }
 
+/** Tristan's Successor (2244) wants him stopped 200 times. */
+function countSealing(eim) {
+    var players = eim.getPlayers();
+    for (var i = 0; i < players.size(); i++) {
+        var pi = players.get(i).getAbstractPlayerInteraction();
+        if (players.get(i).getMapId() == entryMap && pi.isQuestStarted(2244)) {
+            pi.setQuestProgress(2244, 0, pi.getQuestProgressInt(2244) + 1);
+        }
+    }
+}
+
 function monsterKilled(mob, eim) {
     if (isUnsealedBalrog(mob)) {
         var count = eim.getIntProperty("boss") + 1;
@@ -291,6 +302,7 @@ function monsterKilled(mob, eim) {
             eim.restartEventTimer(eim.getTimeLeft());     // the clock runs on over his last words
 
             eim.dispatchRaiseQuestMobCount(bossMobId, entryMap);
+            countSealing(eim);
             mob.getMap().broadcastBalrogVictory(eim.getLeader().getName());
             eim.schedule("lastWords", mob.getId() == 8830007 ? 7700 : 1500);     // once his body is down
         }
