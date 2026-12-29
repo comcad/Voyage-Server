@@ -25,16 +25,16 @@
 
 var isPq = true;
 var minPlayers = 6, maxPlayers = 30;
-var minLevel = 100, maxLevel = 255;
+var minLevel = 80, maxLevel = 255;
 var entryMap = 240060000;
-var exitMap = 240050600;
+var exitMap = 240000000;
 var recruitMap = 240050400;
 var clearMap = 240050600;
 
 var minMapId = 240060000;
 var maxMapId = 240060200;
 
-var eventTime = 120;     // 120 minutes
+var eventTime = 720;     // 12 hours
 
 const maxLobbies = 1;
 
@@ -64,7 +64,7 @@ function setEventRequirements() {
     }
 
     reqStr += "\r\n    Time limit: ";
-    reqStr += eventTime + " minutes";
+    reqStr += eventTime / 60 + " hours";
 
     em.setProperty("party", reqStr);
 }
@@ -94,30 +94,28 @@ function afterSetup(eim) {}
 function setup(channel) {
     var eim = em.newInstance("Horntail" + channel);     // thanks Thora (Arufonsu) for reporting an issue with misleading event name here
     eim.setProperty("canJoin", 1);
+    eim.setProperty("leaderFirst", 1);      // the others come in by themselves, as long as there is time to form the squad
     eim.setProperty("defeatedBoss", 0);
-    eim.setProperty("defeatedHead", 0);
 
     var level = 1;
     eim.getInstanceMap(240060000).resetPQ(level);
     eim.getInstanceMap(240060100).resetPQ(level);
     eim.getInstanceMap(240060200).resetPQ(level);
 
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    const Point = Java.type('java.awt.Point');
-    var map, mob;
-    map = eim.getInstanceMap(240060000);
-    mob = LifeFactory.getMonster(8810000);
-    map.spawnMonsterOnGroundBelow(mob, new Point(960, 120));
-
-    map = eim.getInstanceMap(240060100);
-    mob = LifeFactory.getMonster(8810001);
-    map.spawnMonsterOnGroundBelow(mob, new Point(-420, 120));
-
     eim.startEventTimer(eventTime * 60000);
+    eim.schedule("closeEntry", parseInt(em.getProperty("entryTime")) || 1000);
     setEventRewards(eim);
     setEventExclusives(eim);
 
     return eim;
+}
+
+/** The time to form the squad is up: whoever is not inside by now stays out. */
+function closeEntry(eim) {
+    eim.setProperty("canJoin", 0);
+    if (eim.getPlayerCount() == 0) {
+        end(eim);
+    }
 }
 
 function playerEntry(eim, player) {
@@ -130,16 +128,19 @@ function scheduledTimeout(eim) {
     end(eim);
 }
 
+/** One goes: the fight is over once nobody is left, and nobody can come in any more. */
+function gone(eim, player) {
+    eim.unregisterPlayer(player);
+    if (eim.getPlayerCount() > 0) {
+        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+    } else if (eim.getIntProperty("canJoin") != 1 || eim.isEventCleared()) {
+        end(eim);
+    }
+}
+
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-            eim.unregisterPlayer(player);
-            eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-            end(eim);
-        } else {
-            eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-            eim.unregisterPlayer(player);
-        }
+        gone(eim, player);
     }
 }
 
@@ -148,25 +149,11 @@ function changedLeader(eim, leader) {}
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) {
-    if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-        eim.unregisterPlayer(player);
-        eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-        end(eim);
-    } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-        eim.unregisterPlayer(player);
-    }
+    gone(eim, player);
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-        eim.unregisterPlayer(player);
-        eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-        end(eim);
-    } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-        eim.unregisterPlayer(player);
-    }
+    gone(eim, player);
 }
 
 function leftParty(eim, player) {}
@@ -197,13 +184,7 @@ function giveRandomEventReward(eim, player) {
 }
 
 function clearPQ(eim) {
-    eim.stopEventTimer();
     eim.setEventCleared();
-}
-
-function isHorntailHead(mob) {
-    var mobid = mob.getId();
-    return (mobid == 8810000 || mobid == 8810001);
 }
 
 function isHorntail(mob) {
@@ -219,10 +200,6 @@ function monsterKilled(mob, eim) {
 
         eim.dispatchRaiseQuestMobCount(8810018, 240060200);
         mob.getMap().broadcastHorntailVictory();
-    } else if (isHorntailHead(mob)) {
-        var killed = eim.getIntProperty("defeatedHead");
-        eim.setIntProperty("defeatedHead", killed + 1);
-        eim.showClearEffect(mob.getMap().getId());
     }
 }
 

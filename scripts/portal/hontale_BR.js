@@ -19,25 +19,18 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+
+/*
+    The Cave of Trial: on, once this cave's head came and was beaten
+*/
+
 function enter(pi) {
-    if (pi.getPlayer().getMapId() == 240060000) {
-        if (pi.getEventInstance().getIntProperty("defeatedHead") >= 1) {
-            pi.playPortalSound();
-            pi.warp(240060100, 0);
-            return true;
-        } else {
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
-            return false;
-        }
-    } else if (pi.getPlayer().getMapId() == 240060100) {
-        if (pi.getEventInstance().getIntProperty("defeatedHead") >= 2) {
-            pi.playPortalSound();
-            pi.warp(240060200, 0);
-            return true;
-        } else {
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
-            return false;
-        }
+    var eim = pi.getEventInstance(), map = pi.getMap(), cave = pi.getMapId() == 240060000 ? 1 : 2;
+    if (eim == null || eim.getProperty("boss" + cave) != "1" || map.getMonsterById(8809999 + cave) != null || map.getMonsterById(8810023 + cave) != null) {
+        pi.getPlayer().dropMessage(5, "The portal doesn't work now.");
+        return false;
     }
-    return false;
+    pi.playPortalSound();
+    pi.warp(cave == 1 ? 240060100 : 240060200, 0);
+    return true;
 }
