@@ -24,21 +24,37 @@ BossRushPQ - Next Stage
 @author Ronan
 */
 
+const AGENT_POINTS = 9707;     // where a character's points and hats are kept
+
 function enter(pi) {
-    if (pi.getMap().getMonsters().isEmpty()) {
-        var nextStage;
-
-        if (pi.getMapId() % 500 >= 100) {
-            nextStage = pi.getMapId() + 100;
-        } else {
-            nextStage = 970030001 + (Math.floor((pi.getMapId() - 970030100) / 500));
-        }
-
-        pi.playPortalSound();
-        pi.warp(nextStage);
-        return true;
-    } else {
+    if (!pi.getMap().getMonsters().isEmpty()) {
         pi.getPlayer().dropMessage(6, "Defeat all monsters before proceeding to the next stage.");
         return false;
     }
+
+    var eim = pi.getEventInstance();
+    var mapId = pi.getMapId();
+    var party = mapId >= 970040000;
+    var stage = Math.floor((mapId - (party ? 970040000 : 970030000)) / 100);
+    var player = pi.getPlayer();
+
+    var paid = "points" + player.getId();       // the nth boss is worth n points, once
+    if (eim != null && (eim.getProperty(paid) == null || eim.getIntProperty(paid) < stage)) {
+        eim.setIntProperty(paid, stage);
+        var kept = player.getAreaInfo(AGENT_POINTS);
+        var values = kept == null ? ["0", "0"] : ("" + kept).split(";");
+        var total = parseInt(values[0]) + stage;
+        player.updateAreaInfo(AGENT_POINTS, total + ";" + values[1]);
+        player.dropMessage(5, stage + " agent points have been earned. Total agent points: " + total);
+    }
+
+    pi.playPortalSound();
+    if (stage == 27) {          // the last boss
+        pi.warp(970030000);
+    } else if (stage % 5 == 0) {
+        pi.warp(970030000 + stage / 5 + (party ? 5 : 0), 0);
+    } else {
+        pi.warp(mapId + 100, 0);
+    }
+    return true;
 }
