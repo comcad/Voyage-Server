@@ -20,7 +20,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 function enter(pi) {
+    if (pi.getWarpMap(230040420).getAllPlayers().size() >= 10) {
+        pi.playerMessage(5, "The Cave of Pianus is currently full. Please come back later.");
+        return false;
+    }
     pi.playPortalSound();
-    pi.warp(230040420, "out00");
+    pi.warp(230040420);
     return true;
 }
