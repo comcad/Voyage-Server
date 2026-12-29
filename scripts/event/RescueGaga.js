@@ -125,6 +125,7 @@ function playerUnregistered(eim, player) {}
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);
     player.changeMap(exitMap, 0);
+    player.cancelEffect(2360002);
 }
 
 function changedMap(eim, player, mapid) {
