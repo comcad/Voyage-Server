@@ -33,8 +33,5 @@ function start(ms) {
         }
 
         ms.resetDojoEnergy();
-    } else {
-        ms.getPlayer().resetEnteredScript(); //in case the person dcs in here we set it at dojang_tuto portal
-        ms.getPlayer().startMapEffect("Ha! Let's see what you got! I won't let you leave unless you defeat me first!", 5120024);
     }
 }

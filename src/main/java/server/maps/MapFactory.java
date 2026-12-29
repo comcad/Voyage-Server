@@ -149,6 +149,9 @@ public class MapFactory {
 
         String onEnter = DataTool.getString(infoData.getChildByPath("onUserEnter"), String.valueOf(mapid));
         map.setOnUserEnter(onEnter.equals("") ? String.valueOf(mapid) : onEnter);
+        if (MapId.isDojoFloor(mapid) && DataTool.getIntConvert("fieldType", infoData, 0) == 14) {
+            map.setOnUserEnter("dojang_Eff");   // the floor's number and clock, for everyone who comes in
+        }
 
         map.setFieldLimit(DataTool.getInt(infoData.getChildByPath("fieldLimit"), 0));
         map.setMobInterval((short) DataTool.getInt(infoData.getChildByPath("createMobInterval"), 5000));
