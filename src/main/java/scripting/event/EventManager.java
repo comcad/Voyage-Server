@@ -291,8 +291,9 @@ public class EventManager {
         try {
             if (lobbyId < 0) {
                 lobbyId = 0;
-            } else if (lobbyId >= maxLobbys) {
-                lobbyId = maxLobbys - 1;
+            }
+            while (openedLobbys.size() <= lobbyId) {    // an event may have more lobbies than most
+                openedLobbys.add(false);
             }
 
             if (!openedLobbys.get(lobbyId)) {
