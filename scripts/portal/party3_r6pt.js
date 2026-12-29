@@ -20,38 +20,31 @@
  *@author Ronan
  *party3_r4pt
  */
+// The way up: one of the four portals of a row goes on, the others drop you to the last landing. Row n's way on is the
+// map's portal np(n - 1); the landings are np16 (the foot), np03, np07 and np11
+function through(pi, name) {
+    pi.playPortalSound();
+    pi.warp(pi.getMapId(), pi.getMap().getPortal(name).getTarget());
+    return true;
+}
+
+function np(n) {
+    return "np" + (n < 10 ? "0" : "") + n;
+}
 
 function enter(pi) {
     var eim = pi.getEventInstance();
     if (eim.getProperty("stage6_comb") == null) {
         var comb = "0";
-
         for (var i = 0; i < 16; i++) {
-            var r = Math.floor((Math.random() * 4)) + 1;
-            comb += r.toString();
+            comb += Math.floor(Math.random() * 4) + 1;
         }
-
         eim.setProperty("stage6_comb", comb);
     }
 
-    var comb = eim.getProperty("stage6_comb");
-
-    var name = pi.getPortal().getName().substring(2, 5);
-    var portalId = parseInt(name, 10);
-
-
-    var pRow = Math.floor(portalId / 10);
-    var pCol = portalId % 10;
-
-    if (pCol == parseInt(comb.substring(pRow, pRow + 1), 10)) {    //climb
-        pi.playPortalSound();
-        pi.warp(pi.getMapId(), (pRow % 4 != 0) ? pi.getPortal().getId() + 4 : (pRow / 4));
-    } else {    //fail
-        pRow--;
-        pi.playPortalSound();
-        var back = Math.floor(pRow / 4);
-        pi.warp(pi.getMapId(), back > 1 ? back : 5);  // thanks Chloek3, seth1 for noticing next plaform issues
+    var id = parseInt(pi.getPortal().getName().substring(2), 10), row = Math.floor(id / 10);
+    if (id % 10 == Number(eim.getProperty("stage6_comb").charAt(row))) {
+        return through(pi, np(row - 1));
     }
-
-    return true;
+    return through(pi, ["np16", "np03", "np07", "np11"][Math.floor((row - 1) / 4)]);
 }

@@ -20,39 +20,20 @@
  *@author Ronan
  *party3_r4pt
  */
+// The lounge's steps: one of the three portals of a row goes on (the map's portals np00 and np01), the others drop you (np02)
+function through(pi, name) {
+    pi.playPortalSound();
+    pi.warp(pi.getMapId(), pi.getMap().getPortal(name).getTarget());
+    return true;
+}
 
 function enter(pi) {
     var eim = pi.getEventInstance();
     if (eim.getProperty("stage4_comb") == null) {
-        var r = Math.floor((Math.random() * 3)) + 1;
-        var s = Math.floor((Math.random() * 3)) + 1;
-
-        eim.setProperty("stage4_comb", "" + r + s);
+        eim.setProperty("stage4_comb", "" + (Math.floor(Math.random() * 3) + 1) + (Math.floor(Math.random() * 3) + 1));
     }
 
-    var pname = Number(pi.getPortal().getName().substring(4, 6));
-    var cname = Number(eim.getProperty("stage4_comb"));
-
-    var secondPt = true;
-    if (pi.getPortal().getId() < 14) {
-        cname = Math.floor(cname / 10);
-        secondPt = false;
-    }
-
-    if ((pname % 10) == (cname % 10)) {    //climb
-        var nextPortal;
-        if (secondPt) {
-            nextPortal = 1;
-        } else {
-            nextPortal = pi.getPortal().getId() + 3;
-        }
-
-        pi.playPortalSound();
-        pi.warp(pi.getMapId(), nextPortal);
-    } else {    //fail
-        pi.playPortalSound();
-        pi.warp(pi.getMapId(), 2);
-    }
-
-    return true;
+    // r4rp11 to r4rp13, r4rp21 to r4rp23
+    var name = pi.getPortal().getName(), row = Number(name.charAt(4)) - 1;
+    return through(pi, name.charAt(5) == eim.getProperty("stage4_comb").charAt(row) ? "np0" + row : "np02");
 }
