@@ -19,35 +19,95 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-function start() {
-    var eim = cm.getPlayer().getEventInstance();
-    if (eim != null) {
-        if (cm.isEventLeader()) {
-            if (cm.haveItem(4001024)) {
-                cm.removeAll(4001024);
-                var prev = eim.setProperty("bossclear", "true");
-                if (prev == null) {
-                    var start = parseInt(eim.getProperty("entryTimestamp"));
-                    var diff = Date.now() - start;
 
-                    var points = 1000 - Math.floor(diff / (100 * 60));
-                    if (points < 100) {
-                        points = 100;
-                    }
+/**
+ * The Tiger Statue in Ergoth's throne room: sends the guild to the treasure.
+ */
 
-                    cm.getGuild().gainGP(points);
-                }
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-                eim.clearPQ();
-            } else {
-                cm.sendOk("This is your final challenge. Defeat the evil lurking within the Rubian and return it to me. That is all.");
-            }
-        } else {
-            cm.sendOk("This is your final challenge. Defeat the evil lurking within the Rubian and let your instance leader return it to me. That is all.");
-        }
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
+}
+
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
     } else {
-        cm.warp(990001100);
+        cm.sendNext(pages[page]);
     }
+}
 
-    cm.dispose();
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else {
+        var next = then;
+        pages = null;
+        if (next) {
+            next();
+        } else {
+            cm.dispose();
+        }
+    }
+}
+
+// The guild points for the time from the start to the end, in minutes
+function points(minutes) {
+    if (minutes < 25) {
+        return 850;
+    } else if (minutes < 30) {
+        return 800 - (minutes - 25) * 20;
+    } else if (minutes < 40) {
+        return 580 - (minutes - 30) * 10;
+    } else if (minutes < 60) {
+        return 400 - (minutes - 40) * 5;
+    } else if (minutes < 90) {
+        return 260 - (minutes - 60) * 2;
+    }
+    return 200;
+}
+
+function start() {
+    if (!cm.isEventLeader()) {
+        tell("I need the leader that possesses #t4001024# to talk to me.");
+    } else if (!cm.haveItem(4001024)) {
+        tell("Do you possess the power of #t4001024#?");
+    } else {
+        tell("You have defeated the mighty Ergoth and brought glory back to Sharenian!", function () {
+            var eim = cm.getEventInstance();
+            eim.showClearEffect(cm.getMapId());
+            tell("You, the possessor of the power of #t4001024#, I'll lead you to the treasure warehous of Sharenian.", function () {
+                if (cm.haveItem(4001024)) {
+                    cm.removeAll(4001024);
+                    var minutes = Math.floor((Date.now() - parseInt(eim.getProperty("start"))) / 60000);
+                    eim.invokeScriptFunction("gainGuildPoints", eim, cm.getPlayer(), "boss", points(minutes));
+                    eim.dropMessage(6, "You have cleared the Guild Quest. Talk to Nuris to leave this map.");
+                    eim.clearPQ();
+                }
+                cm.dispose();
+            });
+        });
+    }
+}
+
+function action(mode, type, selection) {
+    if (mode == -1) {
+        cm.dispose();
+    } else {
+        told(mode);
+    }
 }
