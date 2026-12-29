@@ -171,7 +171,7 @@ function menu() {
             enter();
         } else if (selection == 1) {
             tell(["A few days ago, after a huge rainstorm, a new cloudy path has emerged at the top of the Orbis Tower, behind the #bstatue of Minerva the Goddess#k. The clouds have broke apart, and a new mysterious tower has emerged.",
-                "We have made the conclusion that the tower we're looking for is the tower of a being that controlled Orbis way back: #bMinerva the Goddess#k. I'm more than certain that #bMinerva the Goddess#k is trapped somewhere in that tower. What do you think? Would you like to explore the tower and find the remnants of the Goddess?"]);
+                "We have made the conclusion that the tower we're looking for is the tower of a being that controlled Orbis way back: #bMinerva the Goddess#k. I'm more than certain that #bMinerva the Goddess#k is trapped somewhere in that tower. What do you think? Would you like to explore the tower and find the remnants of the Goddess?"], menu);
         } else if (selection == 2) {
             offerFood();
         } else if (selection == 3 && liking() >= FRIEND) {
@@ -263,7 +263,7 @@ function eat(i) {
     }
 
     cm.getPlayer().updateAreaInfo(RECORD, Math.min(like, LIKE_MAX) + last.substring(1) + code);
-    tell(lines, menu);
+    tell(lines);
 }
 
 // a small present: item, how many, weight
