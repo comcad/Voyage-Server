@@ -20,17 +20,23 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* @Author Lerk
- * 
- * 9201002.js: Guild Quest - Ergoth Reactor
- * 
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: Rubian on the throne. The music changes with the first hit, Ergoth comes with the last.
+ */
+
+function hit() {
+    if (rm.getReactor().getState() == 0) {
+        rm.changeMusic("Bgm10/Eregos");
+    }
+}
 
 function act() {
-    rm.changeMusic("Bgm10/Eregos");
-    rm.spawnMonster(9300028);
-    rm.spawnMonster(9300031, 130, 90);
-    rm.spawnMonster(9300032, 540, 90);
-    rm.spawnMonster(9300029, 130, 150);
-    rm.spawnMonster(9300030, 540, 150);
+    rm.mapMessage(6, "As Rubian disappears, in comes Ergoth!");
+    rm.spawnMonster(9300028, 344, 62);
+    rm.spawnMonster(9300029, 145, 152);
+    rm.spawnMonster(9300030, 420, 152);
+    rm.spawnMonster(9300031, 183, 98);
+    rm.spawnMonster(9300032, 492, 98);
+    rm.getMap().getGuildBoss().start(rm.getMap().getMonsterById(9300028));
 }

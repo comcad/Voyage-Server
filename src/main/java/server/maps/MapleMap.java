@@ -160,6 +160,7 @@ public class MapleMap {
     private String onUserEnter;
     private ForcedStats forcedStats = null;
     private int fieldType;
+    private GuildBoss guildBoss = null;
     private int fieldLimit = 0;
     private int mobCapacity = -1;
     private MonsterAggroCoordinator aggroMonitor = null;   // aggroMonitor activity in sync with itemMonitor
@@ -2545,6 +2546,10 @@ public class MapleMap {
             }
         }
 
+        if (guildBoss != null) {
+            guildBoss.sendTo(chr.getClient());
+        }
+
         chr.receivePartyMemberHP();
         announcePlayerDiseases(chr.getClient());
     }
@@ -3847,6 +3852,14 @@ public class MapleMap {
 
     private boolean hasForcedEquip() {
         return fieldType == 81 || fieldType == 82;
+    }
+
+    public GuildBoss getGuildBoss() {
+        return guildBoss;
+    }
+
+    public void setGuildBoss(GuildBoss guildBoss) {
+        this.guildBoss = guildBoss;
     }
 
     public void setFieldType(int fieldType) {

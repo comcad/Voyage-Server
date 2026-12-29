@@ -71,6 +71,7 @@ import net.server.channel.handlers.FredrickHandler;
 import net.server.channel.handlers.GeneralChatHandler;
 import net.server.channel.handlers.GiveFameHandler;
 import net.server.channel.handlers.GrenadeEffectHandler;
+import net.server.channel.handlers.GuildBossPulleyHandler;
 import net.server.channel.handlers.GuildOperationHandler;
 import net.server.channel.handlers.HealOvertimeHandler;
 import net.server.channel.handlers.HiredMerchantRequest;
@@ -442,6 +443,7 @@ public final class PacketProcessor {
         registerHandler(RecvOpcode.LEFT_KNOCKBACK, new LeftKnockbackHandler());
         registerHandler(RecvOpcode.SNOWBALL, new SnowballHandler());
         registerHandler(RecvOpcode.COCONUT, new CoconutHandler());
+        registerHandler(RecvOpcode.GUILD_BOSS_PULLEY_HIT, new GuildBossPulleyHandler());
         registerHandler(RecvOpcode.ARAN_COMBO_COUNTER, new AranComboHandler());
         registerHandler(RecvOpcode.CLICK_GUIDE, new ClickGuideHandler());
         registerHandler(RecvOpcode.FREDRICK_ACTION, new FredrickHandler(channelDeps.fredrickProcessor()));

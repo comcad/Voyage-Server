@@ -322,6 +322,12 @@ public class MapFactory {
         map.setFieldType(DataTool.getIntConvert("fieldType", infoData, 0));
         map.setMobCapacity(DataTool.getIntConvert("fixedMobCapacity", infoData, 500));//Is there a map that contains more than 500 mobs?
 
+        Data healer = mapData.getChildByPath("healer");
+        if (healer != null) {
+            map.setGuildBoss(new GuildBoss(map, DataTool.getInt("yMin", healer), DataTool.getInt("yMax", healer), DataTool.getInt("fall", healer),
+                    DataTool.getInt("rise", healer), DataTool.getInt("healMin", healer), DataTool.getInt("healMax", healer)));
+        }
+
         Data recData = infoData.getChildByPath("recovery");
         if (recData != null) {
             map.setRecovery(DataTool.getFloat(recData));

@@ -189,6 +189,7 @@ public enum RecvOpcode {
     SNOWBALL(0xD3),
     LEFT_KNOCKBACK(0xD4),
     COCONUT(0xD5),
+    GUILD_BOSS_PULLEY_HIT(0xD7),
     MATCH_TABLE(0xD6),//Would be cool if I ever get it to work :)
     MONSTER_CARNIVAL(0xDA),
     PARTY_SEARCH_REGISTER(0xDC),
