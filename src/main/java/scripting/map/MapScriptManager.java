@@ -28,15 +28,18 @@ import org.slf4j.LoggerFactory;
 import scripting.AbstractScriptManager;
 
 import javax.script.Invocable;
-import javax.script.ScriptException;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class MapScriptManager extends AbstractScriptManager {
     private static final Logger log = LoggerFactory.getLogger(MapScriptManager.class);
     private static final MapScriptManager instance = new MapScriptManager();
 
-    private final Map<String, Invocable> scripts = new HashMap<>();
+    // The loaded copies of each script nobody is running right now. A script engine is for one thread at a time, so
+    // players who enter a map at the same moment each run a copy of their own.
+    private final Map<String, Queue<Invocable>> scripts = new ConcurrentHashMap<>();
 
     public static MapScriptManager getInstance() {
         return instance;
@@ -57,27 +60,24 @@ public class MapScriptManager extends AbstractScriptManager {
             }
         }
 
-        Invocable iv = scripts.get(mapScriptPath);
-        if (iv != null) {
-            try {
-                iv.invokeFunction("start", new MapScriptMethods(c));
-                return true;
-            } catch (final ScriptException | NoSuchMethodException e) {
-                e.printStackTrace();
-            }
-        }
-
+        Queue<Invocable> idle = scripts.computeIfAbsent(mapScriptPath, path -> new ConcurrentLinkedQueue<>());
+        Invocable iv = idle.poll();
         try {
-            iv = (Invocable) getInvocableScriptEngine("map/" + mapScriptPath + ".js");
             if (iv == null) {
-                return false;
+                iv = (Invocable) getInvocableScriptEngine("map/" + mapScriptPath + ".js");
+                if (iv == null) {
+                    return false;
+                }
             }
 
-            scripts.put(mapScriptPath, iv);
             iv.invokeFunction("start", new MapScriptMethods(c));
             return true;
         } catch (final Exception e) {
             log.error("Error running map script {}", mapScriptPath, e);
+        } finally {
+            if (iv != null) {
+                idle.add(iv);
+            }
         }
 
         return false;
