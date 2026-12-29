@@ -72,7 +72,7 @@ public class ExpeditionBossLog {
 
             Timestamp ts = new Timestamp(timeNow.getTime().getTime());  // reset all table entries actually, thanks Conrad
             for (BossLogEntry b : BossLogEntry.values()) {
-                if (b.week == week) {
+                if (b.week == week && b != PAPULATUS && b != SHOWA) {   // those two count 24 hours from the first visit
                     resetTimestamps.add(new Pair<>(ts, b));
                 }
             }
@@ -176,22 +176,45 @@ public class ExpeditionBossLog {
         }
     }
 
-    /** Whether this character may go to a boss people walk up to one by one; if so, the visit counts. */
+    /**
+     * Whether this character may go to a boss people walk up to one by one; if so, the visit counts.
+     * The visits start again 24 hours after the first of them. These limits always hold.
+     */
     public static boolean attemptBoss(int cid, String bossName) {
-        if (!YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
-            return true;
-        }
-
         BossLogEntry boss = BossLogEntry.getBossEntryByName(bossName);
         if (boss == null) {
             return true;
         }
+
+        clearPassedDay(cid, boss);
         if (countPlayerEntries(cid, boss) >= boss.entries) {
             return false;
         }
 
         insertPlayerEntry(cid, boss);
         return true;
+    }
+
+    private static void clearPassedDay(int cid, BossLogEntry boss) {
+        String table = getBossLogTable(boss.week);
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement first = con.prepareStatement("SELECT MIN(attempttime) <= NOW() - INTERVAL 1 DAY FROM " + table + " WHERE characterid = ? AND bosstype = ?")) {
+            first.setInt(1, cid);
+            first.setString(2, boss.name());
+            try (ResultSet rs = first.executeQuery()) {
+                if (!rs.next() || !rs.getBoolean(1)) {
+                    return;
+                }
+            }
+
+            try (PreparedStatement ps = con.prepareStatement("DELETE FROM " + table + " WHERE characterid = ? AND bosstype = ?")) {
+                ps.setInt(1, cid);
+                ps.setString(2, boss.name());
+                ps.executeUpdate();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public static boolean attemptBoss(int cid, int channel, Expedition exped, boolean log) {
