@@ -1754,9 +1754,13 @@ public class Character extends AbstractCharacterObject {
         this.closePlayerInteractions();
 
         sendPacket(warpPacket);
+        final MapleMap from = map;
         map.removePlayer(this);
         if (client.getChannelServer().getPlayerStorage().getCharacterById(getId()) != null) {
             map = to;
+            if (MapId.isDojoFloor(from.getId()) && !MapId.isDojoFloor(to.getId())) {     // out of the Dojo: the next one may use its floors
+                client.getChannelServer().freeDojoSectionIfEmpty(from.getId());
+            }
             setPosition(pos);
             standingFh = 0;   // a new map: no foothold known until they move on it
             map.addPlayer(this);

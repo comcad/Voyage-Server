@@ -966,7 +966,7 @@ public class Client extends ChannelInboundHandlerAdapter {
             if (player.getMap() != null) {
                 int mapId = player.getMapId();
                 player.getMap().removePlayer(player);
-                if (MapId.isDojo(mapId)) {
+                if (MapId.isDojoFloor(mapId)) {
                     this.getChannelServer().freeDojoSectionIfEmpty(mapId);
                 }
                 

@@ -584,12 +584,10 @@ public final class Channel {
         final int stage = (dojoMapId / 100) % 100;
         final int dojoBaseMap = (dojoMapId >= MapId.DOJO_PARTY_BASE) ? MapId.DOJO_PARTY_BASE : MapId.DOJO_SOLO_BASE;
 
-        for (int i = 0; i < 5; i++) { //only 32 stages, but 38 maps
-            if (stage + i > 38) {
-                break;
-            }
-            MapleMap dojoMap = getMapFactory().getMap(dojoBaseMap + (100 * (stage + i)) + delta);
-            if (!dojoMap.getAllPlayers().isEmpty()) {
+        // someone of the party may still be floors below or above
+        for (int i = stage - (stage % 6); i < stage - (stage % 6) + 7 && i <= 38; i++) {
+            int mapId = dojoBaseMap + (100 * i) + delta;
+            if (i > 0 && getMapFactory().isMapLoaded(mapId) && !getMapFactory().getMap(mapId).getAllPlayers().isEmpty()) {
                 return;
             }
         }

@@ -180,6 +180,11 @@ public class MapId {
         return mapId >= DOJO_MIN && mapId <= DOJO_MAX;
     }
 
+    /** A floor of the tower, the ones for a rest too; not the hall, the exit or So Gong's test. */
+    public static boolean isDojoFloor(int mapId) {
+        return isDojo(mapId) && (mapId / 100) % 100 > 0;
+    }
+
     public static boolean isPartyDojo(int mapId) {
         return mapId >= DOJO_PARTY_MIN && mapId <= DOJO_PARTY_MAX;
     }
