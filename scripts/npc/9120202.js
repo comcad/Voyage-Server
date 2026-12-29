@@ -24,50 +24,22 @@
  * @Author Ronan
  */
 
-var status;
+var won;
 
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    won = cm.haveItem(4000141);
+    if (won) {
+        cm.sendNext("That... that flashlight!! You really defeated the boss...?? You...! Wow, I must have a knack for finding talent. That's just incredible! Now let's get out of here!");
+    } else {
+        cm.sendYesNo("Once you eliminate the boss, you'll have to show me the boss's flashlight as evidence. I won't believe it until you show me the flashlight! What? You want to leave this room?");
+    }
 }
 
 function action(mode, type, selection) {
-    if (mode == -1) {
-        cm.dispose();
-    } else {
-        if (mode == 0 && status == 0) {
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        var eim = cm.getEventInstance();
-        if (!eim.isEventCleared()) {
-            if (status == 0) {
-                cm.sendYesNo("If you leave now, you won't be able to return. Are you sure you want to leave?");
-            } else if (status == 1) {
-                cm.warp(801040004, 1);
-                cm.dispose();
-            }
-        } else {
-            if (status == 0) {
-                cm.sendNext("You guys did it, great job! Now our city is free from the tyranny of their mobs! As representative of the city, please accept this as a prize for your efforts, as I get you back to town.");
-            }
-
-            if (status == 1) {
-                var eim = cm.getEventInstance();
-                if (!eim.giveEventReward(cm.getPlayer())) {
-                    cm.sendNext("Please make room on your inventory first...");
-                } else {
-                    cm.warp(801040101);
-                }
-
-                cm.dispose();
-            }
-        }
+    if (mode > 0) {
+        cm.warp(won ? 801040101 : 801040000);
+    } else if (mode == 0) {
+        cm.sendOk("I really admire your toughness! Well, if you decide to return to Showa Town, let me know~!");
     }
+    cm.dispose();
 }

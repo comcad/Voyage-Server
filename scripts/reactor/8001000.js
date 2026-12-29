@@ -20,5 +20,8 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 function act() {
-    rm.spawnMonster(9400112, 1, 420, 160);
+    rm.mapMessage(5, "Bodyguard A is summoned.");
+    rm.changeMusic("Bgm06/FinalFight");
+    rm.spawnMonster(9400112, 1, 435, 152);
+    rm.getEventManager("ShowaBattle").getIv().invokeFunction("begin");
 }
