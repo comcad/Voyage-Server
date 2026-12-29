@@ -130,6 +130,7 @@ import server.maps.FieldLimit;
 import server.maps.HiredMerchant;
 import server.maps.MapEffect;
 import server.maps.MapItem;
+import server.maps.MapFactory;
 import server.maps.MapManager;
 import server.maps.MapObject;
 import server.maps.MapObjectType;
@@ -901,7 +902,8 @@ public class Character extends AbstractCharacterObject {
         this.loggedIn = true;
         c.setAccountName(this.client.getAccountName());//No null's for accountName
         this.setClient(c);
-        this.map = c.getChannelServer().getMapFactory().getMap(getMapId());
+        // (a map that has been taken out of the game since: Henesys)
+        this.map = c.getChannelServer().getMapFactory().getMap(MapFactory.mapExists(getMapId()) ? getMapId() : MapId.HENESYS);
         Portal portal = map.findClosestPlayerSpawnpoint(getPosition());
         if (portal == null) {
             portal = map.getPortal(0);
@@ -7064,11 +7066,12 @@ public class Character extends AbstractCharacterObject {
 
                     if (channelserver) {
                         MapManager mapManager = client.getChannelServer().getMapFactory();
-                        ret.map = mapManager.getMap(ret.mapid);
-
-                        if (ret.map == null) {
-                            ret.map = mapManager.getMap(MapId.HENESYS);
+                        if (!MapFactory.mapExists(ret.mapid)) {   // the map has been taken out of the game since they were on it
+                            log.info("Chr {} was on map {}, which is not there any more: moved to Henesys", ret.name, ret.mapid);
+                            ret.mapid = MapId.HENESYS;
+                            ret.initialSpawnPoint = 0;
                         }
+                        ret.map = mapManager.getMap(ret.mapid);
                         Portal portal = ret.map.getPortal(ret.initialSpawnPoint);
                         if (portal == null) {
                             portal = ret.map.getPortal(0);

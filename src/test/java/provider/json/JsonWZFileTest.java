@@ -12,8 +12,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JsonWZFileTest {
     @TempDir
@@ -72,5 +74,17 @@ class JsonWZFileTest {
         assertEquals(42, DataTool.getInt("04000000/info/price", items.getData("Etc/0400.img")));
         Files.delete(custom.resolve("Etc/0400.img.json"));
         assertEquals(1, DataTool.getInt("04000000/info/price", items.getData("Etc/0400.img")));
+    }
+
+    @Test
+    void whetherAFileIsThereIsAnsweredAsItIsNow() throws IOException {
+        DataProvider items = new JsonWZFile(assets, custom);
+        assertTrue(items.hasData("Etc/0400.img"));
+        assertFalse(items.hasData("Etc/0499.img"));
+        put(custom.resolve("Etc/0499.img.json"), "{}");
+        assertTrue(items.hasData("Etc/0499.img"));
+        Files.delete(custom.resolve("Etc/0499.img.json"));
+        assertFalse(items.hasData("Etc/0499.img"));
+        assertFalse(new JsonWZFile(assets).hasData("Etc/0499.img"));
     }
 }

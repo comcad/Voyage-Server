@@ -23,5 +23,11 @@ package provider;
 
 public interface DataProvider {
     Data getData(String path);
+
+    /** Whether there is a file for this path. */
+    default boolean hasData(String path) {
+        return getData(path) != null;
+    }
+
     DataDirectoryEntry getRoot();
 }

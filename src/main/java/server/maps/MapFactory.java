@@ -361,6 +361,11 @@ public class MapFactory {
         return myReactor;
     }
 
+    /** Whether the game data has this map now: one of your own can have been taken out since someone was on it. */
+    public static boolean mapExists(int mapid) {
+        return mapSource.hasData(getMapName(mapid));
+    }
+
     private static String getMapName(int mapid) {
         String mapName = StringUtil.getLeftPaddedStr(Integer.toString(mapid), '0', 9);
         StringBuilder builder = new StringBuilder("Map/Map");

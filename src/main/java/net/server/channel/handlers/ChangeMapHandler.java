@@ -33,6 +33,7 @@ import net.server.Server;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import server.Trade;
+import server.maps.MapFactory;
 import server.maps.MapleMap;
 import server.maps.Portal;
 import tools.PacketCreator;
@@ -75,6 +76,18 @@ public final class ChangeMapHandler extends AbstractPacketHandler {
             p.readByte(); // 1 = from dying 0 = regular portals
             int targetMapId = p.readInt();
             String portalName = p.readString();
+            // their map has been taken out of the game while the server still had it: their game can't show it, and asks
+            // to be moved to Henesys
+            if (targetMapId == MapId.HENESYS && !MapFactory.mapExists(chr.getMapId())) {
+                if (chr.isAlive()) {
+                    MapleMap henesys = c.getChannelServer().getMapFactory().getMap(MapId.HENESYS);
+                    chr.changeMap(henesys, henesys.getPortal(0));
+                } else {
+                    chr.respawn(MapId.HENESYS);
+                }
+                return;
+            }
+
             Portal portal = chr.getMap().getPortal(portalName);
             p.readByte();
             boolean wheel = p.readByte() > 0;

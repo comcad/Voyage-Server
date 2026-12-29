@@ -87,6 +87,11 @@ public final class JsonWZFile implements DataProvider {
     }
 
     @Override
+    public boolean hasData(String path) {
+        return custom != null && Files.exists(custom.resolve(path + ".json")) || Files.exists(root.resolve(path + ".json"));
+    }
+
+    @Override
     public DataDirectoryEntry getRoot() {
         return rootForNavigation;
     }
