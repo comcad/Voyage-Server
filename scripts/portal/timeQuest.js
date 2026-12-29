@@ -27,7 +27,6 @@ function enter(pi) {
     var mapid = pi.getPlayer().getMapId();
     pi.playPortalSound();
     var map = (mapid - 270010000) / 100;
-    //pi.getPlayer().dropMessage(5, map + " " + pi.isQuestCompleted(3534));
     if (map < 5 && pi.isQuestCompleted(3500 + map)) {
         pi.warp(mapid + 10, "out00");
     } else if (map == 5 && pi.isQuestCompleted(3502 + map)) {
@@ -36,11 +35,11 @@ function enter(pi) {
         pi.warp(mapid + 10, "out00");
     } else if (map == 105 && pi.isQuestCompleted(3514)) {
         pi.warp(270030000, "out00");
-    } else if (map > 200 && map < 205 && pi.isQuestCompleted(3314 + map)) {
+    } else if (map > 200 && map < 205 && (pi.isQuestCompleted(3314 + map) || pi.isQuestCompleted(3329 + map))) {   // (Knights have quests of their own from here on)
         pi.warp(mapid + 10, "out00");
-    } else if (map == 205 && pi.isQuestCompleted(3519)) {
+    } else if (map == 205 && (pi.isQuestCompleted(3519) || pi.isQuestCompleted(3534))) {
         pi.warp(270040000, "out00");
-    } else if (map == 300 && (pi.haveItem(4032002) || pi.isQuestCompleted(3522))) {
+    } else if (map == 300 && (pi.haveItem(4032002) || pi.isQuestCompleted(3522) || pi.isQuestCompleted(3538))) {
         pi.warp(270040100, "out00");
     } else {
         if (map > 200) {
