@@ -101,6 +101,7 @@ import server.life.MonsterInformationProvider;
 import server.maps.MapItem;
 import server.maps.MapObject;
 import server.maps.MapleMap;
+import server.partyquest.Pyramid;
 import tools.PacketCreator;
 import tools.Randomizer;
 
@@ -523,6 +524,9 @@ public abstract class AbstractDealDamageHandler extends AbstractPacketHandler {
                                 monster.applyStatus(player, new MonsterStatusEffect(attackEffectStati, theSkill, null, false), attackEffect.isPoison(), attackEffect.getDuration());
                             }
                         }
+                    }
+                    if (player.getPartyQuest() instanceof Pyramid pyramid && !pyramid.hit(player, monster, totDamageToOneMonster, attack.skill)) {
+                        continue;
                     }
                     if (attack.skill == Paladin.HEAVENS_HAMMER) {
                         if (!monster.isBoss()) {

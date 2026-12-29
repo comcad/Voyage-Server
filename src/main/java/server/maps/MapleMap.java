@@ -1914,7 +1914,7 @@ public class MapleMap {
         }
     }
 
-    private List<SpawnPoint> getAllMonsterSpawn() {
+    public List<SpawnPoint> getAllMonsterSpawn() {
         synchronized (allMonsterSpawn) {
             return new ArrayList<>(allMonsterSpawn);
         }

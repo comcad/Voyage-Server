@@ -512,40 +512,32 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         MapleLeafLogger.log(getPlayer(), true, prize);
     }
 
-    public boolean createPyramid(String mode, boolean party) {//lol
-        PyramidMode mod = PyramidMode.valueOf(mode);
-
-        Party partyz = getPlayer().getParty();
-        MapManager mapManager = c.getChannelServer().getMapFactory();
-
-        MapleMap map = null;
-        int mapid = MapId.NETTS_PYRAMID_SOLO_BASE;
-        if (party) {
-            mapid += 10000;
+    /** Into Nett's Pyramid, alone or with the whole party: null, or what is in the way. */
+    public String startPyramid(int mode, boolean solo) {
+        PyramidMode pyramidMode = PyramidMode.values()[mode];
+        Party party = getParty();
+        if (solo) {
+            PartyCharacter self = new PartyCharacter(getPlayer());
+            party = new Party(-1, self);
+            party.addMember(self);
         }
-        mapid += (mod.getMode() * 1000);
-
-        for (byte b = 0; b < 5; b++) {//They cannot warp to the next map before the timer ends (:
-            map = mapManager.getMap(mapid + b);
-            if (map.getCharacters().size() > 0) {
-                continue;
-            } else {
-                break;
+        List<Character> team = solo ? List.of(getPlayer()) : getPlayer().getPartyMembersOnSameMap();
+        if (!solo && (party == null || !isLeader())) {
+            return "leader";
+        }
+        if (!solo && (team.size() < 2 || team.size() > 4 || team.size() < party.getMembers().size())) {
+            return "party";
+        }
+        for (Character chr : team) {
+            if (chr.getLevel() < pyramidMode.minLevel || chr.getLevel() > pyramidMode.maxLevel) {
+                return "level";
             }
         }
+        return Pyramid.start(getPlayer(), party, pyramidMode, solo) ? null : "full";
+    }
 
-        if (map == null) {
-            return false;
-        }
-
-        if (!party) {
-            partyz = new Party(-1, new PartyCharacter(getPlayer()));
-        }
-        Pyramid py = new Pyramid(partyz, mod, map.getId());
-        getPlayer().setPartyQuest(py);
-        py.warp(mapid);
-        dispose();
-        return true;
+    public boolean enterPharaohsTomb(int mode) {
+        return Pyramid.enterTomb(getPlayer(), mode);
     }
 
     public boolean itemExists(int itemid) {

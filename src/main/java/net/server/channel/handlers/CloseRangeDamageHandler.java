@@ -39,6 +39,7 @@ import constants.skills.Rogue;
 import constants.skills.WindArcher;
 import net.packet.InPacket;
 import server.StatEffect;
+import server.partyquest.Pyramid;
 import tools.PacketCreator;
 import tools.Pair;
 
@@ -177,6 +178,10 @@ public final class CloseRangeDamageHandler extends AbstractDealDamageHandler {
             chr.setDojoEnergy(0);
             c.sendPacket(PacketCreator.getEnergy("energy", chr.getDojoEnergy()));
             c.sendPacket(PacketCreator.serverNotice(5, "As you used the secret skill, your energy bar has been reset."));
+        } else if (Pyramid.isRage(attack.skill)) {
+            if (!(chr.getPartyQuest() instanceof Pyramid pyramid) || !pyramid.useSkill(chr)) {
+                return;
+            }
         } else if (attack.skill > 0) {
             Skill skill = SkillFactory.getSkill(attack.skill);
             StatEffect effect_ = skill.getEffect(chr.getSkillLevel(skill));

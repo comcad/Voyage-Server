@@ -230,6 +230,7 @@ public class MapId {
     public static final int ARPQ_KINGS_ROOM = 980010010;
 
     // Nett's pyramid
+    public static final int NETTS_PYRAMID_DUNES = 926010000;
     public static final int NETTS_PYRAMID = 926010001;
     public static final int NETTS_PYRAMID_SOLO_BASE = 926010100;
     public static final int NETTS_PYRAMID_PARTY_BASE = 926020100;

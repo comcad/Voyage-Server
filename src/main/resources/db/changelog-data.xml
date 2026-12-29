@@ -75,6 +75,10 @@
         <sqlFile path="db/data/250-crimsonwood-marks.sql"/>
     </changeSet>
 
+    <changeSet id="251" author="voyage">
+        <sqlFile path="db/data/251-pharaohs-chests.sql"/>
+    </changeSet>
+
     <changeSet id="260" author="voyage">
         <sqlFile path="db/data/260-guild-quest.sql"/>
     </changeSet>
