@@ -75,6 +75,10 @@
         <sqlFile path="db/data/280-showa-boss.sql"/>
     </changeSet>
 
+    <changeSet id="281" author="voyage">
+        <sqlFile path="db/data/281-snowman-key-chain.sql"/>
+    </changeSet>
+
     <!-- 161, upstream's admin account with a known password, is left out: the server makes the admin account itself
          on the first start, with the password in ADMIN_PASSWORD (net.server.admin.AdminAccount, db/admin-account.sql). -->
 
