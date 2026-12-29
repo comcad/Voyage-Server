@@ -11,17 +11,14 @@ function start() {
     } else if (cm.getPlayer().getMapId() == 610030510) {
         if (cm.getPlayer().getMap().countMonsters() == 0) {
             var eim = cm.getEventInstance();
-            var stgStatus = eim.getIntProperty("glpq5_room");
-            var jobNiche = cm.getPlayer().getJob().getJobNiche();
+            var room = "glpq5_room" + cm.getPlayer().getJob().getJobNiche();
 
-            if ((stgStatus >> jobNiche) % 2 == 0) {
+            if (eim.setProperty(room, "1", true) == "0") {     // for the first who asks
                 if (cm.canHold(4001259, 1)) {
                     cm.gainItem(4001259, 1);
                     cm.sendOk("Good job.");
-
-                    stgStatus += (1 << jobNiche);
-                    eim.setIntProperty("glpq5_room", stgStatus);
                 } else {
+                    eim.setProperty(room, "0");
                     cm.sendOk("Make room on your ETC inventory first.");
                 }
             } else {

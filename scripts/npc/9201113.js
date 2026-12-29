@@ -33,6 +33,20 @@ const ExpeditionType = Java.type('server.expeditions.ExpeditionType');
 var cwkpq = ExpeditionType.CWKPQ;
 var list = "What would you like to do?#b\r\n\r\n#L1#View current Expedition members#l\r\n#L2#Start the fight!#l\r\n#L3#Stop the expedition.#l";
 
+function hasEveryClass() {
+    var count = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var members = expedition.getActiveMembers();
+    for (var i = 0; i < members.size(); i++) {
+        count[members.get(i).getJob().getJobNiche()]++;
+    }
+    for (var niche = 1; niche <= 5; niche++) {
+        if (count[niche] < 2) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function start() {
     action(1, 0, 0);
 }
@@ -134,6 +148,16 @@ function action(mode, type, selection) {
                 var size = expedition.getMemberList().size();
                 if (size < min) {
                     cm.sendOk("You need at least " + min + " players registered in your expedition.");
+                    cm.dispose();
+                    return;
+                }
+                if (!cm.haveItem(4032012, 12) || !cm.haveItem(3992041, 1)) {
+                    cm.sendOk("The leader of the squad must carry #b12 #t4032012#s#k and #b1 #t3992041##k.");
+                    cm.dispose();
+                    return;
+                }
+                if (!hasEveryClass()) {
+                    cm.sendOk("The squad needs at least 2 members of each class: Warriors, Magicians, Bowmen, Thieves and Pirates.");
                     cm.dispose();
                     return;
                 }

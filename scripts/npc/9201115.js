@@ -32,7 +32,7 @@ function action(mode, type, selection) {
                 cm.sendNext("Tonight, we have a feast of a squad of Maplers.. ahaha...");
             } else if (status == 2) {
                 cm.sendNext("Let our specially trained Master Guardians escort you!");
-                cm.mapMessage(6, "Engarde! Master Guardians approach!");
+                cm.mapMessage(6, "Prepare for battle!");
                 for (var i = 0; i < 10; i++) {
                     var mob = eim.getMonster(9400594);
                     const xPos = Math.floor(-1337 + (Math.random() * 1337))

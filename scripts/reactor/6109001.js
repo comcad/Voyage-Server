@@ -7,7 +7,7 @@ function act() {
             eim.dropMessage(6, "The Archer Sigil has been activated!");
             eim.setIntProperty("glpq2", eim.getIntProperty("glpq2") + 1);
             if (eim.getIntProperty("glpq2") == 5) { //all 5 done
-                eim.dropMessage(6, "The Antellion grants you access to the next portal! Proceed!");
+                eim.dropMessage(6, "All Sigils activated. The Antellion grants you access to the next stage. Proceed!");
 
                 eim.showClearEffect(mapId, "2pt", 2);
                 eim.giveEventPlayersStageReward(2);
@@ -18,7 +18,7 @@ function act() {
             rm.getMap().moveEnvironment("menhir1", 1);
             rm.getMap().moveEnvironment("menhir2", 1);
             if (eim.getIntProperty("glpq3") == 5 && eim.getIntProperty("glpq3_p") == 5) {
-                eim.dropMessage(6, "The Antellion grants you access to the next portal! Proceed!");
+                eim.dropMessage(6, "The Antellion grants you access to the next stage. Proceed!");
 
                 eim.showClearEffect(mapId, "3pt", 2);
                 eim.giveEventPlayersStageReward(3);

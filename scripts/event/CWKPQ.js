@@ -24,17 +24,18 @@
  */
 
 var isPq = true;
-var minPlayers = 6, maxPlayers = 30;
+var minPlayers = 10, maxPlayers = 20;
+var stayPlayers = 6;       // with fewer than this the run is over
 var minLevel = 90, maxLevel = 255;
 var entryMap = 610030100;
-var exitMap = 610030020;
+var exitMap = 610030010;
 var recruitMap = 610030020;
-var clearMap = 610030020;
+var clearMap = 610030010;
 
 var minMapId = 610030100;
 var maxMapId = 610030800;
 
-var eventTime = 2;     // 2 minutes for first stg
+var eventTime = 3;     // 3 minutes for first stg
 
 const maxLobbies = 1;
 
@@ -117,11 +118,12 @@ function generateMapReactors(map) {
             var jobReactorSlot = jobReactors[i];
 
             var idx = Math.floor(Math.random() * jobReactorSlot.length);
-            jobFound["" + jobReactorSlot[idx]] = 1;
+            var job = "" + jobReactorSlot[idx];
+            jobFound[job] = (jobFound[job] || 0) + 1;
             rndIndex.push(idx);
         }
 
-        if (Object.keys(jobFound).length == 6) {
+        if (Object.keys(jobFound).length == 6 && jobFound["-1"] == 3) {     // one true sigil of each class, three false ones
             break;
         }
     }
@@ -159,7 +161,11 @@ function setup(channel) {
     eim.setProperty("glpq3_p", "0");
     eim.setProperty("glpq4", "0");
     eim.setProperty("glpq5", "0");
-    eim.setProperty("glpq5_room", "0");
+    for (var i = 1; i <= 5; i++) {
+        eim.setProperty("glpq5_room" + i, "0");      // each class's weapon, once
+    }
+    eim.setProperty("glpq5_guards", "0");
+    eim.setProperty("glpq5_mage", Math.random() < 0.5 ? "610030521" : "610030522");   // which maze the mages get
     eim.setProperty("glpq6", "0");
 
     eim.setProperty("glpq_f0", "0");
@@ -197,23 +203,8 @@ function setup(channel) {
     var map = eim.getInstanceMap(610030400);
     for (var x = 0; x < a.length; x++) {
         for (var y = 1; y <= 7; y++) {
-            if (x == 1 || x == 3 || x == 4 || x == 6 || x == 8) {
-                if (y != 2 && y != 4 && y != 5 && y != 7) {
-                    map.moveEnvironment(a[x] + "" + y, 1);
-                }
-            } else {
-                map.moveEnvironment(a[x] + "" + y, 1);
-            }
+            map.moveEnvironment(a[x] + "" + y, 1);
         }
-    }
-
-    var pos_x = Array(944, 401, 28, -332, -855);
-    var pos_y = Array(-204, -384, -504, -384, -204);
-    var map = eim.getInstanceMap(610030540);
-    for (var z = 0; z < pos_x.length; z++) {
-        var mob = em.getMonster(9400594);
-        eim.registerMonster(mob);
-        map.spawnMonsterOnGroundBelow(mob, new java.awt.Point(pos_x[z], pos_y[z]));
     }
 
     eim.startEventTimer(eventTime * 60000);
@@ -221,11 +212,22 @@ function setup(channel) {
     setEventExclusives(eim);
 
     eim.schedule("spawnGuardians", 60000);
+    respawnStages(eim);
     return eim;
 }
 
+function respawnStages(eim) {
+    if (eim.getIntProperty("glpq_s") == 0) {    // the stirges, until five stand on their platform
+        eim.getMapInstance(610030400).instanceMapRespawn();
+    }
+    eim.getMapInstance(610030530).instanceMapRespawn();
+    eim.getMapInstance(610030550).instanceMapRespawn();
+    eim.schedule("respawnStages", 10 * 1000);
+}
+
 function playerEntry(eim, player) {
-    eim.dropMessage(5, "[Expedition] " + player.getName() + " has entered the map.");
+    const GameConstants = Java.type('constants.game.GameConstants');
+    eim.dropMessage(5, "Masteria Party Quest: " + player.getName() + " (" + GameConstants.getJobName(player.getJob().getId()) + ", LV " + player.getLevel() + ") has entered the map.");
     var map = eim.getMapInstance(610030100 + (eim.getIntProperty("current_instance") * 100));
     player.changeMap(map, map.getPortal(0));
 }
@@ -249,19 +251,19 @@ function scheduledTimeout(eim) {
 
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+        if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
             eim.unregisterPlayer(player);
             eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
             end(eim);
         } else {
-            eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+            eim.dropMessage(5, "Masteria Party Quest: " + player.getName() + " has left the map.");
             eim.unregisterPlayer(player);
         }
     } else {
         switch (mapid) {
             case 610030200:
                 if (eim.getIntProperty("current_instance") == 0) {
-                    eim.restartEventTimer(600000); //10 mins
+                    eim.restartEventTimer(480000); //8 mins
                     eim.setIntProperty("current_instance", 1);
                 }
                 break;
@@ -279,17 +281,17 @@ function changedMap(eim, player, mapid) {
                 break;
             case 610030500:
                 if (eim.getIntProperty("current_instance") == 3) {
-                    eim.restartEventTimer(1200000); //20 mins
+                    eim.restartEventTimer(900000); //15 mins
                     eim.setIntProperty("current_instance", 4);
                 }
                 break;
             case 610030600:
                 if (eim.getIntProperty("current_instance") == 4) {
-                    eim.restartEventTimer(3600000); //1 hr
+                    eim.restartEventTimer(5400000); //1 hr 30 mins
                     eim.setIntProperty("current_instance", 5);
                 }
                 break;
-            case 610030800:
+            case 610030700:
                 if (eim.getIntProperty("current_instance") == 5) {
                     eim.restartEventTimer(60000); //1 min
                     eim.setIntProperty("current_instance", 6);
@@ -303,24 +305,40 @@ function changedLeader(eim, leader) {}
 
 function playerDead(eim, player) {}
 
+function anyoneAlive(eim) {
+    var players = eim.getPlayers();
+    for (var i = 0; i < players.size(); i++) {
+        if (players.get(i).isAlive()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function playerRevive(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    // in the first and the third stage the dead come back as long as somebody still lives
+    if ((player.getMapId() == 610030100 || player.getMapId() == 610030300) && anyoneAlive(eim)) {
+        player.respawn(610030100 + (eim.getIntProperty("current_instance") * 100));
+        return false;
+    }
+
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         eim.unregisterPlayer(player);
         eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
         end(eim);
     } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+        eim.dropMessage(5, "Masteria Party Quest: " + player.getName() + " has left the map.");
         eim.unregisterPlayer(player);
     }
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         eim.unregisterPlayer(player);
         eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
         end(eim);
     } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+        eim.dropMessage(5, "Masteria Party Quest: " + player.getName() + " has left the map.");
         eim.unregisterPlayer(player);
     }
 }

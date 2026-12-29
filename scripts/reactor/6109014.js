@@ -1,26 +1,25 @@
-function action() { //flame0, im assuming this is topleft
-    var flames = Array("a1", "a2", "b1", "b2", "c1", "c2");
+var trigger = "top left";
+var flames = ["a1", "a2", "b1", "b2", "c1", "c2"];
+
+function setFlames(state) {   // 1 burning, 2 out
+    var map = rm.getReactor().getMap();
     for (var i = 0; i < flames.length; i++) {
-        rm.getMap().toggleEnvironment(flames[i]);
+        map.moveEnvironment(flames[i], state);
     }
 }
 
-var fid = "glpq_f0";
-
 function touch() {
-    var eim = rm.getEventInstance();
-
-    if (eim.getIntProperty(fid) == 0) {
-        action();
+    var map = rm.getReactor().getMap();
+    map.broadcastStringMessage(6, "The " + trigger + " flame trigger has been turned off.");
+    if (rm.getReactor().countTouching() == 1) {
+        setFlames(2);
     }
-    eim.setIntProperty(fid, eim.getIntProperty(fid) + 1);
 }
 
 function untouch() {
-    var eim = rm.getEventInstance();
-
-    if (eim.getIntProperty(fid) == 1) {
-        action();
+    var map = rm.getReactor().getMap();
+    map.broadcastStringMessage(6, "The " + trigger + " flame trigger has been turned on.");
+    if (rm.getReactor().countTouching() == 0) {
+        setFlames(1);
     }
-    eim.setIntProperty(fid, eim.getIntProperty(fid) - 1);
 }

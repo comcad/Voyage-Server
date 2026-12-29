@@ -71,6 +71,10 @@
         <sqlFile path="db/data/158-monster-carnival-drops.sql"/>
     </changeSet>
 
+    <changeSet id="250" author="voyage">
+        <sqlFile path="db/data/250-crimsonwood-marks.sql"/>
+    </changeSet>
+
     <changeSet id="260" author="voyage">
         <sqlFile path="db/data/260-guild-quest.sql"/>
     </changeSet>

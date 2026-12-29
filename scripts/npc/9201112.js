@@ -32,6 +32,12 @@ function action(mode, type, selection) {
                     cm.sendNext("The portal to the Twisted Masters is busted. We have to find an alternate way, one that will take us through many death traps.");
                 } else if (status == 2) {
                     cm.sendNext("You can find the portal somewhere around here... you'd better find it, quick. I'll catch up.");
+                    if (cm.isEventLeader() && eim.getIntProperty("glpq1") == 0) {
+                        eim.setIntProperty("glpq1", 1);
+                        eim.dropMessage(6, "The Antellion grants you access to the next stage. Proceed!");
+                        eim.showClearEffect();
+                        eim.giveEventPlayersStageReward(1);
+                    }
                     cm.dispose();
                 }
                 break;

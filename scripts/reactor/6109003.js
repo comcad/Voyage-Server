@@ -7,7 +7,7 @@ function act() {
             eim.dropMessage(6, "The Thief Sigil has been activated!");
             eim.setIntProperty("glpq2", eim.getIntProperty("glpq2") + 1);
             if (eim.getIntProperty("glpq2") == 5) { //all 5 done
-                eim.dropMessage(6, "The Antellion grants you access to the next portal! Proceed!");
+                eim.dropMessage(6, "All Sigils activated. The Antellion grants you access to the next stage. Proceed!");
 
                 eim.showClearEffect(mapId, "2pt", 2);
                 eim.giveEventPlayersStageReward(2);
@@ -17,7 +17,7 @@ function act() {
             eim.setIntProperty("glpq3", eim.getIntProperty("glpq3") + 1);
             rm.getMap().moveEnvironment("menhir4", 1);
             if (eim.getIntProperty("glpq3") == 5 && eim.getIntProperty("glpq3_p") == 5) {
-                rm.mapMessage(6, "The Antellion grants you access to the next portal! Proceed!");
+                eim.dropMessage(6, "The Antellion grants you access to the next stage. Proceed!");
 
                 eim.showClearEffect(mapId, "3pt", 2);
                 eim.giveEventPlayersStageReward(3);

@@ -1,26 +1,25 @@
-function action() {
-    var flames = Array("a6", "a7", "b6", "b7", "c6", "c7");
+var trigger = "top right";
+var flames = ["a6", "a7", "b6", "b7", "c6", "c7"];
+
+function setFlames(state) {   // 1 burning, 2 out
+    var map = rm.getReactor().getMap();
     for (var i = 0; i < flames.length; i++) {
-        rm.getMap().toggleEnvironment(flames[i]);
+        map.moveEnvironment(flames[i], state);
     }
 }
 
-var fid = "glpq_f2";
-
 function touch() {
-    var eim = rm.getEventInstance();
-
-    if (eim.getIntProperty(fid) == 0) {
-        action();
+    var map = rm.getReactor().getMap();
+    map.broadcastStringMessage(6, "The " + trigger + " flame trigger has been turned off.");
+    if (rm.getReactor().countTouching() == 1) {
+        setFlames(2);
     }
-    eim.setIntProperty(fid, eim.getIntProperty(fid) + 1);
 }
 
 function untouch() {
-    var eim = rm.getEventInstance();
-
-    if (eim.getIntProperty(fid) == 1) {
-        action();
+    var map = rm.getReactor().getMap();
+    map.broadcastStringMessage(6, "The " + trigger + " flame trigger has been turned on.");
+    if (rm.getReactor().countTouching() == 0) {
+        setFlames(1);
     }
-    eim.setIntProperty(fid, eim.getIntProperty(fid) - 1);
 }
