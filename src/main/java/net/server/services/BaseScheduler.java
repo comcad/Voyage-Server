@@ -21,6 +21,8 @@ package net.server.services;
 
 import config.YamlConfig;
 import net.server.Server;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import server.TimerManager;
 import tools.Pair;
 
@@ -38,6 +40,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * @author Ronan
  */
 public abstract class BaseScheduler {
+    private static final Logger log = LoggerFactory.getLogger(BaseScheduler.class);
+
     private int idleProcs = 0;
     private final List<SchedulerListener> listeners = new LinkedList<>();
     private final List<Lock> externalLocks = new LinkedList<>();
@@ -100,7 +104,11 @@ public abstract class BaseScheduler {
             Pair<Runnable, Long> r = rmd.getValue();
 
             if (r.getRight() < timeNow) {
-                r.getLeft().run();  // runs the scheduled action
+                try {
+                    r.getLeft().run();  // runs the scheduled action
+                } catch (Throwable t) {     // (it must not hold up the others, now and every time after)
+                    log.error("Error in scheduled action", t);
+                }
                 toRemove.add(rmd.getKey());
             }
         }
