@@ -15,28 +15,21 @@ const LOSE_WORDS = [
     "Unfortunately, you have either tied or lost the battle, and your performance clearly reflected it. I'll be expecting more from you next time."
 ];
 
-var state = "start";
-var prize;
+var room, prize = 0;
 
 function start() {
     var map = cm.getPlayer().getMap();
+    room = map.getId();
     if (map.isCPQWinnerMap() || map.isCPQLoserMap()) {
         showResult(map.isCPQWinnerMap());
     } else {
-        state = "leave";
         cm.sendOk("I'll get you out of here right now.");
     }
 }
 
+// (a single page: its OK answers as End Chat does)
 function action(mode, type, selection) {
-    if (mode == 1 && state == "prize") {
-        givePrize();
-        return;
-    }
-    if (mode == 1 && state == "leave") {
-        cm.warp(TOWN, 0);
-    }
-    cm.dispose();
+    leaveRoom();
 }
 
 // The rank goes by the team's CP, the EXP by the rank and by how long the match lasted: nothing under two minutes, 30 %
@@ -46,16 +39,17 @@ function showResult(won) {
     var rank = cp > 500 ? 0 : cp > 250 ? 1 : cp > 50 ? 2 : 3;
     var share = seconds < 120 ? 0 : seconds < 300 ? 3 : seconds < 480 ? 5 : 10;
     prize = Math.floor((won ? WIN_EXP : LOSE_EXP)[rank] * share / 10);
-    state = "prize";
     cm.sendOk((won ? WIN_WORDS : LOSE_WORDS)[rank] + "\r\n\r\n#bMonster Carnival Rank : " + "ABCD".charAt(rank));
 }
 
-function givePrize() {
-    cm.getPlayer().setFestivalPoints(0);
-    cm.getPlayer().setFestivalSeconds(0);
-    if (prize > 0) {
-        cm.gainExp(prize);
+function leaveRoom() {
+    if (cm.getPlayer().getMapId() == room) {
+        cm.getPlayer().setFestivalPoints(0);
+        cm.getPlayer().setFestivalSeconds(0);
+        if (prize > 0) {
+            cm.gainExp(prize);
+        }
+        cm.warp(TOWN, 0);
     }
-    cm.warp(TOWN, 0);
     cm.dispose();
 }

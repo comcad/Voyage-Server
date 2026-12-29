@@ -47,7 +47,7 @@ const PIRATE = [[1482005, 7], [1482006, 10], [1482007, 20], [1492005, 7], [14920
 const COIN = 4001129, SHINY_COIN = 4001254;
 
 var state = "start";
-var field, waiting, prize, topic, line, goods;
+var room, prize = 0, field, waiting, topic, line, goods;
 
 function start() {
     const YamlConfig = Java.type('config.YamlConfig');
@@ -58,6 +58,7 @@ function start() {
     }
 
     var map = cm.getPlayer().getMap();
+    room = map.getId();
     if (map.getId() == 980000010) {
         state = "leave";
         cm.sendOk("I'll get you out of here right now.");
@@ -72,18 +73,15 @@ function start() {
 }
 
 function action(mode, type, selection) {
-    if (state == "confirm" && mode == 0) {
+    if (state == "leave" || state == "prize") {     // (a single page: its OK answers as End Chat does)
+        leaveRoom();
+    } else if (state == "confirm" && mode == 0) {
         confirmField(false);
     } else if (state == "topic" && mode == 0 && line > 0) {
         line--;
         showLine();
     } else if (mode != 1) {
         cm.dispose();
-    } else if (state == "leave") {
-        cm.warp(TOWN, 0);
-        cm.dispose();
-    } else if (state == "prize") {
-        givePrize();
     } else if (state == "fields") {
         if (selection == 6) {
             showTopics();
@@ -240,12 +238,14 @@ function showResult(won) {
     cm.sendOk((won ? WIN_WORDS : LOSE_WORDS)[rank] + "\r\n\r\n#bMonster Carnival Rank : " + "ABCD".charAt(rank));
 }
 
-function givePrize() {
-    cm.getPlayer().setFestivalPoints(0);
-    cm.getPlayer().setFestivalSeconds(0);
-    if (prize > 0) {
-        cm.gainExp(prize);
+function leaveRoom() {
+    if (cm.getPlayer().getMapId() == room) {
+        cm.getPlayer().setFestivalPoints(0);
+        cm.getPlayer().setFestivalSeconds(0);
+        if (prize > 0) {
+            cm.gainExp(prize);
+        }
+        cm.warp(TOWN, 0);
     }
-    cm.warp(TOWN, 0);
     cm.dispose();
 }
