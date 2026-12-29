@@ -39,7 +39,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import server.CashShop;
 import server.CashShop.CashItem;
-import server.CashShop.CashItemFactory;
 import server.ItemInformationProvider;
 import service.NoteService;
 import tools.PacketCreator;
@@ -64,6 +63,7 @@ public final class CashOperationHandler extends AbstractPacketHandler {
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
         CashShop cs = chr.getCashShop();
+        CashShop.Catalogue shop = cs.getCatalogue();
 
         if (!cs.isOpened()) {
             c.sendPacket(PacketCreator.showCash(chr));   // (the shop waits for a Cash Shop reply: STAT_CHANGED doesn't free it)
@@ -77,9 +77,13 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     p.readByte();
                     final int useNX = p.readInt();
                     final int snCS = p.readInt();
-                    CashItem cItem = CashItemFactory.getItem(snCS);
-                    if (!canBuy(chr, cItem, cs.getCash(useNX))) {
+                    CashItem cItem = shop.getItem(snCS);
+                    if (!canBuy(chr, shop, cItem, cs.getCash(useNX))) {
                         log.error("Denied to sell cash item with SN {}", snCS); // preventing NPE here thanks to MedicOP
+                        c.enableCSActions();
+                        return;
+                    }
+                    if (cItem.isPackage() != (action == 0x1E)) {   // a package is bought as one, and nothing else is
                         c.enableCSActions();
                         return;
                     }
@@ -104,7 +108,7 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     } else { // Package
                         cs.gainCash(useNX, cItem, chr.getWorld());
 
-                        List<Item> cashPackage = CashItemFactory.getPackage(cItem.getItemId());
+                        List<Item> cashPackage = shop.getPackage(cItem);
                         for (Item item : cashPackage) {
                             cs.addToInventory(item);
                         }
@@ -113,10 +117,10 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     c.sendPacket(PacketCreator.showCash(chr));
                 } else if (action == 0x04) {//TODO check for gender
                     int birthday = p.readInt();
-                    CashItem cItem = CashItemFactory.getItem(p.readInt());
+                    CashItem cItem = shop.getItem(p.readInt());
                     Map<String, String> recipient = Character.getCharacterFromDatabase(p.readString());
                     String message = p.readString();
-                    if (!canBuy(chr, cItem, cs.getCash(CashShop.NX_PREPAID)) || message.isEmpty() || message.length() > 73) {
+                    if (!canBuy(chr, shop, cItem, cs.getCash(CashShop.NX_PREPAID)) || message.isEmpty() || message.length() > 73) {
                         c.enableCSActions();
                         return;
                     }
@@ -147,7 +151,7 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     cs.clearWishList();
                     for (byte i = 0; i < 10; i++) {
                         int sn = p.readInt();
-                        CashItem cItem = CashItemFactory.getItem(sn);
+                        CashItem cItem = shop.getItem(sn);
                         if (cItem != null && cItem.isOnSale() && sn != 0) {
                             cs.addToWishList(sn);
                         }
@@ -177,12 +181,12 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                             c.sendPacket(PacketCreator.showCash(chr));
                         }
                     } else {
-                        CashItem cItem = CashItemFactory.getItem(p.readInt());
-                        int type = (cItem.getItemId() - 9110000) / 1000;
-                        if (!canBuy(chr, cItem, cs.getCash(cash))) {
+                        CashItem cItem = shop.getItem(p.readInt());
+                        if (!canBuy(chr, shop, cItem, cs.getCash(cash))) {
                             c.enableCSActions();
                             return;
                         }
+                        int type = (cItem.getItemId() - 9110000) / 1000;
                         int qty = 8;
                         if (!chr.canGainSlots(type, qty)) {
                             c.enableCSActions();
@@ -223,9 +227,9 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                             c.sendPacket(PacketCreator.showCash(chr));
                         }
                     } else {
-                        CashItem cItem = CashItemFactory.getItem(p.readInt());
+                        CashItem cItem = shop.getItem(p.readInt());
 
-                        if (!canBuy(chr, cItem, cs.getCash(cash))) {
+                        if (!canBuy(chr, shop, cItem, cs.getCash(cash))) {
                             c.enableCSActions();
                             return;
                         }
@@ -249,9 +253,9 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                 } else if (action == 0x08) { // Increase Character Slots
                     p.skip(1);
                     int cash = p.readInt();
-                    CashItem cItem = CashItemFactory.getItem(p.readInt());
+                    CashItem cItem = shop.getItem(p.readInt());
 
-                    if (!canBuy(chr, cItem, cs.getCash(cash))) {
+                    if (!canBuy(chr, shop, cItem, cs.getCash(cash))) {
                         c.enableCSActions();
                         return;
                     }
@@ -323,9 +327,9 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                         int SN = p.readInt();
                         String recipientName = p.readString();
                         String text = p.readString();
-                        CashItem itemRing = CashItemFactory.getItem(SN);
+                        CashItem itemRing = shop.getItem(SN);
                         Character partner = c.getChannelServer().getPlayerStorage().getCharacterByName(recipientName);
-                        if (!isWallet(toCharge) || !canBuy(chr, itemRing, cs.getCash(toCharge))) {
+                        if (!isWallet(toCharge) || !canBuy(chr, shop, itemRing, cs.getCash(toCharge))) {
                             c.sendPacket(PacketCreator.showCashShopMessage((byte) 0xA5));   // "You don't have enough cash."
                         } else if (partner == null) {
                             chr.sendPacket(PacketCreator.serverNotice(1, "The partner you specified cannot be found.\r\nPlease make sure your partner is online and in the same channel."));
@@ -361,8 +365,8 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                         return;
                     }
 
-                    CashItem item = CashItemFactory.getItem(serialNumber);
-                    if (item == null || !item.isOnSale()) {
+                    CashItem item = shop.getItem(serialNumber);
+                    if (item == null || !item.isOnSale() || !shop.isReady(item)) {
                         c.sendPacket(PacketCreator.showCashShopMessage((byte) 0xC0));
                         return;
                     }
@@ -388,11 +392,11 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                         int payment = p.readByte();
                         p.skip(3); //0s
                         int snID = p.readInt();
-                        CashItem itemRing = CashItemFactory.getItem(snID);
+                        CashItem itemRing = shop.getItem(snID);
                         String sentTo = p.readString();
                         String text = p.readString();
                         Character partner = c.getChannelServer().getPlayerStorage().getCharacterByName(sentTo);
-                        if (!isWallet(payment) || !canBuy(chr, itemRing, cs.getCash(payment))) {
+                        if (!isWallet(payment) || !canBuy(chr, shop, itemRing, cs.getCash(payment))) {
                             c.sendPacket(PacketCreator.showCashShopMessage((byte) 0xA5));   // (a wallet chosen by the client made it free)
                         } else if (partner == null) {
                             c.sendPacket(PacketCreator.showCashShopMessage((byte) 0xBE));
@@ -416,8 +420,8 @@ public final class CashOperationHandler extends AbstractPacketHandler {
 
                     c.sendPacket(PacketCreator.showCash(c.getPlayer()));
                 } else if (action == 0x2E) { //name change
-                    CashItem cItem = CashItemFactory.getItem(p.readInt());
-                    if (cItem == null || !canBuy(chr, cItem, cs.getCash(CashShop.NX_PREPAID))) {
+                    CashItem cItem = shop.getItem(p.readInt());
+                    if (cItem == null || !canBuy(chr, shop, cItem, cs.getCash(CashShop.NX_PREPAID))) {
                         c.sendPacket(PacketCreator.showCashShopMessage((byte) 0));
                         c.enableCSActions();
                         return;
@@ -445,8 +449,8 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     }
                     c.enableCSActions();
                 } else if (action == 0x31) { //world transfer
-                    CashItem cItem = CashItemFactory.getItem(p.readInt());
-                    if (cItem == null || !canBuy(chr, cItem, cs.getCash(CashShop.NX_PREPAID))) {
+                    CashItem cItem = shop.getItem(p.readInt());
+                    if (cItem == null || !canBuy(chr, shop, cItem, cs.getCash(CashShop.NX_PREPAID))) {
                         c.sendPacket(PacketCreator.showCashShopMessage((byte) 0));
                         c.enableCSActions();
                         return;
@@ -476,14 +480,14 @@ public final class CashOperationHandler extends AbstractPacketHandler {
                     c.enableCSActions();
                 } else if (action == 0x1F) { // a package (910xxxx) from a friend's wish list, given as a gift with NX Prepaid
                     int birthday = p.readInt();
-                    CashItem cItem = CashItemFactory.getItem(p.readInt());
+                    CashItem cItem = shop.getItem(p.readInt());
                     Map<String, String> recipient = Character.getCharacterFromDatabase(p.readString());
                     String message = p.readString();
                     if (cItem == null || cItem.getItemId() / 10000 != 910 || message.length() > 73) {
                         c.sendPacket(PacketCreator.showPackageGiftFailed((byte) 0));
                         return;
                     }
-                    if (!canBuy(chr, cItem, cs.getCash(CashShop.NX_PREPAID))) {
+                    if (!canBuy(chr, shop, cItem, cs.getCash(CashShop.NX_PREPAID))) {
                         c.sendPacket(PacketCreator.showPackageGiftFailed((byte) 0xA5));
                         return;
                     } else if (!checkBirthday(c, birthday)) {
@@ -548,7 +552,12 @@ public final class CashOperationHandler extends AbstractPacketHandler {
         return wallet == 1 || wallet == 2 || wallet == 4;
     }
 
-    private static boolean canBuy(Character chr, CashItem item, int cash) {
+    private static boolean canBuy(Character chr, CashShop.Catalogue shop, CashItem item, int cash) {
+        if (item != null && item.isOnSale() && !shop.isReady(item)) {
+            log.warn("SN {} (item {}) is on sale, but the server doesn't know the item: a restart may be needed", item.getSN(), item.getItemId());
+            chr.dropMessage(1, "This item can't be bought just yet. Please try again later.");
+            return false;
+        }
         if (item != null && item.isOnSale() && item.getPrice() <= cash) {
             log.debug("Chr {} bought cash item {} (SN {}) for {}", chr, ItemInformationProvider.getInstance().getName(item.getItemId()), item.getSN(), item.getPrice());
             return true;

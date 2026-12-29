@@ -79,6 +79,7 @@ public class EnterCashShopHandler extends AbstractPacketHandler {
             mc.cancelQuestExpirationTask();
 
             // the gifts go into the locker first, so the locker list (0x4B) already holds them; their notes follow (0x4D)
+            mc.getCashShop().beginVisit();
             final var gifts = mc.getCashShop().loadGifts();
             c.sendPacket(PacketCreator.openCashShop(c, false));
             c.sendPacket(PacketCreator.showCashInventory(c));

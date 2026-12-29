@@ -72,6 +72,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author Matze
@@ -321,6 +322,20 @@ public class ItemInformationProvider {
             }
         }
         return ret;
+    }
+
+    private final Set<Integer> knownItems = ConcurrentHashMap.newKeySet();
+
+    /** Whether there is such an item in the assets (or the customs folder), as far as the server has seen them. */
+    public boolean isKnownItem(int itemId) {
+        if (knownItems.contains(itemId)) {
+            return true;
+        }
+        if (getItemData(itemId) == null) {
+            return false;
+        }
+        knownItems.add(itemId);
+        return true;
     }
 
     public List<Integer> getItemIdsInRange(int minId, int maxId, boolean ignoreCashItem) {

@@ -32,14 +32,20 @@ import constants.id.ItemId;
 import constants.inventory.ItemConstants;
 import net.jcip.annotations.GuardedBy;
 import net.server.Server;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import provider.Data;
 import provider.DataProvider;
 import provider.DataProviderFactory;
 import provider.DataTool;
+import provider.json.JsonData;
 import provider.wz.WZFiles;
 import tools.DatabaseConnection;
 import tools.Pair;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -50,7 +56,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -62,6 +67,7 @@ import static java.util.concurrent.TimeUnit.HOURS;
  * @author Ponk
  */
 public class CashShop {
+    private static final Logger log = LoggerFactory.getLogger(CashShop.class);
     public static final int NX_CREDIT = 1;
     public static final int MAPLE_POINT = 2;
     public static final int NX_PREPAID = 4;
@@ -72,6 +78,7 @@ public class CashShop {
     private int maplePoint;
     private int nxPrepaid;
     private boolean opened;
+    private Catalogue catalogue;   // the shop as it was when this visit began (null before the first)
     private ItemFactory factory;
     private final List<Item> inventory = new ArrayList<>();
     private final List<Integer> wishList = new ArrayList<>();
@@ -135,14 +142,21 @@ public class CashShop {
         private final long period;
         private final short count;
         private final boolean onSale;
+        private final List<Integer> contents;   // a package's items, by SN; null for anything else
 
-        private CashItem(int sn, int itemId, int price, long period, short count, boolean onSale) {
+        /** period: in days; 0 is taken for 90, below 0 the item never runs out. */
+        private CashItem(int sn, int itemId, int price, long period, short count, boolean onSale, List<Integer> contents) {
             this.sn = sn;
             this.itemId = itemId;
             this.price = price;
             this.period = (period == 0 ? 90 : period);
             this.count = count;
             this.onSale = onSale;
+            this.contents = contents;
+        }
+
+        private CashItem withOnSale(boolean onSale) {
+            return new CashItem(sn, itemId, price, period, count, onSale, contents);
         }
 
         public int getSN() {
@@ -165,6 +179,10 @@ public class CashShop {
             return onSale;
         }
 
+        public boolean isPackage() {
+            return contents != null;
+        }
+
         public Item toItem() {
             Item item;
 
@@ -179,7 +197,7 @@ public class CashShop {
                 item = new Item(itemId, (byte) 0, count, petid);
             }
 
-            if (ItemConstants.EXPIRING_ITEMS) {
+            if (ItemConstants.EXPIRING_ITEMS && period > 0) {
                 if (period == 1) {
                     switch (itemId) {
                         case ItemId.DROP_COUPON_2X_4H,
@@ -236,13 +254,77 @@ public class CashShop {
         }
     }
 
-    public static class CashItemFactory {
-        private static volatile Map<Integer, CashItem> items = new HashMap<>();
-        private static volatile Map<Integer, List<Integer>> packages = new HashMap<>();
-        private static volatile List<SpecialCashItem> specialcashitems = new ArrayList<>();
+    /** The whole shop at one time: every entry by SN, and what a visitor's client is told to change of its own list. */
+    public static final class Catalogue {
+        private final Map<Integer, CashItem> items;
+        private final List<SpecialCashItem> specials;
 
-        public static void loadAllCashItems() {
+        private Catalogue(Map<Integer, CashItem> items, List<SpecialCashItem> specials) {
+            this.items = items;
+            this.specials = specials;
+        }
+
+        public CashItem getItem(int sn) {
+            return items.get(sn);
+        }
+
+        public List<SpecialCashItem> getSpecialCashItems() {
+            return specials;
+        }
+
+        /** What is in a package, made anew. */
+        public List<Item> getPackage(CashItem cashPackage) {
+            List<Item> out = new ArrayList<>();
+            for (int sn : cashPackage.contents) {
+                CashItem item = getItem(sn);
+                if (item != null) {
+                    out.add(item.toItem());
+                }
+            }
+            return out;
+        }
+
+        /**
+         * Whether the server can hand this out: it knows the item, or every item of a package. An item of the customs
+         * folder that came in since the start, or has been taken out, may not be known.
+         */
+        public boolean isReady(CashItem item) {
+            if (!item.isPackage()) {
+                return ItemInformationProvider.getInstance().isKnownItem(item.itemId);
+            }
+            if (item.contents.isEmpty()) {
+                return false;
+            }
+            for (int sn : item.contents) {
+                CashItem inside = getItem(sn);
+                if (inside == null || inside.isPackage() || !isReady(inside)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /**
+     * What the Cash Shop sells: Etc/Commodity.img and Etc/CashPackage.img, the database's specialcashitems, and over
+     * them the customs folder's Etc/CustomCashShop.img, which Voyage-Editor writes: { items: { SN: what differs of that
+     * entry, or all of a new one } }. That file is read again whenever it has changed, as a player enters the shop.
+     */
+    public static class CashItemFactory {
+        private static final Logger log = LoggerFactory.getLogger(CashItemFactory.class);
+        private static final String CUSTOM_FILE = "CustomCashShop.img";
+        private static Map<Integer, CashItem> gameItems = Map.of();   // without the customs folder's file
+        private static List<SpecialCashItem> gameSpecials = List.of();
+        private static String readFrom = "";   // which state of that file `current` was made with
+        private static volatile Catalogue current = new Catalogue(Map.of(), List.of());
+
+        public static synchronized void loadAllCashItems() {
             DataProvider etc = DataProviderFactory.getDataProvider(WZFiles.ETC);
+
+            Map<Integer, List<Integer>> packages = new HashMap<>();
+            for (Data cashPackage : etc.getData("CashPackage.img").getChildren()) {
+                packages.put(Integer.parseInt(cashPackage.getName()), contentsOf(cashPackage.getChildByPath("SN")));
+            }
 
             Map<Integer, CashItem> loadedItems = new HashMap<>();
             for (Data item : etc.getData("Commodity.img").getChildren()) {
@@ -252,20 +334,8 @@ public class CashShop {
                 long period = DataTool.getIntConvert("Period", item, 1);
                 short count = (short) DataTool.getIntConvert("Count", item, 1);
                 boolean onSale = DataTool.getIntConvert("OnSale", item, 0) == 1;
-                loadedItems.put(sn, new CashItem(sn, itemId, price, period, count, onSale));
+                loadedItems.put(sn, new CashItem(sn, itemId, price, period, count, onSale, packages.get(itemId)));
             }
-
-            Map<Integer, List<Integer>> loadedPackages = new HashMap<>();
-            for (Data cashPackage : etc.getData("CashPackage.img").getChildren()) {
-                List<Integer> cPackage = new ArrayList<>();
-
-                for (Data item : cashPackage.getChildByPath("SN").getChildren()) {
-                    cPackage.add(Integer.parseInt(item.getData().toString()));
-                }
-
-                loadedPackages.put(Integer.parseInt(cashPackage.getName()), cPackage);
-            }
-            CashItemFactory.packages = loadedPackages;
 
             List<SpecialCashItem> loadedSpecialItems = new ArrayList<>();
             try (Connection con = DatabaseConnection.getConnection();
@@ -281,49 +351,85 @@ public class CashShop {
             for (SpecialCashItem special : loadedSpecialItems) {
                 CashItem item = loadedItems.get(special.getSN());
                 if (item != null && (special.getModifier() & 0x400) != 0) {
-                    loadedItems.put(item.sn, new CashItem(item.sn, item.itemId, item.price, item.period, item.count, special.getInfo() != 0));
+                    loadedItems.put(item.sn, item.withOnSale(special.getInfo() != 0));
                 }
             }
-            CashItemFactory.items = loadedItems;
-            CashItemFactory.specialcashitems = loadedSpecialItems;
+            gameItems = loadedItems;
+            gameSpecials = loadedSpecialItems;
+            current = new Catalogue(gameItems, gameSpecials);
+            readFrom = "";
+            getCatalogue();
+        }
+
+        private static List<Integer> contentsOf(Data list) {
+            List<Integer> out = new ArrayList<>();
+            for (Data item : list.getChildren()) {
+                out.add(Integer.parseInt(item.getData().toString()));
+            }
+            return out;
+        }
+
+        private static Path customFile() {
+            Path customs = DataProviderFactory.customsFolder();
+            return customs != null ? customs.resolve("Etc").resolve(CUSTOM_FILE + ".json") : null;
+        }
+
+        /** The shop as it is now. A file that can't be read leaves the shop as it was. */
+        public static synchronized Catalogue getCatalogue() {
+            Path file = customFile();
+            String state = "";
+            try {
+                if (file != null && Files.exists(file)) {
+                    state = Files.getLastModifiedTime(file) + ":" + Files.size(file);
+                }
+                if (!state.equals(readFrom)) {
+                    current = state.isEmpty() ? new Catalogue(gameItems, gameSpecials) : withCustoms(JsonData.read(file, CUSTOM_FILE));
+                    readFrom = state;
+                    log.info("Cash Shop: {}", state.isEmpty() ? "nothing of the customs folder's any more" : "read again, with the customs folder's changes");
+                }
+            } catch (IOException | RuntimeException e) {
+                log.warn("The customs folder's Cash Shop ({}) can't be read: the shop stays as it was", file, e);
+                readFrom = state;
+            }
+            return current;
+        }
+
+        private static Catalogue withCustoms(Data custom) {
+            Map<Integer, CashItem> items = new HashMap<>(gameItems);
+            List<SpecialCashItem> specials = new ArrayList<>(gameSpecials);
+            Data changes = custom.getChildByPath("items");
+            if (changes != null) {
+                for (Data d : changes.getChildren()) {
+                    int sn = Integer.parseInt(d.getName());
+                    CashItem was = gameItems.get(sn);
+                    int itemId = DataTool.getInt("ItemId", d, was != null ? was.itemId : 0);
+                    if (itemId <= 0) {
+                        continue;
+                    }
+                    Data contents = d.getChildByPath("Package");
+                    boolean isPackage = ItemId.isCashPackage(itemId);
+                    List<Integer> inside = !isPackage ? null : contents != null ? contentsOf(contents) : was != null && was.contents != null ? was.contents : List.of();
+                    items.put(sn, new CashItem(sn, itemId,
+                            Math.max(0, DataTool.getInt("Price", d, was != null ? was.price : 0)),
+                            DataTool.getInt("Period", d, was != null ? (int) was.period : 90),
+                            (short) Math.max(1, DataTool.getInt("Count", d, was != null ? was.count : 1)),
+                            DataTool.getInt("OnSale", d, was != null && was.onSale ? 1 : 0) == 1, inside));
+                    if (d.getChildByPath("OnSale") != null) {
+                        specials.removeIf(s -> s.getSN() == sn && s.getModifier() == 0x400);   // (the client reads the file too)
+                    }
+                }
+            }
+            return new Catalogue(items, specials);
         }
 
         public static Optional<CashItem> getRandomCashItem() {
-            if (items.isEmpty()) {
-                return Optional.empty();
-            }
-
-            List<CashItem> itemPool = items.values().stream()
+            Catalogue shop = getCatalogue();
+            List<CashItem> itemPool = new ArrayList<>(shop.items.values().stream()
                     .filter(CashItem::isOnSale)
                     .filter(cashItem -> !ItemId.isCashPackage(cashItem.itemId))
-                    .toList();
-            return Optional.of(getRandomItem(itemPool));
-        }
-
-        private static CashItem getRandomItem(List<CashItem> items) {
-            return items.get(new Random().nextInt(items.size()));
-        }
-
-        public static CashItem getItem(int sn) {
-            return items.get(sn);
-        }
-
-        public static List<Item> getPackage(int itemId) {
-            List<Item> cashPackage = new ArrayList<>();
-
-            for (int sn : packages.get(itemId)) {
-                cashPackage.add(getItem(sn).toItem());
-            }
-
-            return cashPackage;
-        }
-
-        public static boolean isPackage(int itemId) {
-            return packages.containsKey(itemId);
-        }
-
-        public static List<SpecialCashItem> getSpecialCashItems() {
-            return specialcashitems;
+                    .toList());
+            Collections.shuffle(itemPool);
+            return itemPool.stream().filter(shop::isReady).findFirst();
         }
     }
 
@@ -361,6 +467,15 @@ public class CashShop {
 
     public void open(boolean b) {
         opened = b;
+    }
+
+    /** The shop as this visitor sees it: what it was as the visit began, so that what is shown is what is charged. */
+    public Catalogue getCatalogue() {
+        return catalogue != null ? catalogue : CashItemFactory.getCatalogue();
+    }
+
+    public void beginVisit() {
+        catalogue = CashItemFactory.getCatalogue();
     }
 
     public List<Item> getInventory() {
@@ -441,6 +556,8 @@ public class CashShop {
 
     public List<Pair<Item, String>> loadGifts() {
         List<Pair<Item, String>> gifts = new ArrayList<>();
+        List<Integer> given = new ArrayList<>();
+        Catalogue shop = getCatalogue();
 
         try (Connection con = DatabaseConnection.getConnection()) {
 
@@ -449,8 +566,13 @@ public class CashShop {
 
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
+                        CashItem cItem = shop.getItem(rs.getInt("sn"));
+                        if (cItem == null || !shop.isReady(cItem)) {   // no longer in the shop, or not known yet: it waits
+                            log.warn("A gift to chr {} waits: SN {} can't be handed out", characterId, rs.getInt("sn"));
+                            continue;
+                        }
+                        given.add(rs.getInt("id"));
                         notes++;
-                        CashItem cItem = CashItemFactory.getItem(rs.getInt("sn"));
                         Item item = cItem.toItem();
                         Equip equip = null;
                         item.setGiftFrom(rs.getString("from"));
@@ -462,8 +584,8 @@ public class CashShop {
                             gifts.add(new Pair<>(item, rs.getString("message")));
                         }
 
-                        if (CashItemFactory.isPackage(cItem.getItemId())) { //Packages never contains a ring
-                            for (Item packageItem : CashItemFactory.getPackage(cItem.getItemId())) {
+                        if (cItem.isPackage()) { //Packages never contains a ring
+                            for (Item packageItem : shop.getPackage(cItem)) {
                                 packageItem.setGiftFrom(rs.getString("from"));
                                 addToInventory(packageItem);
                             }
@@ -474,9 +596,11 @@ public class CashShop {
                 }
             }
 
-            try (PreparedStatement ps = con.prepareStatement("DELETE FROM `gifts` WHERE `to` = ?")) {
-                ps.setInt(1, characterId);
-                ps.executeUpdate();
+            try (PreparedStatement ps = con.prepareStatement("DELETE FROM `gifts` WHERE `id` = ?")) {
+                for (int id : given) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
             }
         } catch (SQLException sqle) {
             sqle.printStackTrace();
@@ -582,7 +706,7 @@ public class CashShop {
     }
 
     public static Item generateCouponItem(int itemId, short quantity) {
-        CashItem it = new CashItem(77777777, itemId, 7777, ItemConstants.isPet(itemId) ? 30 : 0, quantity, true);
+        CashItem it = new CashItem(77777777, itemId, 7777, ItemConstants.isPet(itemId) ? 30 : 0, quantity, true, null);
         return it.toItem();
     }
 }

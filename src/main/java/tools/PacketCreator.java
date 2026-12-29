@@ -82,7 +82,6 @@ import net.server.world.World;
 import server.AdminShop;
 import server.CashShop;
 import server.CashShop.CashItem;
-import server.CashShop.CashItemFactory;
 import server.CashShop.SpecialCashItem;
 import server.DueyPackage;
 import server.ItemInformationProvider;
@@ -7648,7 +7647,7 @@ public class PacketCreator {
             p.writeLong(getTime(System.currentTimeMillis()));
         } else {
             p.writeInt(0);
-            List<SpecialCashItem> lsci = CashItemFactory.getSpecialCashItems();
+            List<SpecialCashItem> lsci = c.getPlayer().getCashShop().getCatalogue().getSpecialCashItems();
             p.writeShort(lsci.size());//Guess what
             for (SpecialCashItem sci : lsci) {
                 p.writeInt(sci.getSN());
