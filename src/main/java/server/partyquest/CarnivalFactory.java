@@ -54,6 +54,9 @@ public class CarnivalFactory {
             MCSkill ms = new MCSkill(spendCp, mobSkillType, level, isMultiTarget);
 
             skills.put(id, ms);
+            if (mobSkillType == null) {
+                continue;   // the random ones: they pick from the others
+            }
             if (ms.targetsAll) {
                 multiTargetedSkills.add(id);
             } else {

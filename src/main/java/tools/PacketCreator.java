@@ -7732,8 +7732,25 @@ public class PacketCreator {
         p.writeShort(chr.getMonsterCarnival().getTotalCP(team)); // Total Obtained CP of the team
         p.writeShort(chr.getMonsterCarnival().getCP(opposition)); // Obtained CP - Used CP of the team
         p.writeShort(chr.getMonsterCarnival().getTotalCP(opposition)); // Total Obtained CP of the team
-        p.writeShort(0); // Probably useless nexon shit
-        p.writeLong(0); // Probably useless nexon shit
+        for (int times : chr.getMonsterCarnival().getSummoned(team)) {
+            p.writeByte(times);     // how often the team has called each monster of the field's list
+        }
+        return p;
+    }
+
+    /** Someone has quit: their name, or the new leader's when it was the team's leader. */
+    public static Packet leftMonsterCarnival(boolean newLeader, int team, String name) {
+        OutPacket p = OutPacket.create(SendOpcode.MONSTER_CARNIVAL_LEAVE);
+        p.writeByte(newLeader ? 6 : 7);
+        p.writeByte(team);
+        p.writeString(name);
+        return p;
+    }
+
+    /** 8 won, 9 lost, 10 a draw after the overtime, 11 the other team left too early. */
+    public static Packet monsterCarnivalResult(int result) {
+        OutPacket p = OutPacket.create(SendOpcode.MONSTER_CARNIVAL_RESULT);
+        p.writeByte(result);
         return p;
     }
 

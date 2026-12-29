@@ -1753,12 +1753,6 @@ public class Character extends AbstractCharacterObject {
         Trade.cancelTrade(this, Trade.TradeResult.UNSUCCESSFUL_ANOTHER_MAP);
         this.closePlayerInteractions();
 
-        Party e = null;
-        if (this.getParty() != null && this.getParty().getEnemy() != null) {
-            e = this.getParty().getEnemy();
-        }
-        final Party k = e;
-
         sendPacket(warpPacket);
         map.removePlayer(this);
         if (client.getChannelServer().getPlayerStorage().getCharacterById(getId()) != null) {
@@ -1777,9 +1771,6 @@ public class Character extends AbstractCharacterObject {
                 }
             } finally {
                 prtLock.unlock();
-            }
-            if (Character.this.getParty() != null) {
-                Character.this.getParty().setEnemy(k);
             }
             silentPartyUpdateInternal(getParty());  // EIM script calls inside
         } else {
@@ -10898,6 +10889,7 @@ public class Character extends AbstractCharacterObject {
     private int cp = 0;
     private int totCP = 0;
     private int FestivalPoints;
+    private int festivalSeconds;
     private boolean challenged = false;
     public short totalCP, availableCP;
 
@@ -10907,6 +10899,15 @@ public class Character extends AbstractCharacterObject {
 
     public int getFestivalPoints() {
         return this.FestivalPoints;
+    }
+
+    /** How long the last Monster Carnival match went on: its EXP depends on it. */
+    public int getFestivalSeconds() {
+        return this.festivalSeconds;
+    }
+
+    public void setFestivalSeconds(int seconds) {
+        this.festivalSeconds = seconds;
     }
 
     public void setFestivalPoints(int pontos) {
@@ -10927,26 +10928,16 @@ public class Character extends AbstractCharacterObject {
     }
 
     public void gainCP(int gain) {
-        if (this.getMonsterCarnival() != null) {
-            if (gain > 0) {
-                this.setTotalCP(this.getTotalCP() + gain);
-            }
-            this.setCP(this.getCP() + gain);
-            if (this.getParty() != null) {
-                this.getMonsterCarnival().setCP(this.getMonsterCarnival().getCP(team) + gain, team);
-                if (gain > 0) {
-                    this.getMonsterCarnival().setTotalCP(this.getMonsterCarnival().getTotalCP(team) + gain, team);
-                }
-            }
-            if (this.getCP() > this.getTotalCP()) {
-                this.setTotalCP(this.getCP());
-            }
-            sendPacket(PacketCreator.CPUpdate(false, this.getCP(), this.getTotalCP(), getTeam()));
-            if (this.getParty() != null && getTeam() != -1) {
-                this.getMap().broadcastMessage(PacketCreator.CPUpdate(true, this.getMonsterCarnival().getCP(team), this.getMonsterCarnival().getTotalCP(team), getTeam()));
-            } else {
-            }
+        MonsterCarnival match = getMonsterCarnival();
+        if (match == null || !match.isPlaying()) {
+            return;
         }
+        cp += gain;
+        if (gain > 0) {
+            totCP += gain;
+        }
+        sendPacket(PacketCreator.CPUpdate(false, cp, totCP, team));
+        match.gainCP(team, gain);
     }
 
     public void setTotalCP(int a) {

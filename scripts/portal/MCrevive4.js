@@ -3,16 +3,11 @@
 */
 
 function enter(pi) {
-    var portal = 0;
-    switch (pi.getPlayer().getTeam()) {
-        case 0:
-            portal = 4;
-            break;
-        case 1:
-            portal = 3;
-            break;
-    }
-    pi.warp(980000401, portal);
     pi.playPortalSound();
+    if (pi.getPlayer().getMonsterCarnival() == null) {
+        pi.warp(980000010, 0);     // the match is over
+    } else {
+        pi.warp(pi.getMapId() - 1, pi.getPlayer().getTeam() == 0 ? "red_revive" : "blue_revive");
+    }
     return true;
 }

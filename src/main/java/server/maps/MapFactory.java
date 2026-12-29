@@ -32,6 +32,7 @@ import server.life.AbstractLoadedLife;
 import server.life.LifeFactory;
 import server.life.Monster;
 import server.life.PlayerNPC;
+import server.partyquest.CarnivalSpawnPoint;
 import server.partyquest.GuardianSpawnPoint;
 import tools.DatabaseConnection;
 import tools.StringUtil;
@@ -62,13 +63,6 @@ public class MapFactory {
             String id = DataTool.getString(life.getChildByPath("id"));
             String type = DataTool.getString(life.getChildByPath("type"));
             int team = DataTool.getInt("team", life, -1);
-            if (map.isCPQMap2() && type.equals("m")) {
-                if ((Integer.parseInt(life.getName()) % 2) == 0) {
-                    team = 0;
-                } else {
-                    team = 1;
-                }
-            }
             int cy = DataTool.getInt(life.getChildByPath("cy"));
             Data dF = life.getChildByPath("f");
             int f = (dF != null) ? DataTool.getInt(dF) : 0;
@@ -265,6 +259,10 @@ public class MapFactory {
                 map.setTimeDefault(DataTool.getIntConvert("timeDefault", mcData, 0));
                 map.setTimeExpand(DataTool.getIntConvert("timeExpand", mcData, 0));
                 map.setMaxReactors(DataTool.getIntConvert("guardianGenMax", mcData, 16));
+                for (Data node : mcData.getChildByPath("mobGenPos").getChildren()) {
+                    Point pos = new Point(DataTool.getIntConvert("x", node), DataTool.getIntConvert("y", node));
+                    map.addCarnivalSpawn(new CarnivalSpawnPoint(pos, DataTool.getIntConvert("fh", node, 0), DataTool.getIntConvert("team", node, -1)));
+                }
                 Data guardianGenData = mcData.getChildByPath("guardianGenPos");
                 for (Data node : guardianGenData.getChildren()) {
                     GuardianSpawnPoint pt = new GuardianSpawnPoint(new Point(DataTool.getIntConvert("x", node), DataTool.getIntConvert("y", node)));

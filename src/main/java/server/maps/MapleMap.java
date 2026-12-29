@@ -69,7 +69,9 @@ import server.life.PlayerNPC;
 import server.life.SpawnPoint;
 import server.partyquest.CarnivalFactory;
 import server.partyquest.CarnivalFactory.MCSkill;
+import server.partyquest.CarnivalSpawnPoint;
 import server.partyquest.GuardianSpawnPoint;
+import server.partyquest.MonsterCarnival;
 import tools.PacketCreator;
 import tools.Pair;
 import tools.Randomizer;
@@ -91,6 +93,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
@@ -1947,7 +1950,7 @@ public class MapleMap {
         monster.aggroUpdateController();
         updateBossSpawn(monster);
 
-        if ((monster.getTeam() == 1 || monster.getTeam() == 0) && (isCPQMap() || isCPQMap2())) {
+        if ((monster.getTeam() == 1 || monster.getTeam() == 0) && isCPQMap()) {
             List<MCSkill> teamS = null;
             if (monster.getTeam() == 0) {
                 teamS = redTeamBuffs;
@@ -2423,20 +2426,11 @@ public class MapleMap {
         chr.commitExcludedItems();  // thanks OishiiKawaiiDesu for noticing pet item ignore registry erasing upon changing maps
 
         if (chr.getMonsterCarnival() != null) {
+            chr.getMonsterCarnival().playerEntered(chr, mapid);     // (may take them out of the match)
+        }
+        if (chr.getMonsterCarnival() != null) {
             chr.sendPacket(PacketCreator.getClock(chr.getMonsterCarnival().getTimeLeftSeconds()));
-            if (isCPQMap()) {
-                int team = -1;
-                int oposition = -1;
-                if (chr.getTeam() == 0) {
-                    team = 0;
-                    oposition = 1;
-                }
-                if (chr.getTeam() == 1) {
-                    team = 1;
-                    oposition = 0;
-                }
-                chr.sendPacket(PacketCreator.startMonsterCarnival(chr, team, oposition));
-            }
+            chr.sendPacket(PacketCreator.startMonsterCarnival(chr, chr.getTeam(), 1 - chr.getTeam()));   // (the revival room shows the teams too)
         }
 
         chr.removeSandboxItems();
@@ -4167,10 +4161,10 @@ public class MapleMap {
         }
     }
 
-    private final List<Point> takenSpawns = new LinkedList<>();
+    private final List<CarnivalSpawnPoint> carnivalSpawns = new ArrayList<>();
     private final List<GuardianSpawnPoint> guardianSpawns = new LinkedList<>();
-    private final List<MCSkill> blueTeamBuffs = new ArrayList();
-    private final List<MCSkill> redTeamBuffs = new ArrayList();
+    private final List<MCSkill> blueTeamBuffs = new CopyOnWriteArrayList<>();
+    private final List<MCSkill> redTeamBuffs = new CopyOnWriteArrayList<>();
     private final List<Integer> skillIds = new ArrayList();
     private final List<Pair<Integer, Integer>> mobsToSpawn = new ArrayList();
 
@@ -4207,16 +4201,6 @@ public class MapleMap {
         return false;
     }
 
-    public boolean isCPQMap2() {
-        switch (this.getId()) {
-            case 980031100:
-            case 980032100:
-            case 980033100:
-                return true;
-        }
-        return false;
-    }
-
     public boolean isCPQLobby() {
         switch (this.getId()) {
             case 980000100:
@@ -4230,109 +4214,47 @@ public class MapleMap {
         return false;
     }
 
-    public boolean isBlueCPQMap() {
-        switch (this.getId()) {
-            case 980000501:
-            case 980000601:
-            case 980031200:
-            case 980032200:
-            case 980033200:
-                return true;
-        }
-        return false;
+    /** The places where a team's called monsters come up. */
+    public List<CarnivalSpawnPoint> getCarnivalSpawns(int team) {
+        return carnivalSpawns.stream().filter(place -> place.team() == -1 || place.team() == team).toList();
     }
 
-    public boolean isPurpleCPQMap() {
-        switch (this.getId()) {
-            case 980000301:
-            case 980000401:
-            case 980031200:
-            case 980032200:
-            case 980033200:
-                return true;
-        }
-        return false;
+    public void addCarnivalSpawn(CarnivalSpawnPoint place) {
+        carnivalSpawns.add(place);
     }
 
-    public Point getRandomSP(int team) {
-        if (takenSpawns.size() > 0) {
-            for (SpawnPoint sp : monsterSpawn) {
-                for (Point pt : takenSpawns) {
-                    if ((sp.getPosition().x == pt.x && sp.getPosition().y == pt.y) || (sp.getTeam() != team && !this.isBlueCPQMap())) {
-                        continue;
-                    } else {
-                        takenSpawns.add(pt);
-                        return sp.getPosition();
-                    }
-                }
-            }
-        } else {
-            for (SpawnPoint sp : monsterSpawn) {
-                if (sp.getTeam() == team || this.isBlueCPQMap()) {
-                    takenSpawns.add(sp.getPosition());
-                    return sp.getPosition();
-                }
-            }
-        }
-        return null;
-    }
-
-    public GuardianSpawnPoint getRandomGuardianSpawn(int team) {
-        boolean alltaken = false;
-        for (GuardianSpawnPoint a : this.guardianSpawns) {
-            if (!a.isTaken()) {
-                alltaken = false;
-                break;
-            }
-        }
-        if (alltaken) {
-            return null;
-        }
-        if (this.guardianSpawns.size() > 0) {
-            while (true) {
-                for (GuardianSpawnPoint gsp : this.guardianSpawns) {
-                    if (!gsp.isTaken() && Math.random() < 0.3 && (gsp.getTeam() == -1 || gsp.getTeam() == team)) {
-                        return gsp;
-                    }
-                }
-            }
-        }
-        return null;
+    private GuardianSpawnPoint getRandomGuardianSpawn(int team) {
+        List<GuardianSpawnPoint> free = guardianSpawns.stream().filter(place -> !place.isTaken() && (place.getTeam() == -1 || place.getTeam() == team)).toList();
+        return free.isEmpty() ? null : free.get(Randomizer.nextInt(free.size()));
     }
 
     public void addGuardianSpawnPoint(GuardianSpawnPoint a) {
         this.guardianSpawns.add(a);
     }
 
+    /** Sets up a protector; MonsterCarnival.CALLED, or why it can't be. */
     public int spawnGuardian(int team, int num) {
-        try {
-            if (team == 0 && redTeamBuffs.size() >= 4 || team == 1 && blueTeamBuffs.size() >= 4) {
-                return 2;
-            }
-            final MCSkill skill = CarnivalFactory.getInstance().getGuardian(num);
-            if (team == 0 && redTeamBuffs.contains(skill)) {
-                return 0;
-            } else if (team == 1 && blueTeamBuffs.contains(skill)) {
-                return 0;
-            }
-            GuardianSpawnPoint pt = this.getRandomGuardianSpawn(team);
-            if (pt == null) {
-                return -1;
-            }
-            int reactorID = 9980000 + team;
-            Reactor reactor = new Reactor(ReactorFactory.getReactorS(reactorID), reactorID);
-            pt.setTaken(true);
-            reactor.setPosition(pt.getPosition());
-            reactor.setName(team + "" + num); //lol
-            reactor.resetReactorActions(0);
-            this.spawnReactor(reactor);
-            reactor.setGuardian(pt);
-            this.buffMonsters(team, skill);
-            getReactorByOid(reactor.getObjectId()).hitReactor(((Character) this.getAllPlayer().get(0)).getClient());
-        } catch (Exception e) {
-            e.printStackTrace();
+        MCSkill skill = CarnivalFactory.getInstance().getGuardian(num);
+        List<MCSkill> standing = team == 0 ? redTeamBuffs : blueTeamBuffs;
+        if (standing.contains(skill)) {
+            return MonsterCarnival.ALREADY_CALLED;
         }
-        return 1;
+        GuardianSpawnPoint place = standing.size() >= maxReactors ? null : getRandomGuardianSpawn(team);
+        if (place == null) {
+            return MonsterCarnival.NO_MORE_PROTECTORS;
+        }
+
+        place.setTaken(true);
+        int reactorId = 9980000 + team;
+        Reactor reactor = new Reactor(ReactorFactory.getReactorS(reactorId), reactorId);
+        reactor.setPosition(place.getPosition());
+        reactor.setName(team + "" + num);
+        reactor.resetReactorActions(0);
+        reactor.setGuardian(place);
+        spawnReactor(reactor);
+        buffMonsters(team, skill);
+        reactor.hitReactor(((Character) getAllPlayer().get(0)).getClient());
+        return MonsterCarnival.CALLED;
     }
 
     public void buffMonsters(int team, MCSkill skill) {
@@ -4345,12 +4267,9 @@ public class MapleMap {
         } else if (team == 1) {
             blueTeamBuffs.add(skill);
         }
-        for (MapObject mmo : this.mapobjects.values()) {
-            if (mmo.getType() == MapObjectType.MONSTER) {
-                Monster mob = (Monster) mmo;
-                if (mob.getTeam() == team) {
-                    skill.getSkill().applyEffect(null, mob, false, null);
-                }
+        for (Monster mob : getAllMonsters()) {
+            if (mob.getTeam() == team) {
+                skill.getSkill().applyEffect(null, mob, false, null);
             }
         }
     }

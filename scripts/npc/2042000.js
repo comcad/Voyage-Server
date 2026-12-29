@@ -1,29 +1,55 @@
-/**
- -- Version Info -----------------------------------------------------------------------------------
- 1.0 - First Version by Drago (MapleStorySA)
- 2.0 - Second Version by Ronan (HeavenMS)
- 3.0 - Third Version by Jayd - translated CPQ contents to English and added Pirate items
- Special thanks to 頼晏 (ryantpayton) for also stepping in to translate CPQ scripts.
- ---------------------------------------------------------------------------------------------------
- **/
+// Spiegelmann, in the towns, before the fields of the 1st Monster Carnival and in the rooms after a match
 
-var status = 0;
-var rnk = -1;
-var n1 = 50; //???
-var n2 = 40; //??? ???
-var n3 = 7; //35
-var n4 = 10; //40
-var n5 = 20; //50
+const FIRST = true, TOWN = 980000000;
+const WIN_EXP = [30000, 25500, 21500, 7500], LOSE_EXP = [10000, 8500, 7000, 1000];
+const WIN_WORDS = [
+    "Congratulations on your victory!!! That was an amazing performance! The opposing party couldn't do a thing! I'll be expecting the same effort next time!",
+    "Congratulations on your victory! That was quite impressive! You did quite a number on the opposing party! Just a little more, and you will definitely get an A next time.",
+    "Congratulations on your victory. You did some things here and there, but this can't be considered a great victory. I'll expect more from you the next time up.",
+    "Congratulations on your victory, although your performance didn't really reflect that. Be more active the next time you participate in Monster Carnival!"
+];
+const LOSE_WORDS = [
+    "Unfortunately, you have either tied or lost the battle, despite your amazing performance. Victory should be yours the next time up.",
+    "Unfortunately, you have either tied or lost the battle, even with your great performance. Just a little bit more, and the victory could have been yours.",
+    "Unfortunately, you have either tied or lost the battle. Victory is available to those who put in the effort. I can see your effort, so victory shouldn't be too far from reach. Keep working!",
+    "Unfortunately, you have either tied or lost the battle, and your performance clearly reflected it. I'll be expecting more from you next time."
+];
+const TOPICS = [
+    [
+        "Haha! I'm Spiegelmann, the leader of this traveling carnival. I started the 1st ever #bMonster Carnival#k here, waiting for travelers like you to participate in this extravaganza!",
+        "What's the #bMonster Carnival#k? Hahaha! I'm glad you asked! Let's just say that it's an experience unlike anything you've ever imagined! It's a #bbattle against other travelers!#k",
+        "I know that it is way too dangerous for you to fight one another using real weapons; and would never advocate such a thing. No, what I offer is the spirit of competition. A test of unity, strength and will! The basic premise is that there are two parties. Both #bsummon monsters, and defeat the monsters summoned by the opposing party. That's the essence of the Monster Carnival. Also, you can use Maple Coins earned during the Monster Carnival to obtain new items and weapons! #k",
+        "Of course, it's not as simple as that. There are different ways to prevent the other party from hunting monsters, and it's up to you to figure out how. What do you think? Interested in a little competition?"
+    ],
+    [
+        "#bMonster Carnival#k consists of 2 parties entering the battleground, and hunting the monsters summoned by the other party. It's a #bcombat quest that determines the victor by the amount of Carnival Points (CP) earned#k.",
+        "Once you enter the Carnival Field, the task is to #bearn Carnival Points by hunting monsters summoned by the opposing party, and use those Carnival Points to distract the opposing party from hunting monsters#k.",
+        "There are three ways to distract the other party: #bSummon a Monster, Skill, and Protector#k. I'll give you more details in the Detailed Instructions of the Game.",
+        "Please remember this, though. It's never a good idea to save up CP just for the sake of it. #bThe CP's you've used will also help determine the winner and the loser of the carnival#k.",
+        "Oh, and don't worry about turning into a ghost. At Monster Carnival, #byou won't lose EXP even after death#k. It's truly an experience like no other!"
+    ],
+    [
+        "Once you enter the Carnival Field, you'll see a Monster Carnival window pop up. It's actually really easy to use. All you have to do is #bselect the ones you want to use, and press OK#k.",
+        "Once you get used to it, try using #bthe Hotkeys TAB and F1 ~ F12#k. #bTAB toggles between Summon a Monster/Skill/Protector,#k and, #bF1~ F12 allows you to directly enter one of the windows#k.",
+        "#bSummon a Monster#k is a command that sends a monster to attack the opposing party, all under your control. Use CP to bring out a Summoned Monster, and it'll appear in the same area, attacking the opposing party.",
+        "#bSkill#k is an option of using skills such as Darkness, Weakness, and others to directly affect the opposing party and prevent them from defeating the monsters. It requires a lot of CP, but it's well worth it. The only problem is that it doesn't last that long. Use it wisely!",
+        "#bProtector#k is basically a summoned item that greatly boosts the abilities of the monsters summoned by your party. Protector works as long as it's not demolished by the opposing party, so I suggest you summon a lot of monsters first, and then bring out the Protector.",
+        "Lastly, at Monster Carnival, #byou cannot use the recovery items/potions that you carry around with you.#k But, the monsters will drop those items every once in a while, and #bas soon as you pick it up, the item will activate immediately#k. That's why it's just as important to know WHEN to pick up those items."
+    ]
+];
+// what the coins buy: [item, coins]
+const WARRIOR = [[1302004, 7], [1402006, 7], [1302009, 10], [1402007, 10], [1302010, 20], [1402003, 20], [1312006, 7], [1412004, 7], [1312007, 10], [1412005, 10], [1312008, 20], [1412003, 20]];
+const WARRIOR_2 = [[1322015, 7], [1422008, 7], [1322016, 10], [1422007, 10], [1322017, 20], [1422005, 20], [1432003, 7], [1442003, 7], [1432005, 10], [1442009, 10], [1442005, 20], [1432004, 20]];
+const MAGICIAN = [[1372001, 7], [1382018, 7], [1372012, 10], [1382019, 10], [1382001, 20], [1372007, 20]];
+const BOWMAN = [[1452006, 7], [1452007, 10], [1452008, 20], [1462005, 7], [1462006, 10], [1462007, 20]];
+const THIEF = [[1472013, 7], [1472017, 10], [1472021, 20], [1332014, 7], [1332031, 10], [1332011, 10], [1332016, 20], [1332003, 20]];
+const PIRATE = [[1482005, 7], [1482006, 10], [1482007, 20], [1492005, 7], [1492006, 10], [1492007, 20]];
+const COIN = 4001129, SHINY_COIN = 4001254;
 
-var cpqMap = 980000000;
-var cpqMinLvl = 30;
-var cpqMaxLvl = 50;
-var cpqMinAmt = 2;
-var cpqMaxAmt = 6;
+var state = "start";
+var field, waiting, prize, topic, line, goods;
 
 function start() {
-    status = -1;
-
     const YamlConfig = Java.type('config.YamlConfig');
     if (!YamlConfig.config.server.USE_CPQ) {
         cm.sendOk("The Monster Carnival is currently unavailable.");
@@ -31,354 +57,195 @@ function start() {
         return;
     }
 
-    action(1, 0, 0);
+    var map = cm.getPlayer().getMap();
+    if (map.getId() == 980000010) {
+        state = "leave";
+        cm.sendOk("I'll get you out of here right now.");
+    } else if (map.isCPQWinnerMap() || map.isCPQLoserMap()) {
+        showResult(map.isCPQWinnerMap());
+    } else if (map.getId() == TOWN) {
+        signUp();
+    } else {
+        state = "town";
+        cm.sendSimple("What would you like to do? If you have never participated in the Monster Carnival, you'll need to know a thing or two about it before joining.\r\n#b#L0# Go to the 1st Monster Carnival Field.#l\r\n#L1# Go to the 2nd Monster Carnival Field.#l\r\n#L2# Learn about the Monster Carnival.#l\r\n#L3# Trade #t4001129#.#l");
+    }
 }
 
 function action(mode, type, selection) {
-    if (mode == -1) {
+    if (state == "confirm" && mode == 0) {
+        confirmField(false);
+    } else if (state == "topic" && mode == 0 && line > 0) {
+        line--;
+        showLine();
+    } else if (mode != 1) {
         cm.dispose();
-    } else {
-        if (status >= 0 && mode == 0) {
+    } else if (state == "leave") {
+        cm.warp(TOWN, 0);
+        cm.dispose();
+    } else if (state == "prize") {
+        givePrize();
+    } else if (state == "fields") {
+        if (selection == 6) {
+            showTopics();
+        } else {
+            pickField(selection);
+        }
+    } else if (state == "confirm") {
+        confirmField(true);
+    } else if (state == "town") {
+        fromTown(selection);
+    } else if (state == "topics") {
+        if (selection == 3) {
             cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
         } else {
-            status--;
+            topic = TOPICS[selection];
+            line = 0;
+            state = "topic";
+            showLine();
         }
-
-        const YamlConfig = Java.type('config.YamlConfig');
-        if (cm.getPlayer().getMapId() == 980000010) {
-            if (status == 0) {
-                cm.sendNext("I hope you had fun at the Monster Carnival!");
-            } else if (status > 0) {
-                cm.warp(980000000, 0);
-                cm.dispose();
-            }
-        } else if (cm.getChar().getMap().isCPQLoserMap()) {
-            if (status == 0) {
-                if (cm.getChar().getParty() != null) {
-                    var shiu = "";
-                    if (cm.getPlayer().getFestivalPoints() >= 300) {
-                        shiu += "#rA#k";
-                        cm.warp(980000000, 0);
-                        cm.gainExp(17500);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle despite your excellent performance. Victory can be yours next time! \r\n\r\n#bYour result: " + shiu);
-                        rnk = 10;
-                    } else if (cm.getPlayer().getFestivalPoints() >= 100) {
-                        shiu += "#rB#k";
-                        rnk = 20;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(1200);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle, even with your ultimate performance. Just a little bit, and the victory could have been yours! \r\n\r\n#bYour result: " + shiu);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 50) {
-                        shiu += "#rC#k";
-                        rnk = 30;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(5000);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle. Victory is for those who strive. I see your efforts, so victory is not far from your reach. Keep it up!\r\n\r\n#bYour result: " + shiu);
-                    } else {
-                        shiu += "#rD#k";
-                        rnk = 40;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(2500);
-                        cm.sendOk("Unfortunately, you either equalized or lost the battle, and your performance clearly reflects on it. I expect more from you next time. \r\n\r\n#bYour result: " + shiu);
-                    }
-                } else {
-                    cm.warp(980000000, 0);
-                    cm.dispose();
-                }
-            } else if (status == 1) {
-                cm.dispose();
-            }
-        } else if (cm.getChar().getMap().isCPQWinnerMap()) {
-            if (status == 0) {
-                if (cm.getChar().getParty() != null) {
-                    var shi = "";
-                    if (cm.getPlayer().getFestivalPoints() >= 300) {
-                        shi += "#rA#k";
-                        rnk = 1;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(50000);
-                        cm.sendOk("Congratulations on your victory!!! What a performance! The opposite group could not do anything! I hope the same good work next time! \r\n\r\n#bYour result: " + shi);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 100) {
-                        shi += "#rB#k";
-                        rnk = 2;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(25500);
-                        cm.sendOk("Congratulations on your victory! That was awesome! You did a good job against the opposing group! Just a little longer, and you'll definitely get an A next time! \r\n\r\n#bYour result: " + shi);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 50) {
-                        shi += "#rC#k";
-                        rnk = 3;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(21000);
-                        cm.sendOk("Congratulations on your victory. You did some things here and there, but that can not be considered a good victory. I expect more from you next time. \r\n\r\n#bYour result: " + shi);
-                    } else {
-                        shi += "#rD#k";
-                        rnk = 4;
-                        cm.warp(980000000, 0);
-                        cm.gainExp(19505);
-                        cm.sendOk("Congratulations on your victory, though your performance did not quite reflect that. Be more active in your next participation in the Monster Carnival! \r\n\r\n#bYour result: " + shi);
-                    }
-                } else {
-                    cm.warp(980000000, 0);
-                    cm.dispose();
-                }
-            } else if (status == 1) {
-                cm.dispose();
-            }
-        } else if (cm.getMapId() == cpqMap) {   // only CPQ1
-            if (status == 0) {
-                if (cm.getParty() == null) {
-                    status = 10;
-                    cm.sendOk("You need to create a party first before you can join the battle!");
-                } else if (!cm.isLeader()) {
-                    status = 10;
-                    cm.sendOk("If you want to start the battle, let the #bParty Leader#k talk to me.");
-                } else {
-                    var party = cm.getParty().getMembers();
-                    var inMap = cm.partyMembersInMap();
-                    var lvlOk = 0;
-                    var isOutMap = 0;
-                    for (var i = 0; i < party.size(); i++) {
-                        if (party.get(i).getLevel() >= cpqMinLvl && party.get(i).getLevel() <= cpqMaxLvl) {
-                            lvlOk++;
-
-                            if (party.get(i).getPlayer().getMapId() != cpqMap) {
-                                isOutMap++;
-                            }
-                        }
-                    }
-
-                    if (party >= 1) {
-                        status = 10;
-                        cm.sendOk("You do not have enough people in your party. You need a party with #b" + cpqMinAmt + "#k - #r" + cpqMaxAmt + "#k members and they should be on the map with you.");
-                    } else if (lvlOk != inMap) {
-                        status = 10;
-                        cm.sendOk("Make sure everyone in your party is among the correct levels (" + cpqMinLvl + "~" + cpqMaxLvl + ")!");
-                    } else if (isOutMap > 0) {
-                        status = 10;
-                        cm.sendOk("There are some of the party members that is not on the map!");
-                    } else {
-                        if (!cm.sendCPQMapLists()) {
-                            cm.sendOk("All Monster Carnival fields are currently in use! Try again later.");
-                            cm.dispose();
-                        }
-                    }
-                }
-            } else if (status == 1) {
-                if (cm.fieldTaken(selection)) {
-                    if (cm.fieldLobbied(selection)) {
-                        cm.challengeParty(selection);
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("The room is currently full.");
-                        cm.dispose();
-                    }
-                } else {
-                    var party = cm.getParty().getMembers();
-                    if ((selection >= 0 && selection <= 3) && party.size() < (YamlConfig.config.server.USE_ENABLE_SOLO_EXPEDITIONS ? 1 : 2)) {
-                        cm.sendOk("You need at least 2 players to participate in the battle!");
-                    } else if ((selection >= 4 && selection <= 5) && party.size() < (YamlConfig.config.server.USE_ENABLE_SOLO_EXPEDITIONS ? 1 : 3)) {
-                        cm.sendOk("You need at least 3 players to participate in the battle!");
-                    } else {
-                        cm.cpqLobby(selection);
-                    }
-                    cm.dispose();
-                }
-            } else if (status == 11) {
-                cm.dispose();
-            }
+    } else if (state == "topic") {
+        line++;
+        if (line < topic.length) {
+            showLine();
         } else {
-            if (status == 0) {
-                var talk = "What would you like to do? If you have never participate in the Monster Carnival, you will need to know a few things before participating! \r\n#b#L0# Go to the Monster Carnival 1.#l \r\n#L3# Go to the Monster Carnival 2.#l \r\n#L1# Learn about the Monster Carnival.#l\r\n#L2# Trade #t4001129#.#l";
-                cm.sendSimple(talk);
-            } else if (status == 1) {
-                if (selection == 0) {
-                    if ((cm.getLevel() > 29 && cm.getLevel() < 51) || cm.getPlayer().isGM()) {
-                        cm.getChar().saveLocation("MONSTER_CARNIVAL");
-                        cm.warp(980000000, 0);
-                        cm.dispose();
-
-                    } else if (cm.getLevel() < 30) {
-                        cm.sendOk("You must be at least level 30 to participate in the Monster Carnival. Talk to me when you're strong enough.");
-                        cm.dispose();
-
-                    } else {
-                        cm.sendOk("I'm sorry, but only players of level 30 ~ 50 can participate in the Monster Carnival.");
-                        cm.dispose();
-
-                    }
-                } else if (selection == 1) {
-                    status = 60;
-                    cm.sendSimple("What would you like to do?\r\n#b#L0# What is Monster Carnival?#l\r\n#L1# Overview of the Monster Carnival.#l\r\n#L2# Detailed information about the Monster Carnival.#l\r\n#L3# Nothing really, I've changed my mind.#l");
-                } else if (selection == 2) {
-                    cm.sendSimple("Remember, if you have #t4001129#, you can exchange for items. Select the item you would like to change them! \r\n#b#L0# #t1122007# (" + n1 + " coins)#l\r\n#L1# #t2041211# (" + n2 + " coins)#l\r\n#L2# Weapons for Warriors#l\r\n#L3# Weapons for Magician#l\r\n#L4# Weapons for Archers#l\r\n#L5# Weapons for Thief#l\r\n#L6# Weapons for Pirate#l");
-                } else if (selection == 3) {
-                    cm.getChar().saveLocation("MONSTER_CARNIVAL");
-                    cm.warp(980030000, 0);
-                    cm.dispose();
-
-                }
-            } else if (status == 2) {
-                select = selection;
-                if (select == 0) {
-                    if (cm.haveItem(4001129, n1) && cm.canHold(4001129)) {
-                        cm.gainItem(1122007, 1);
-                        cm.gainItem(4001129, -n1);
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("Check and see if you are missing #b#t4001129##k or if your EQUIP inventory is full.");
-                        cm.dispose();
-                    }
-                } else if (select == 1) {
-                    if (cm.haveItem(4001129, n2) && cm.canHold(2041211)) {
-                        cm.gainItem(2041211, 1);
-                        cm.gainItem(4001129, -n2);
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("Check and see if you are missing #b#t4001129##k or if your USE inventory is full.");
-                        cm.dispose();
-                    }
-                } else if (select == 2) {//S2 Warrior 26 S3 Magician 6 S4 Bowman 6 S5 Thief 8
-                    status = 10;
-                    cm.sendSimple("Please make sure you have # t4001129 # for the weapon you want. Select the weapon you would like to trade # t4001129 #. The choices I have are really good, and I'm not the one who speaks to the people who say it! \r\n#b#L0# #z1302004# (" + n3 + " coins)#l\r\n#L1# #z1402006# (" + n3 + " coins)#l\r\n#L2# #z1302009# (" + n4 + " coins)#l\r\n#L3# #z1402007# (" + n4 + " coins)#l\r\n#L4# #z1302010# (" + n5 + " coins)#l\r\n#L5# #z1402003# (" + n5 + " coins)#l\r\n#L6# #z1312006# (" + n3 + " coins)#l\r\n#L7# #z1412004# (" + n3 + " coins)#l\r\n#L8# #z1312007# (" + n4 + " coins)#l\r\n#L9# #z1412005# (" + n4 + " coins)#l\r\n#L10# #z1312008# (" + n5 + " coins)#l\r\n#L11# #z1412003# (" + n5 + " coins)#l\r\n#L12# Continue to the next page (1/2)#l");
-                } else if (select == 3) {
-                    status = 20;
-                    cm.sendSimple("Select the weapon you would like to trade. The weapons I have here are extremely attractive. See for yourself! \r\n#b#L0# #z1372001# (" + n3 + " coins)#l\r\n#L1# #z1382018# (" + n3 + " coins)#l\r\n#L2# #z1372012# (" + n4 + " coins)#l\r\n#L3# #z1382019# (" + n4 + " coins)#l\r\n#L4# #z1382001# (" + n5 + " coins)#l\r\n#L5# #z1372007# (" + n5 + " coins)#l");
-                } else if (select == 4) {
-                    status = 30;
-                    cm.sendSimple("Select the weapon you would like to trade. The weapons I have here are extremely attractive. See for yourself! \r\n#b#L0# #z1452006# (" + n3 + " coins)#l\r\n#L1# #z1452007# (" + n4 + " coins)#l\r\n#L2# #z1452008# (" + n5 + " coins)#l\r\n#L3# #z1462005# (" + n3 + " coins)#l\r\n#L4# #z1462006# (" + n4 + " coins)#l\r\n#L5# #z1462007# (" + n5 + " coins)#l");
-                } else if (select == 5) {
-                    status = 40;
-                    cm.sendSimple("Select the weapon you would like to trade for. The weapons I have are of the highest quality. Select the one most appealing to you! \r\n#b#L0# #z1472013# (" + n3 + " coins)#l\r\n#L1# #z1472017# (" + n4 + " coins)#l\r\n#L2# #z1472021# (" + n5 + " coins)#l\r\n#L3# #z1332014# (" + n3 + " coins)#l\r\n#L4# #z1332031# (" + n4 + " coins)#l\r\n#L5# #z1332011# (" + n4 + " coins)#l\r\n#L6# #z1332016# (" + n5 + " coins)#l\r\n#L7# #z1332003# (" + n5 + " coins)#l");
-                } else if (select == 6) {
-                    status = 50; //pirate rewards
-                    cm.sendSimple("Select the weapon you would like to trade for. The weapons I have are of the highest quality. Select the one most appealing to you! \r\n#b#L0# #z1482005# (" + n3 + " coins)#l \r\n#b#L1# #z1482006# (" + n4 + " coins)#l \r\n#b#L2# #z1482007# (" + n5 + " coins)#l \r\n#b#L3# #z1492005# (" + n3 + " coins)#l \r\n#b#L4# #z1492006# (" + n4 + " coins)#l \r\n#b#L5# #z1492007# (" + n5 + " coins)#l");
-                }
-            } else if (status == 11) {
-                if (selection == 12) {
-                    cm.sendSimple("Select the weapon you would like to trade. The weapons I have here are extremely useful. Take a look! \r\n#b#L0# #z1322015# (" + n3 + " coins)#l\r\n#L1# #z1422008# (" + n3 + " coins)#l\r\n#L2# #z1322016# (" + n4 + " coins)#l\r\n#L3# #z1422007# (" + n4 + " coins)#l\r\n#L4# #z1322017# (" + n5 + " coins)#l\r\n#L5# #z1422005# (" + n5 + " coins)#l\r\n#L6# #z1432003# (" + n3 + " coins)#l\r\n#L7# #z1442003# (" + n3 + " coins)#l\r\n#L8# #z1432005# (" + n4 + " coins)#l\r\n#L9# #z1442009# (" + n4 + " coins)#l\r\n#L10# #z1442005# (" + n5 + " coins)#l\r\n#L11# #z1432004# (" + n5 + " coins)#l\r\n#L12# Back to the first page (2/2)#l");
-                } else {
-                    var item = [1302004, 1402006, 1302009, 1402007, 1302010, 1402003, 1312006, 1412004, 1312007, 1412005, 1312008, 1412003];
-                    var cost = [n3, n3, n4, n4, n5, n5, n3, n3, n4, n4, n5];
-                    if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                        cm.gainItem(item[selection], 1);
-                        cm.gainItem(4001129, -cost[selection]);
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                        cm.dispose();
-                    }
-                }
-            } else if (status == 12) {
-                if (selection == 12) {
-                    status = 10;
-                    cm.sendSimple("Please make sure you have #b#t4001129##k for the weapon you want. Select the weapon you would like to trade #t4001129#. The choices I have are really good, and I'm not the one who speaks to the people who say it! \r\n#b#L0# #z1302004# (" + n3 + " coins)#l\r\n#L1# #z1402006# (" + n3 + " coins)#l\r\n#L2# #z1302009# (" + n4 + " coins)#l\r\n#L3# #z1402007# (" + n4 + " coins)#l\r\n#L4# #z1302010# (" + n5 + " coins)#l\r\n#L5# #z1402003# (" + n5 + " coins)#l\r\n#L6# #z1312006# (" + n3 + " coins)#l\r\n#L7# #z1412004# (" + n3 + " coins)#l\r\n#L8# #z1312007# (" + n4 + " coins)#l\r\n#L9# #z1412005# (" + n4 + " coins)#l\r\n#L10# #z1312008# (" + n5 + " coins)#l\r\n#L11# #z1412003# (" + n5 + " coins)#l\r\n#L12# Continue to the next page(1/2)#l");
-                } else {
-                    var item = [1322015, 1422008, 1322016, 1422007, 1322017, 1422005, 1432003, 1442003, 1432005, 1442009, 1442005, 1432004];
-                    var cost = [n3, n3, n4, n4, n5, n5, n3, n3, n4, n4, n5, n5];
-                    if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                        cm.gainItem(item[selection], 1);
-                        cm.gainItem(4001129, -cost[selection]);
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                        cm.dispose();
-                    }
-                }
-            } else if (status == 21) {
-                var item = [1372001, 1382018, 1372012, 1382019, 1382001, 1372007];
-                var cost = [n3, n3, n4, n4, n5, n5];
-                if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                    cm.gainItem(item[selection], 1);
-                    cm.gainItem(4001129, -cost[selection]);
-                    cm.dispose();
-                } else {
-                    cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                    cm.dispose();
-                }
-            } else if (status == 31) {
-                var item = [1452006, 1452007, 1452008, 1462005, 1462006, 1462007];
-                var cost = [n3, n4, n5, n3, n4, n5];
-                if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                    cm.gainItem(item[selection], 1);
-                    cm.gainItem(4001129, -cost[selection]);
-                    cm.dispose();
-                } else {
-                    cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                    cm.dispose();
-                }
-            } else if (status == 41) {
-                var item = [1472013, 1472017, 1472021, 1332014, 1332031, 1332011, 1332016, 1332003];
-                var cost = [n3, n4, n5, n3, n4, n4, n5, n5];
-                if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                    cm.gainItem(item[selection], 1);
-                    cm.gainItem(4001129, -cost[selection]);
-                    cm.dispose();
-                } else {
-                    cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                    cm.dispose();
-                }
-            } else if (status == 51) {
-                var item = [1482005, 1482006, 1482007, 1492005, 1492006, 1492007];
-                var cost = [n3, n4, n5, n3, n4, n5];
-                if (cm.haveItem(4001129, cost[selection]) && cm.canHold(item[selection])) {
-                    cm.gainItem(item[selection], 1);
-                    cm.gainItem(4001129, -cost[selection]);
-                    cm.dispose();
-                } else {
-                    cm.sendOk("You do not have enough #b#t4001129##k, or your inventory is full. Please check again.");
-                    cm.dispose();
-                }
-            } else if (status == 61) {
-                select = selection;
-                if (selection == 0) {
-                    cm.sendNext("Haha! I am Spiegelmann, the leader of this Monster Carnival. I got the first #bMonster Carnival#k here, waiting for travelers like you to take part in this extravaganza!");
-                } else if (selection == 1) {
-                    cm.sendNext("#bMonster Carnival#k consists of 2 groups entering the battlefield, and dropping the monsters invoked by the other party. #bA combat brigade that determines the victor by the amount of Carnival Points (CP) received#k.");
-                } else if (selection == 2) {
-                    cm.sendNext("When you enter the Carnival Field, you will see the Monster List window appear. All you need to do is #bselect what you want to use, and press OK#k. Very easy, right?");
-                } else {
-                    cm.dispose();
-                }
-            } else if (status == 62) {
-                if (select == 0) {
-                    cm.sendNext("What is #bMonster Carnival#k? Hahaha! Let's say it's an experience you'll never forget! It's a battle against other travelers just like you!#k");
-                } else if (select == 1) {
-                    cm.sendNext("When entering the Carnival Field, your task is to #breceive CP by killing the monsters from the opposite group, and using these CP's to distract the opposing group from hitting monsters#k.");
-                } else if (select == 2) {
-                    cm.sendNext("Once you get used to the commands, try using #bTAB and F1 ~ F12#k. #bTAB toggles between Monster Invocation / Skills / Protector#k, and, #bF1 ~ F12 enables you to access one of the windows directly#k.");
-                }
-            } else if (status == 63) {
-                if (select == 0) {
-                    cm.sendNext("I know it's too dangerous for you to fight with each other using real weapons; and I would not suggest such a barbaric act. Not my friend, what I offer to the competition. The excitement of the battle and the excitement of competing against such strong and motivated people. I offer the premise that your group and the opposite group both #binvoquem the monsters, and defeat the monsters invoked by the opposing group. This is the essence of the Monster Carnival. In addition, you can use Maple Coins earned during the Monster Carnival to get new items and weapons! #k");
-                } else if (select == 1) {
-                    cm.sendNext("There are 3 ways to distract the opposing group: #bSummoning a monster, Ability, and Protector#k. I will give you a more in-depth look if you want to know more about 'detailed instructions'!");
-                } else if (select == 2) {
-                    cm.sendNext("#bSummoning#k a Monster calls a monster that attacks the opposing party, under its control. Use CP to bring an Summoned Monster, and it will appear in the same area, attacking the opposing group.");
-                }
-            } else if (status == 64) {
-                if (select == 0) {
-                    cm.sendNext("Of course, it's not that simple. There are other ways to prevent the other group from dropping monsters, and it's up to you to figure out how to do it. What do you think? Interested in a friendly competition?");
-                    cm.dispose();
-                } else if (select == 1) {
-                    cm.sendNext("Please remember. It's never a good idea to keep your CP's. #bThe CPs you used will help determine the winner and loser of Monster Carnival.");
-                } else if (select == 2) {
-                    cm.sendNext("#bAbility#k is an option to use abilities such as Darkness, Weakness, and others to prevent the opposing group from killing other monsters. Not many CPs are needed, but it's worth it. The only problem is they do not last very long. Use this tactic wisely!");
-                }
-            } else if (status == 65) {
-                if (select == 1) {
-                    cm.sendNext("Oh, and do not worry about turning into a ghost. In the Monster Carnival, #byou will not lose EXP after death#k. So it's really an experience like no other!");
-                    cm.dispose();
-                } else if (select == 2) {
-                    cm.sendNext("#bProtector#k is basically an invoked item that drastically increases the abilities of the monsters invoked by your group. Protector works until it is demolished by the opposing group, so I'm hoping you'll summon several monsters first, and then bring the Protector.");
-                }
-            } else if (status == 66) {
-                cm.sendNext("Lastly, while in the Monster Carnival, #byou can not use items / recovery potions that you carry around with you. #kMeanwhile, the monsters let these items fall for good. when, and when you #bget them, the item will immediately activate#k. That's why it's important to know when to get these items.");
-                cm.dispose();
-            }
+            showTopics();
+        }
+    } else if (state == "shop") {
+        pickShelf(selection);
+    } else if (state == "goods") {
+        if (selection == goods.length) {
+            showGoods(goods == WARRIOR ? WARRIOR_2 : WARRIOR);
+        } else {
+            trade(goods[selection][0], goods[selection][1], COIN);
         }
     }
+}
+
+function fromTown(selection) {
+    if (selection == 0 && !cm.getPlayer().isGM() && (cm.getLevel() < 30 || cm.getLevel() > 50)) {
+        cm.sendOk("I'm sorry, but only the users within Level 30~50 may participate in Monster Carnival.");
+        cm.dispose();
+    } else if (selection == 0 || selection == 1) {
+        cm.getPlayer().saveLocation("MONSTER_CARNIVAL");
+        cm.warp(selection == 0 ? TOWN : 980030000, 0);
+        cm.dispose();
+    } else if (selection == 2) {
+        showTopics();
+    } else {
+        state = "shop";
+        cm.sendSimple("Remember, if you have Maple Coins, you can trade them in for items. Please make sure you have enough Maple Coins for the item you want. Select the item you'd like to trade for! \r\n#b#L0# #t1122007#(50 coins)#l\r\n#L1# #t2041211#(40 coins)#l\r\n#L2# Weapon for Warriors#l\r\n#L3# Weapon for Magicians#l\r\n#L4# Weapon for Bowmen#l\r\n#L5# Weapon for Thieves#l\r\n#L6# Weapon for Pirates#l\r\n#L7# #t1122058#(150 #t4001254#s)#l");
+    }
+}
+
+function showTopics() {
+    state = "topics";
+    cm.sendSimple("What do you want to do?\r\n#b#L0# What's the Monster Carnival?#l\r\n#L1# General overview of the Monster Carnival#l\r\n#L2# Detailed instructions about the Monster Carnival#l\r\n#L3# Nothing, really. I've changed my mind.#l");
+}
+
+function showLine() {
+    if (line == 0) {
+        cm.sendNext(topic[line]);
+    } else {
+        cm.sendNextPrev(topic[line]);
+    }
+}
+
+function pickShelf(selection) {
+    if (selection == 0) {
+        trade(1122007, 50, COIN);
+    } else if (selection == 1) {
+        trade(2041211, 40, COIN);
+    } else if (selection == 7) {
+        trade(1122058, 150, SHINY_COIN);
+    } else {
+        showGoods([WARRIOR, MAGICIAN, BOWMAN, THIEF, PIRATE][selection - 2]);
+    }
+}
+
+function showGoods(list) {
+    goods = list;
+    state = "goods";
+    var text = "Please make sure you have enough Maple Coins for the weapon you desire. Select the weapon you'd like to trade Maple Coins for. The selection I have is pretty good, if I do say so myself! \r\n#b";
+    for (var i = 0; i < goods.length; i++) {
+        text += "#L" + i + "# #z" + goods[i][0] + "#(" + goods[i][1] + " coins)#l\r\n";
+    }
+    if (goods == WARRIOR || goods == WARRIOR_2) {
+        text += "#L" + goods.length + (goods == WARRIOR ? "# Go to the next page(1/2)#l" : "# Go back to the first page(2/2)#l");
+    }
+    cm.sendSimple(text);
+}
+
+function trade(item, coins, coin) {
+    if (cm.haveItem(coin, coins) && cm.canHold(item)) {
+        cm.gainItem(coin, -coins);
+        cm.gainItem(item, 1, true, true);   // (its stats vary, as those of an item that a monster drops)
+    } else {
+        cm.sendOk("You either don't have enough #b#t" + coin + "##k, or your inventory must be full. Check again.");
+    }
+    cm.dispose();
+}
+
+function signUp() {
+    if (!cm.isLeader()) {
+        cm.sendOk("The party leader can make a request to join the Monster Carnival.");
+        cm.dispose();
+        return;
+    }
+    var no = cm.whyNotCPQ(FIRST);
+    if (no != null) {
+        cm.sendOk(no);
+        cm.dispose();
+        return;
+    }
+    state = "fields";
+    cm.sendCPQFields(FIRST);
+}
+
+function pickField(selection) {
+    field = selection;
+    waiting = cm.isCPQFieldWaiting(FIRST, field);
+    var no = cm.whyNotCPQField(FIRST, field);
+    if (no != null) {
+        cm.sendOk(no);
+        cm.dispose();
+        return;
+    }
+    state = "confirm";
+    if (waiting) {
+        cm.sendAcceptDecline(cm.getCPQWaitingParty(FIRST, field) + "\r\n\r\nWould you like to battle this party at the Monster Carnival?");
+    } else {
+        cm.sendYesNo("Do you want to create a #bCarnival Field#k? Once the Carnival Field is open, you may accept invitations from other parties for #b3 minutes#k. Once you accept an invitation, the opposing party will automatically enter the Carnival Field.");
+    }
+}
+
+function confirmField(yes) {
+    if (!yes) {
+        cm.sendOk(waiting ? "Why? Are you afraid to battle this party? You should pursue a party closer to your level to face off against next time." : "Think carefully before making the decision. Let me know when you are ready.");
+    } else if (waiting) {
+        cm.challengeCPQ(FIRST, field);
+    } else {
+        cm.enterCPQLobby(FIRST, field);
+    }
+    cm.dispose();
+}
+
+// The rank goes by the team's CP, the EXP by the rank and by how long the match lasted: nothing under two minutes, 30 %
+// under five and half under eight.
+function showResult(won) {
+    var cp = cm.getPlayer().getFestivalPoints(), seconds = cm.getPlayer().getFestivalSeconds();
+    var rank = cp > 500 ? 0 : cp > 250 ? 1 : cp > 50 ? 2 : 3;
+    var share = seconds < 120 ? 0 : seconds < 300 ? 3 : seconds < 480 ? 5 : 10;
+    prize = Math.floor((won ? WIN_EXP : LOSE_EXP)[rank] * share / 10);
+    state = "prize";
+    cm.sendOk((won ? WIN_WORDS : LOSE_WORDS)[rank] + "\r\n\r\n#bMonster Carnival Rank : " + "ABCD".charAt(rank));
+}
+
+function givePrize() {
+    cm.getPlayer().setFestivalPoints(0);
+    cm.getPlayer().setFestivalSeconds(0);
+    if (prize > 0) {
+        cm.gainExp(prize);
+    }
+    cm.warp(TOWN, 0);
+    cm.dispose();
 }

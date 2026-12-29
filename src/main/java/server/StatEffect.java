@@ -1161,36 +1161,10 @@ public class StatEffect implements Cloneable {
             applyto.removeAllCooldownsExcept(Buccaneer.TIME_LEAP, true);
         } else if (cp != 0 && applyto.getMonsterCarnival() != null) {
             applyto.gainCP(cp);
-        } else if (nuffSkill != 0 && applyto.getParty() != null && applyto.getMap().isCPQMap()) { // added by Drago (Dragohe4rt)
+        } else if (nuffSkill != 0 && applyto.getMonsterCarnival() != null) {
             final MCSkill skill = CarnivalFactory.getInstance().getSkill(nuffSkill);
             if (skill != null) {
-                final Disease dis = skill.getDisease();
-                Party opposition = applyfrom.getParty().getEnemy();
-                if (skill.targetsAll()) {
-                    for (PartyCharacter enemyChrs : opposition.getPartyMembers()) {
-                        Character chrApp = enemyChrs.getPlayer();
-                        if (chrApp != null && chrApp.getMap().isCPQMap()) {
-                            if (dis == null) {
-                                chrApp.dispel();
-                            } else {
-                                MobSkill mobSkill = MobSkillFactory.getMobSkillOrThrow(dis.getMobSkillType(), skill.level());
-                                chrApp.giveDebuff(dis, mobSkill);
-                            }
-                        }
-                    }
-                } else {
-                    int amount = opposition.getMembers().size();
-                    int randd = (int) Math.floor(Math.random() * amount);
-                    Character chrApp = applyfrom.getMap().getCharacterById(opposition.getMemberByPos(randd).getId());
-                    if (chrApp != null && chrApp.getMap().isCPQMap()) {
-                        if (dis == null) {
-                            chrApp.dispel();
-                        } else {
-                            MobSkill mobSkill = MobSkillFactory.getMobSkillOrThrow(dis.getMobSkillType(), skill.level());
-                            chrApp.giveDebuff(dis, mobSkill);
-                        }
-                    }
-                }
+                applyto.getMonsterCarnival().castOnOpponents(applyto, skill);
             }
         } else if (cureDebuffs.size() > 0) { // added by Drago (Dragohe4rt)
             for (final Disease debuff : cureDebuffs) {

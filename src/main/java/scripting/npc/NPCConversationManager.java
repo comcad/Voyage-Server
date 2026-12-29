@@ -70,8 +70,9 @@ import java.awt.*;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.*;
+import java.util.stream.Collectors;
 
-import static java.util.concurrent.TimeUnit.MINUTES;
+import static java.util.concurrent.TimeUnit.SECONDS;
 
 /**
  * @author Matze
@@ -620,84 +621,173 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     }
 
     // (CPQ + WED wishlist) by -- Drago (Dragohe4rt)
-    public int cpqCalcAvgLvl(int map) {
-        int num = 0;
-        int avg = 0;
-        for (MapObject mmo : c.getChannelServer().getMapFactory().getMap(map).getAllPlayer()) {
-            avg += ((Character) mmo).getLevel();
-            num++;
-        }
-        avg /= num;
-        return avg;
+    private static final int CPQ_LOBBY_SECONDS = 180, CPQ_COUNTDOWN_SECONDS = 10, CPQ_LEVEL_DIFFERENCE = 10;
+    /** What a party reads while it waits in a field, and after how many seconds. */
+    private static final Map<Integer, String> CPQ_LOBBY_NOTES = Map.of(
+            3, "You will receive invitations from other parties for the next 3 minutes.",
+            15, "The team that earns more Carnival Points (CP) in 10 minutes by defeating monsters will win the match.",
+            30, "You may select \"Summon Monsters\", \"Skill\", or \"Protector\" as your tactic during the Monster Carnival. Use Tab and F1~F12 for quicker access!",
+            45, "When in the Monster Carnival, you will not lose EXP upon death.");
+
+    private MapleMap getCPQLobby(boolean cpq1, int field) {
+        return c.getChannelServer().getMapFactory().getMap(cpq1 ? 980000100 + field * 100 : 980031000 + field * 1000);
     }
 
-    public boolean sendCPQMapLists() {
-        String msg = LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQPickRoom);
-        int msgLen = msg.length();
-        for (int i = 0; i < 6; i++) {
-            if (fieldTaken(i)) {
-                if (fieldLobbied(i)) {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (Level: "  // "Carnival field" GMS-like improvement thanks to Jayd (jaydenseah)
-                            + cpqCalcAvgLvl(980000100 + i * 100) + " / "
-                            + getPlayerCount(980000100 + i * 100) + "x"
-                            + getPlayerCount(980000100 + i * 100) + ")  #l\r\n";
-                }
+    private static int getCPQMinSize(boolean cpq1, int field) {
+        if (YamlConfig.config.server.USE_ENABLE_SOLO_EXPEDITIONS) {
+            return 1;
+        }
+        return field < (cpq1 ? 4 : 2) ? 2 : 3;
+    }
+
+    private static int getCPQMaxSize(boolean cpq1, int field) {
+        return cpq1 || field < 2 ? 4 : 6;
+    }
+
+    /** The fields to pick from: the free ones, and those where a party waits for another. */
+    public void sendCPQFields(boolean cpq1) {
+        StringBuilder fields = new StringBuilder();
+        for (int i = 0; i < (cpq1 ? 6 : 3); i++) {
+            Character leader = getCPQWaitingLeader(cpq1, i);
+            String about;
+            if (leader != null) {
+                about = leader.getName() + "/" + leader.getParty().getMembers().size() + "users/Avg. Level " + getAverageLevel(leader.getParty());
+            } else if (!isCPQFieldTaken(cpq1, i)) {
+                about = getCPQMinSize(cpq1, i) + "~" + getCPQMaxSize(cpq1, i) + " ppl";
             } else {
-                if (i >= 0 && i <= 3) {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (2x2) #l\r\n";
-                } else {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (3x3) #l\r\n";
-                }
+                continue;
+            }
+            fields.append("#L").append(i).append("# Carnival Field ").append(i + 1).append("(").append(about).append(")#l\r\n");
+        }
+        String title = LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQPickRoom);
+        if (fields.isEmpty()) {
+            title = "Every Carnival Field is currently full. Try again later.\r\n";
+        }
+        if (cpq1) {
+            fields.append("#L6# How to play#l");
+        } else if (fields.isEmpty()) {
+            sendOk(title);
+            return;
+        }
+        sendSimple(title + "#b" + fields);
+    }
+
+    private static int getAverageLevel(Party party) {
+        return party.getMembers().stream().mapToInt(PartyCharacter::getLevel).sum() / party.getMembers().size();
+    }
+
+    private boolean isCPQFieldTaken(boolean cpq1, int field) {
+        MapleMap lobby = getCPQLobby(cpq1, field);
+        MapleMap revival = c.getChannelServer().getMapFactory().getMap(lobby.getId() + (cpq1 ? 2 : 200));
+        return !c.getChannelServer().canInitMonsterCarnival(cpq1, field) || !lobby.getAllPlayers().isEmpty() || !revival.getAllPlayers().isEmpty();
+    }
+
+    /** The leader of the party that waits in this field for another one, or null. */
+    private Character getCPQWaitingLeader(boolean cpq1, int field) {
+        if (!c.getChannelServer().canInitMonsterCarnival(cpq1, field)) {
+            return null;
+        }
+        for (Character chr : getCPQLobby(cpq1, field).getAllPlayers()) {
+            if (chr.getParty() != null && chr.getParty().getLeaderId() == chr.getId()) {
+                return chr;
             }
         }
-
-        if (msg.length() > msgLen) {
-            sendSimple(msg);
-            return true;
-        } else {
-            return false;
-        }
+        return null;
     }
 
-    public boolean fieldTaken(int field) {
-        if (!c.getChannelServer().canInitMonsterCarnival(true, field)) {
-            return true;
-        }
-        if (!c.getChannelServer().getMapFactory().getMap(980000100 + field * 100).getAllPlayer().isEmpty()) {
-            return true;
-        }
-        if (!c.getChannelServer().getMapFactory().getMap(980000101 + field * 100).getAllPlayer().isEmpty()) {
-            return true;
-        }
-        return !c.getChannelServer().getMapFactory().getMap(980000102 + field * 100).getAllPlayer().isEmpty();
+    public boolean isCPQFieldWaiting(boolean cpq1, int field) {
+        return getCPQWaitingLeader(cpq1, field) != null;
     }
 
-    public boolean fieldLobbied(int field) {
-        return !c.getChannelServer().getMapFactory().getMap(980000100 + field * 100).getAllPlayer().isEmpty();
+    public String getCPQWaitingParty(boolean cpq1, int field) {
+        Character leader = getCPQWaitingLeader(cpq1, field);
+        return leader == null ? "" : describeCPQParty(leader.getParty().getMembers());
     }
 
-    public void cpqLobby(int field) {
-        try {
-            final MapleMap map, mapExit;
-            Channel cs = c.getChannelServer();
+    public String describeCPQParty(Collection<PartyCharacter> members) {
+        return members.stream()
+                .map(member -> member.getName() + " / Level " + member.getLevel() + " / " + GameConstants.getJobName(member.getJobId()))
+                .collect(Collectors.joining("\r\n", "#b", "#k"));
+    }
 
-            map = cs.getMapFactory().getMap(980000100 + 100 * field);
-            mapExit = cs.getMapFactory().getMap(980000000);
-            for (PartyCharacter mpc : c.getPlayer().getParty().getMembers()) {
-                final Character mc = mpc.getPlayer();
-                if (mc != null) {
-                    mc.setChallenged(false);
-                    mc.changeMap(map, map.getPortal(0));
-                    mc.sendPacket(PacketCreator.serverNotice(6, LanguageConstants.getMessage(mc, LanguageConstants.CPQEntryLobby)));
-                    TimerManager tMan = TimerManager.getInstance();
-                    tMan.schedule(() -> mapClock((int) MINUTES.toSeconds(3)), 1500);
-
-                    mc.setCpqTimer(TimerManager.getInstance().schedule(() -> mc.changeMap(mapExit, mapExit.getPortal(0)), MINUTES.toMillis(3)));
-                }
+    /** Whether this player's party can take part at all, wherever: null, or why not. */
+    public String whyNotCPQ(boolean cpq1) {
+        int min = cpq1 ? 30 : 51, max = cpq1 ? 50 : 70;
+        for (PartyCharacter member : getPlayer().getParty().getMembers()) {
+            if (member.getLevel() < min || member.getLevel() > max) {
+                return "One of the members in your party may not be Level " + min + "~" + max + ". Please alter your party to meet the requirements.";
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
+            if (member.getPlayer() == null || member.getPlayer().getMap() != getMap()) {
+                return "Some of the members in your party are not here.";
+            }
         }
+        return null;
+    }
+
+    /** Whether this party may open a field, or challenge the party that waits there: null, or why not. */
+    public String whyNotCPQField(boolean cpq1, int field) {
+        if (field < 0 || field >= (cpq1 ? 6 : 3)) {
+            return LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQFindError);
+        }
+        Party party = getPlayer().getParty();
+        int size = party.getMembers().size(), min = getCPQMinSize(cpq1, field), max = getCPQMaxSize(cpq1, field);
+        Character leader = getCPQWaitingLeader(cpq1, field);
+        if (leader != null) {
+            if (leader.getParty().getMembers().size() != size) {
+                return "The two parties participating in Monster Carnival must have an equal number of party members.";
+            }
+            if (cpq1 && Math.abs(getAverageLevel(leader.getParty()) - getAverageLevel(party)) > CPQ_LEVEL_DIFFERENCE) {
+                return "Any party with an average level that exceeds 10 can't participate in the Monster Carnival. It wouldn't be fair.";
+            }
+            if (leader.isChallenged()) {
+                return LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQChallengeRoomAnswer);
+            }
+        } else if (isCPQFieldTaken(cpq1, field)) {
+            return "Someone else has already created the Carnival Field. Please come back in a bit.";
+        } else if (size < min || size > max) {
+            return "Carnival Field " + (field + 1) + " can only be opened to a party of " + min + "~" + max + ". Please organize your party to meet this requirement.";
+        }
+        return null;
+    }
+
+    public void enterCPQLobby(boolean cpq1, int field) {
+        String no = whyNotCPQ(cpq1) != null ? whyNotCPQ(cpq1) : whyNotCPQField(cpq1, field);
+        if (no != null) {
+            sendOk(no);
+            return;
+        }
+        if (isCPQFieldTaken(cpq1, field)) {     // since they were asked
+            sendOk("The person in charge of this Carnival Field has changed. Please try again.");
+            return;
+        }
+
+        MapleMap lobby = getCPQLobby(cpq1, field), exit = getMap();
+        for (PartyCharacter member : getPlayer().getParty().getPartyMembers()) {
+            Character chr = member.getPlayer();
+            if (chr == null) {
+                continue;
+            }
+            chr.setChallenged(false);
+            chr.changeMap(lobby, lobby.getPortal(0));
+            chr.clearCpqTimer();
+            chr.setCpqTimer(TimerManager.getInstance().schedule(() -> {
+                if (chr.getMap() == lobby) {
+                    chr.changeMap(exit, exit.getPortal(0));
+                }
+            }, SECONDS.toMillis(CPQ_LOBBY_SECONDS)));
+        }
+        showCPQClock(lobby, CPQ_LOBBY_SECONDS);
+        int leaderId = getPlayer().getId();
+        CPQ_LOBBY_NOTES.forEach((seconds, note) -> TimerManager.getInstance().schedule(() -> {
+            if (lobby.getCharacterById(leaderId) != null) {
+                lobby.broadcastMessage(PacketCreator.serverNotice(6, note));
+            }
+        }, SECONDS.toMillis(seconds)));
+    }
+
+    /** (A little later: whoever has just come in still loads the map.) */
+    private static void showCPQClock(MapleMap lobby, int seconds) {
+        TimerManager.getInstance().schedule(() -> lobby.broadcastMessage(PacketCreator.getClock(seconds)), 1500);
     }
 
     public Character getChrById(int id) {
@@ -705,246 +795,69 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     }
 
     public void cancelCPQLobby() {
-        for (PartyCharacter mpc : c.getPlayer().getParty().getMembers()) {
-            Character mc = mpc.getPlayer();
-            if (mc != null) {
-                mc.clearCpqTimer();
-            }
-        }
-    }
-
-    private void warpoutCPQLobby(MapleMap lobbyMap) {
-        MapleMap out = lobbyMap.getChannelServer().getMapFactory().getMap((lobbyMap.getId() < 980030000) ? 980000000 : 980030000);
-        for (Character mc : lobbyMap.getAllPlayers()) {
-            mc.resetCP();
-            mc.setTeam(-1);
-            mc.setMonsterCarnival(null);
-            mc.changeMap(out, out.getPortal(0));
-        }
-    }
-
-    private int isCPQParty(MapleMap lobby, Party party) {
-        int cpqMinLvl, cpqMaxLvl;
-
-        if (lobby.isCPQLobby()) {
-            cpqMinLvl = 30;
-            cpqMaxLvl = 50;
-        } else {
-            cpqMinLvl = 51;
-            cpqMaxLvl = 70;
-        }
-
-        List<PartyCharacter> partyMembers = party.getPartyMembers();
-        for (PartyCharacter pchr : partyMembers) {
-            if (pchr.getLevel() >= cpqMinLvl && pchr.getLevel() <= cpqMaxLvl) {
-                if (lobby.getCharacterById(pchr.getId()) == null) {
-                    return 1;  // party member detected out of area
-                }
-            } else {
-                return 2;  // party member doesn't fit requirements
-            }
-        }
-
-        return 0;
-    }
-
-    private int canStartCPQ(MapleMap lobby, Party party, Party challenger) {
-        int ret = isCPQParty(lobby, party);
-        if (ret != 0) {
-            return ret;
-        }
-
-        ret = isCPQParty(lobby, challenger);
-        if (ret != 0) {
-            return -ret;
-        }
-
-        return 0;
-    }
-
-    public void startCPQ(final Character challenger, final int field) {
-        try {
-            cancelCPQLobby();
-
-            final MapleMap lobbyMap = getPlayer().getMap();
-            if (challenger != null) {
-                if (challenger.getParty() == null) {
-                    throw new RuntimeException("No opponent found!");
-                }
-
-                for (PartyCharacter mpc : challenger.getParty().getMembers()) {
-                    Character mc = mpc.getPlayer();
-                    if (mc != null) {
-                        mc.changeMap(lobbyMap, lobbyMap.getPortal(0));
-                        TimerManager tMan = TimerManager.getInstance();
-                        tMan.schedule(() -> mapClock(10), 1500);
-                    }
-                }
-                for (PartyCharacter mpc : getPlayer().getParty().getMembers()) {
-                    Character mc = mpc.getPlayer();
-                    if (mc != null) {
-                        TimerManager tMan = TimerManager.getInstance();
-                        tMan.schedule(() -> mapClock(10), 1500);
-                    }
-                }
-            }
-            final int mapid = c.getPlayer().getMapId() + 1;
-            TimerManager tMan = TimerManager.getInstance();
-            tMan.schedule(() -> {
-                try {
-                    for (PartyCharacter mpc : getPlayer().getParty().getMembers()) {
-                        Character mc = mpc.getPlayer();
-                        if (mc != null) {
-                            mc.setMonsterCarnival(null);
-                        }
-                    }
-                    for (PartyCharacter mpc : challenger.getParty().getMembers()) {
-                        Character mc = mpc.getPlayer();
-                        if (mc != null) {
-                            mc.setMonsterCarnival(null);
-                        }
-                    }
-                } catch (NullPointerException npe) {
-                    warpoutCPQLobby(lobbyMap);
-                    return;
-                }
-
-                Party lobbyParty = getPlayer().getParty(), challengerParty = challenger.getParty();
-                int status = canStartCPQ(lobbyMap, lobbyParty, challengerParty);
-                if (status == 0) {
-                    new MonsterCarnival(lobbyParty, challengerParty, mapid, true, (field / 100) % 10);
-                } else {
-                    warpoutCPQLobby(lobbyMap);
-                }
-            }, 11000);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    public void startCPQ2(final Character challenger, final int field) {
-        try {
-            cancelCPQLobby();
-
-            final MapleMap lobbyMap = getPlayer().getMap();
-            if (challenger != null) {
-                if (challenger.getParty() == null) {
-                    throw new RuntimeException("No opponent found!");
-                }
-
-                for (PartyCharacter mpc : challenger.getParty().getMembers()) {
-                    Character mc = mpc.getPlayer();
-                    if (mc != null) {
-                        mc.changeMap(lobbyMap, lobbyMap.getPortal(0));
-                        mapClock(10);
-                    }
-                }
-            }
-            final int mapid = c.getPlayer().getMapId() + 100;
-            TimerManager tMan = TimerManager.getInstance();
-            tMan.schedule(() -> {
-                try {
-                    for (PartyCharacter mpc : getPlayer().getParty().getMembers()) {
-                        Character mc = mpc.getPlayer();
-                        if (mc != null) {
-                            mc.setMonsterCarnival(null);
-                        }
-                    }
-                    for (PartyCharacter mpc : challenger.getParty().getMembers()) {
-                        Character mc = mpc.getPlayer();
-                        if (mc != null) {
-                            mc.setMonsterCarnival(null);
-                        }
-                    }
-                } catch (NullPointerException npe) {
-                    warpoutCPQLobby(lobbyMap);
-                    return;
-                }
-
-                Party lobbyParty = getPlayer().getParty(), challengerParty = challenger.getParty();
-                int status = canStartCPQ(lobbyMap, lobbyParty, challengerParty);
-                if (status == 0) {
-                    new MonsterCarnival(lobbyParty, challengerParty, mapid, false, (field / 1000) % 10);
-                } else {
-                    warpoutCPQLobby(lobbyMap);
-                }
-            }, 10000);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    public boolean sendCPQMapLists2() {
-        String msg = LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQPickRoom);
-        int msgLen = msg.length();
-        for (int i = 0; i < 3; i++) {
-            if (fieldTaken2(i)) {
-                if (fieldLobbied2(i)) {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (Level: "  // "Carnival field" GMS-like improvement thanks to Jayd
-                            + cpqCalcAvgLvl(980031000 + i * 1000) + " / "
-                            + getPlayerCount(980031000 + i * 1000) + "x"
-                            + getPlayerCount(980031000 + i * 1000) + ")  #l\r\n";
-                }
-            } else {
-                if (i == 0 || i == 1) {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (2x2) #l\r\n";
-                } else {
-                    msg += "#b#L" + i + "#Carnival Field " + (i + 1) + " (3x3) #l\r\n";
+        getPlayer().clearCpqTimer();
+        if (getPlayer().getParty() != null) {
+            for (PartyCharacter member : getPlayer().getParty().getPartyMembers()) {
+                if (member.getPlayer() != null) {
+                    member.getPlayer().clearCpqTimer();
                 }
             }
         }
+    }
 
-        if (msg.length() > msgLen) {
-            sendSimple(msg);
-            return true;
-        } else {
+    private static void leaveCPQLobby(MapleMap lobby, boolean cpq1) {
+        MapleMap out = lobby.getChannelServer().getMapFactory().getMap(cpq1 ? 980000000 : 980030000);
+        for (Character chr : lobby.getAllPlayers()) {
+            chr.clearCpqTimer();
+            chr.changeMap(out, out.getPortal(0));
+            chr.dropMessage(5, LanguageConstants.getMessage(chr, LanguageConstants.CPQError));
+        }
+    }
+
+    /** Everyone of the party is in the lobby, has the right level, and there are as many as the field takes. */
+    private static boolean isCPQReady(MapleMap lobby, Party party, boolean cpq1, int field) {
+        if (party == null) {
             return false;
         }
-    }
-
-    public boolean fieldTaken2(int field) {
-        if (!c.getChannelServer().canInitMonsterCarnival(false, field)) {
-            return true;
+        int size = party.getMembers().size();
+        if (size < getCPQMinSize(cpq1, field) || size > getCPQMaxSize(cpq1, field)) {
+            return false;
         }
-        if (!c.getChannelServer().getMapFactory().getMap(980031000 + field * 1000).getAllPlayer().isEmpty()) {
-            return true;
-        }
-        if (!c.getChannelServer().getMapFactory().getMap(980031100 + field * 1000).getAllPlayer().isEmpty()) {
-            return true;
-        }
-        return !c.getChannelServer().getMapFactory().getMap(980031200 + field * 1000).getAllPlayer().isEmpty();
-    }
-
-    public boolean fieldLobbied2(int field) {
-        return !c.getChannelServer().getMapFactory().getMap(980031000 + field * 1000).getAllPlayer().isEmpty();
-    }
-
-    public void cpqLobby2(int field) {
-        try {
-            final MapleMap map, mapExit;
-            Channel cs = c.getChannelServer();
-
-            mapExit = cs.getMapFactory().getMap(980030000);
-            map = cs.getMapFactory().getMap(980031000 + 1000 * field);
-            for (PartyCharacter mpc : c.getPlayer().getParty().getMembers()) {
-                final Character mc = mpc.getPlayer();
-                if (mc != null) {
-                    mc.setChallenged(false);
-                    mc.changeMap(map, map.getPortal(0));
-                    mc.sendPacket(PacketCreator.serverNotice(6, LanguageConstants.getMessage(mc, LanguageConstants.CPQEntryLobby)));
-                    TimerManager tMan = TimerManager.getInstance();
-                    tMan.schedule(() -> mapClock((int) MINUTES.toSeconds(3)), 1500);
-
-                    mc.setCpqTimer(TimerManager.getInstance().schedule(() -> mc.changeMap(mapExit, mapExit.getPortal(0)), MINUTES.toMillis(3)));
-                }
+        for (PartyCharacter member : party.getMembers()) {
+            int level = member.getLevel();
+            if (level < (cpq1 ? 30 : 51) || level > (cpq1 ? 50 : 70) || lobby.getCharacterById(member.getId()) == null) {
+                return false;
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
+        return true;
     }
 
-    public void mapClock(int time) {
-        getPlayer().getMap().broadcastMessage(PacketCreator.getClock(time));
+    /** This player's party, waiting in its lobby, has taken up a challenge: the challengers come in, and the match starts. */
+    public void startCPQ(Character challenger, boolean cpq1) {
+        Character host = getPlayer();
+        MapleMap lobby = getMap();
+        int field = cpq1 ? (lobby.getId() - 980000100) / 100 : (lobby.getId() - 980031000) / 1000;
+        Party red = host.getParty(), blue = challenger == null ? null : challenger.getParty();
+        if (field < 0 || field >= (cpq1 ? 6 : 3) || lobby != getCPQLobby(cpq1, field) || red == null || blue == null) {
+            return;     // (they, or the challengers, have left meanwhile)
+        }
+
+        cancelCPQLobby();
+        for (PartyCharacter member : blue.getPartyMembers()) {
+            if (member.getPlayer() != null) {
+                member.getPlayer().changeMap(lobby, lobby.getPortal(0));
+            }
+        }
+        showCPQClock(lobby, CPQ_COUNTDOWN_SECONDS);
+        lobby.broadcastMessage(PacketCreator.serverNotice(6, "The Monster Carnival will begin in 10 seconds!"));
+        TimerManager.getInstance().schedule(() -> {
+            if (host.getParty() == red && challenger.getParty() == blue && red.getMembers().size() == blue.getMembers().size()
+                    && isCPQReady(lobby, red, cpq1, field) && isCPQReady(lobby, blue, cpq1, field)) {
+                new MonsterCarnival(red, blue, lobby.getId() + (cpq1 ? 1 : 100), cpq1, field);
+            } else {
+                leaveCPQLobby(lobby, cpq1);
+            }
+        }, SECONDS.toMillis(CPQ_COUNTDOWN_SECONDS + 1));
     }
 
     private boolean sendCPQChallenge(String cpqType, int leaderid) {
@@ -959,61 +872,16 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         c.getWorldServer().getMatchCheckerCoordinator().answerMatchConfirmation(getPlayer().getId(), accept);
     }
 
-    public void challengeParty2(int field) {
-        Character leader = null;
-        MapleMap map = c.getChannelServer().getMapFactory().getMap(980031000 + 1000 * field);
-        for (MapObject mmo : map.getAllPlayer()) {
-            Character mc = (Character) mmo;
-            if (mc.getParty() == null) {
-                sendOk(LanguageConstants.getMessage(mc, LanguageConstants.CPQFindError));
-                return;
-            }
-            if (mc.getParty().getLeader().getId() == mc.getId()) {
-                leader = mc;
-                break;
-            }
-        }
-        if (leader != null) {
-            if (!leader.isChallenged()) {
-                if (!sendCPQChallenge("cpq2", leader.getId())) {
-                    sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQChallengeRoomAnswer));
-                }
-            } else {
-                sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQChallengeRoomAnswer));
-            }
-        } else {
-            sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQLeaderNotFound));
-        }
-    }
-
-    public void challengeParty(int field) {
-        Character leader = null;
-        MapleMap map = c.getChannelServer().getMapFactory().getMap(980000100 + 100 * field);
-        if (map.getAllPlayer().size() != getPlayer().getParty().getMembers().size()) {
-            sendOk("An unexpected error regarding the other party has occurred.");
-            return;
-        }
-        for (MapObject mmo : map.getAllPlayer()) {
-            Character mc = (Character) mmo;
-            if (mc.getParty() == null) {
-                sendOk(LanguageConstants.getMessage(mc, LanguageConstants.CPQFindError));
-                return;
-            }
-            if (mc.getParty().getLeader().getId() == mc.getId()) {
-                leader = mc;
-                break;
-            }
-        }
-        if (leader != null) {
-            if (!leader.isChallenged()) {
-                if (!sendCPQChallenge("cpq1", leader.getId())) {
-                    sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQChallengeRoomAnswer));
-                }
-            } else {
-                sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQChallengeRoomAnswer));
-            }
-        } else {
-            sendOk(LanguageConstants.getMessage(leader, LanguageConstants.CPQLeaderNotFound));
+    /** Asks the party that waits in this field for a match. */
+    public void challengeCPQ(boolean cpq1, int field) {
+        String no = whyNotCPQ(cpq1) != null ? whyNotCPQ(cpq1) : whyNotCPQField(cpq1, field);
+        Character leader = getCPQWaitingLeader(cpq1, field);
+        if (no != null) {
+            sendOk(no);
+        } else if (leader == null) {
+            sendOk(LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQFindError));
+        } else if (!sendCPQChallenge(cpq1 ? "cpq1" : "cpq2", leader.getId())) {
+            sendOk(LanguageConstants.getMessage(getPlayer(), LanguageConstants.CPQChallengeRoomAnswer));
         }
     }
 

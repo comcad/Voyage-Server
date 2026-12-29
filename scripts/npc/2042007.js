@@ -1,112 +1,61 @@
-/**
- -- Version Info -----------------------------------------------------------------------------------
- 1.0 - First Version by Drago (MapleStorySA)
- 2.0 - Second Version by Jayd - translated CPQ contents to English
- ---------------------------------------------------------------------------------------------------
- **/
+// Spiegelmann in the rooms after a match of the 2nd Monster Carnival
 
-var status = 0;
-var rnk = -1;
+const TOWN = 980030000;
+const WIN_EXP = [87500, 70000, 55500, 10000], LOSE_EXP = [3500, 2500, 1250, 350];
+const WIN_WORDS = [
+    "Congratulations on your victory!!! That was an amazing performance! The opposing party couldn't do a thing! I'll be expecting the same effort next time!",
+    "Congratulations on your victory! That was quite impressive! You did quite a number on the opposing party! Just a little more, and you will definitely get an A next time.",
+    "Congratulations on your victory. You did some things here and there, but this can't be considered a great victory. I'll expect more from you the next time up.",
+    "Congratulations on your victory, although your performance didn't really reflect that. Be more active the next time you participate in Monster Carnival!"
+];
+const LOSE_WORDS = [
+    "Unfortunately, you have either tied or lost the battle, despite your amazing performance. Victory should be yours the next time up.",
+    "Unfortunately, you have either tied or lost the battle, even with your great performance. Just a little bit more, and the victory could have been yours.",
+    "Unfortunately, you have either tied or lost the battle. Victory is available to those who put in the effort. I can see your effort, so victory shouldn't be too far from reach. Keep working!",
+    "Unfortunately, you have either tied or lost the battle, and your performance clearly reflected it. I'll be expecting more from you next time."
+];
+
+var state = "start";
+var prize;
 
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    var map = cm.getPlayer().getMap();
+    if (map.isCPQWinnerMap() || map.isCPQLoserMap()) {
+        showResult(map.isCPQWinnerMap());
+    } else {
+        state = "leave";
+        cm.sendOk("I'll get you out of here right now.");
+    }
 }
 
 function action(mode, type, selection) {
-    if (mode == -1) {
-        cm.dispose();
-    } else {
-        if (status >= 0 && mode == 0) {
-            cm.sendOk("Alright then, I hope we can chat later next time.");
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        if (cm.getPlayer().getMapId() == 980030010) {
-            if (status == 0) {
-                cm.sendNext("I hope you had fun at the Monster Carnival!");
-            } else if (status > 0) {
-                cm.warp(980030000, 0);
-                cm.dispose();
-            }
-        } else if (cm.getChar().getMap().isCPQLoserMap()) {
-            if (status == 0) {
-                if (cm.getChar().getParty() != null) {
-                    var shiu = "";
-                    if (cm.getPlayer().getFestivalPoints() >= 300) {
-                        shiu += "#rA#k";
-                        cm.warp(980030000, 0);
-                        cm.gainExp(35000);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle despite your excellent performance. Victory can be yours next time! \r\n\r\n#bYour result: " + shiu);
-                        rnk = 10;
-                    } else if (cm.getPlayer().getFestivalPoints() >= 100) {
-                        shiu += "#rB#k";
-                        rnk = 20;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(25000);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle, even with your ultimate performance. Just a little bit, and the victory could have been yours! \r\n\r\n#bYour result: " + shiu);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 50) {
-                        shiu += "#rC#k";
-                        rnk = 30;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(12500);
-                        cm.sendOk("Unfortunately, you either drew or lost the battle. Victory is for those who strive. I see your efforts, so victory is not far from your reach. Keep it up!\r\n\r\n#bYour result: " + shiu);
-                    } else {
-                        shiu += "#rD#k";
-                        rnk = 40;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(3500);
-                        cm.sendOk("Unfortunately, you either equalized or lost the battle, and your performance clearly reflects on it. I expect more from you next time. \r\n\r\n#bYour result: " + shiu);
-                    }
-                } else {
-                    cm.warp(980030000, 0);
-                    cm.dispose();
-                }
-            } else if (status == 1) {
-                cm.dispose();
-            }
-        } else if (cm.getChar().getMap().isCPQWinnerMap()) {
-            if (status == 0) {
-                if (cm.getChar().getParty() != null) {
-                    var shi = "";
-                    if (cm.getPlayer().getFestivalPoints() >= 300) {
-                        shi += "#rA#k";
-                        rnk = 1;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(875000);
-                        cm.sendOk("Congratulations on your victory!!! What a performance! The opposite group could not do anything! I hope the same good work next time! \r\n\r\n#bYour result: " + shi);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 100) {
-                        shi += "#rB#k";
-                        rnk = 2;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(700000);
-                        cm.sendOk("Congratulations on your victory! That was awesome! You did a good job against the opposing group! Just a little longer, and you'll definitely get an A next time! \r\n\r\n#bYour result: " + shi);
-                    } else if (cm.getPlayer().getFestivalPoints() >= 50) {
-                        shi += "#rC#k";
-                        rnk = 3;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(555000);
-                        cm.sendOk("Congratulations on your victory. You did some things here and there, but that can not be considered a good victory. I expect more from you next time. \r\n\r\n#bYour result: " + shi);
-                    } else {
-                        shi += "#rD#k";
-                        rnk = 4;
-                        cm.warp(980030000, 0);
-                        cm.gainExp(100000);
-                        cm.sendOk("Congratulations on your victory, though your performance did not quite reflect that. Be more active in your next participation in the Monster Carnival! \r\n\r\n#bYour result: " + shi);
-                    }
-                } else {
-                    cm.warp(980030000, 0);
-                    cm.dispose();
-                }
-            } else if (status == 1) {
-                cm.dispose();
-            }
-        }
+    if (mode == 1 && state == "prize") {
+        givePrize();
+        return;
     }
-}  
+    if (mode == 1 && state == "leave") {
+        cm.warp(TOWN, 0);
+    }
+    cm.dispose();
+}
+
+// The rank goes by the team's CP, the EXP by the rank and by how long the match lasted: nothing under two minutes, 30 %
+// under five and half under eight.
+function showResult(won) {
+    var cp = cm.getPlayer().getFestivalPoints(), seconds = cm.getPlayer().getFestivalSeconds();
+    var rank = cp > 500 ? 0 : cp > 250 ? 1 : cp > 50 ? 2 : 3;
+    var share = seconds < 120 ? 0 : seconds < 300 ? 3 : seconds < 480 ? 5 : 10;
+    prize = Math.floor((won ? WIN_EXP : LOSE_EXP)[rank] * share / 10);
+    state = "prize";
+    cm.sendOk((won ? WIN_WORDS : LOSE_WORDS)[rank] + "\r\n\r\n#bMonster Carnival Rank : " + "ABCD".charAt(rank));
+}
+
+function givePrize() {
+    cm.getPlayer().setFestivalPoints(0);
+    cm.getPlayer().setFestivalSeconds(0);
+    if (prize > 0) {
+        cm.gainExp(prize);
+    }
+    cm.warp(TOWN, 0);
+    cm.dispose();
+}

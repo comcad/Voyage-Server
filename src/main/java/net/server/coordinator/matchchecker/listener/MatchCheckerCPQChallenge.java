@@ -26,6 +26,7 @@ import net.server.coordinator.matchchecker.MatchCheckerListenerRecipe;
 import net.server.world.PartyCharacter;
 import scripting.npc.NPCConversationManager;
 import scripting.npc.NPCScriptManager;
+import tools.PacketCreator;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -50,6 +51,17 @@ public class MatchCheckerCPQChallenge implements MatchCheckerListenerRecipe {
         }
 
         return leader;
+    }
+
+    private static void tellParty(Character leader, String[] message) {
+        if (leader.getParty() == null) {
+            return;
+        }
+        for (PartyCharacter member : leader.getParty().getPartyMembers()) {
+            if (member.getPlayer() != null) {
+                member.getPlayer().dropMessage(6, LanguageConstants.getMessage(member.getPlayer(), message));
+            }
+        }
     }
 
     @Override
@@ -82,7 +94,7 @@ public class MatchCheckerCPQChallenge implements MatchCheckerListenerRecipe {
                     NPCScriptManager.getInstance().start("cpqchallenge2", ldr.getClient(), npcid, chrMembers);
                 }
 
-                cm.sendOk(LanguageConstants.getMessage(chr, LanguageConstants.CPQChallengeRoomSent));
+                tellParty(chr, LanguageConstants.CPQChallengeRoomSent);
             }
 
             @Override
@@ -97,21 +109,24 @@ public class MatchCheckerCPQChallenge implements MatchCheckerListenerRecipe {
                     }
                 }
 
-                if (message.contentEquals("cpq1")) {
-                    ldr.getClient().getCM().startCPQ(chr, ldr.getMapId() + 1);
-                } else {
-                    ldr.getClient().getCM().startCPQ2(chr, ldr.getMapId() + 1);
+                ldr.getClient().getCM().startCPQ(chr, message.contentEquals("cpq1"));
+                if (chr != null) {
+                    chr.setChallenged(false);
                 }
-
-                ldr.getParty().setEnemy(chr.getParty());
-                chr.getParty().setEnemy(ldr.getParty());
-                chr.setChallenged(false);
             }
 
             @Override
             public void onMatchDeclined(int leaderid, Set<Character> matchPlayers, String message) {
                 Character chr = getChallenger(leaderid, matchPlayers);
-                chr.dropMessage(5, LanguageConstants.getMessage(chr, LanguageConstants.CPQChallengeRoomDenied));
+                if (chr == null) {
+                    return;
+                }
+                tellParty(chr, LanguageConstants.CPQChallengeRoomDenied);
+                for (Character ch : matchPlayers) {
+                    if (ch != chr && ch.getMap() != null) {
+                        ch.getMap().broadcastMessage(PacketCreator.serverNotice(6, "You have declined an invitation from " + chr.getName()));
+                    }
+                }
             }
 
             @Override

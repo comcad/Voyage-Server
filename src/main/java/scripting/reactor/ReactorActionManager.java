@@ -361,5 +361,8 @@ public class ReactorActionManager extends AbstractPlayerInteraction {
         } else {
             getPlayer().getMap().getBlueTeamBuffs().remove(skil);
         }
+        if (getPlayer().getMonsterCarnival() != null) {
+            getPlayer().getMonsterCarnival().protectorBroken(getReactor());
+        }
     }
 }
