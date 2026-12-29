@@ -6,6 +6,6 @@ function enter(pi) {
     }
 
     pi.playPortalSound();
-    pi.warp(925100100, 0);
+    pi.getEventInstance().warpEventTeamToMapSpawnPoint(925100000, 925100100, 0);    // everyone who is here comes along
     return true;
 }
