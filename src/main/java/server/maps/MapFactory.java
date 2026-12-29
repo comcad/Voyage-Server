@@ -21,7 +21,9 @@
  */
 package server.maps;
 
+import config.YamlConfig;
 import constants.id.MapId;
+import constants.id.NpcId;
 import provider.Data;
 import provider.DataProvider;
 import provider.DataProviderFactory;
@@ -257,6 +259,9 @@ public class MapFactory {
 
         loadLifeFromWz(map, mapData);
         loadLifeFromDb(map);
+        if (mapid == MapId.HAPPYVILLE && YamlConfig.config.server.USE_HOLIDAY_PQ) {
+            loadLifeRaw(map, NpcId.SNOW_SPIRIT, "n", 154, 0, 16, 295, 395, 345, 151, 0, 0, -1);
+        }
 
         if (map.isCPQMap()) {
             Data mcData = mapData.getChildByPath("monsterCarnival");

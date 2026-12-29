@@ -152,6 +152,18 @@ public class PacketCreator {
         return utcTimestamp * 10000 + FT_UT_OFFSET;
     }
 
+    /** These quests are open from now on, whatever their dates in the game's data. */
+    public static Packet openQuests(int... questIds) {
+        final OutPacket p = OutPacket.create(SendOpcode.SET_QUEST_TIME);
+        p.writeByte(questIds.length);
+        for (int questId : questIds) {
+            p.writeInt(questId);
+            p.writeLong(ZERO_TIME);
+            p.writeLong(DEFAULT_TIME);
+        }
+        return p;
+    }
+
     private static void writeMobSkillId(OutPacket packet, MobSkillId msId) {
         packet.writeShort(msId.type().getId());
         packet.writeShort(msId.level());

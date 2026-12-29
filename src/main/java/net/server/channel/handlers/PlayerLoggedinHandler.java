@@ -59,6 +59,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import scripting.event.EventInstanceManager;
 import server.life.MobSkill;
+import server.quest.Quest;
 import service.NoteService;
 import tools.DatabaseConnection;
 import tools.PacketCreator;
@@ -360,6 +361,9 @@ public final class PlayerLoggedinHandler extends AbstractPacketHandler {
             }
 
             c.sendPacket(PacketCreator.updateGender(player));
+            if (YamlConfig.config.server.USE_HOLIDAY_PQ) {
+                c.sendPacket(PacketCreator.openQuests(Quest.HOLIDAY_PQ));
+            }
             player.checkMessenger();
             c.sendPacket(PacketCreator.enableReport());
             player.changeSkillLevel(SkillFactory.getSkill(10000000 * player.getJobType() + 12), (byte) (player.getLinkedLevel() / 10), 20, -1);

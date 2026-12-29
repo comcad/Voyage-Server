@@ -22,6 +22,7 @@
 package server.quest.requirements;
 
 import client.Character;
+import config.YamlConfig;
 import provider.Data;
 import provider.DataTool;
 import server.quest.Quest;
@@ -34,10 +35,12 @@ import java.util.Calendar;
  */
 public class EndDateRequirement extends AbstractQuestRequirement {
     private String timeStr;
+    private final int questId;
 
 
     public EndDateRequirement(Quest quest, Data data) {
         super(QuestRequirementType.END_DATE);
+        questId = quest.getId();
         processData(data);
     }
 
@@ -52,6 +55,10 @@ public class EndDateRequirement extends AbstractQuestRequirement {
 
     @Override
     public boolean check(Character chr, Integer npcid) {
+        if (YamlConfig.config.server.USE_HOLIDAY_PQ && Quest.isHolidayPq(questId)) {
+            return true;
+        }
+
         Calendar cal = Calendar.getInstance();
         cal.set(Integer.parseInt(timeStr.substring(0, 4)), Integer.parseInt(timeStr.substring(4, 6)), Integer.parseInt(timeStr.substring(6, 8)), Integer.parseInt(timeStr.substring(8, 10)), 0);
         return cal.getTimeInMillis() >= System.currentTimeMillis();

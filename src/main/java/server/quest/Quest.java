@@ -262,6 +262,13 @@ public class Quest {
         return ir.getInterval() < HOURS.toMillis(YamlConfig.config.server.QUEST_POINT_REPEATABLE_INTERVAL);
     }
 
+    /** The quests that lead to the Holiday party quest. */
+    public static final int[] HOLIDAY_PQ = {28002, 28003, 28004};
+
+    public static boolean isHolidayPq(int questId) {
+        return questId >= HOLIDAY_PQ[0] && questId <= HOLIDAY_PQ[HOLIDAY_PQ.length - 1];
+    }
+
     public boolean canStartQuestByStatus(Character chr) {
         QuestStatus mqs = chr.getQuest(this);
         return !(!mqs.getStatus().equals(Status.NOT_STARTED) && !(mqs.getStatus().equals(Status.COMPLETED) && repeatable));

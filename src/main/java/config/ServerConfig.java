@@ -120,6 +120,7 @@ public class ServerConfig {
 
     //Events/PQs Configuration
     public boolean USE_OLD_GMS_STYLED_PQ_NPCS;
+    public boolean USE_HOLIDAY_PQ;
     public boolean USE_ENABLE_SOLO_EXPEDITIONS;
     public boolean USE_ENABLE_DAILY_EXPEDITIONS;
     public boolean USE_ENABLE_RECALL_EVENT;

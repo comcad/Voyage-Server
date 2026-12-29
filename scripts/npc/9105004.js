@@ -32,6 +32,12 @@ var status;
 var pqType;
 
 function start() {
+    const YamlConfig = Java.type('config.YamlConfig');
+    if (!YamlConfig.config.server.USE_HOLIDAY_PQ && cm.getEventInstance() == null) {
+        cm.dispose();
+        return;
+    }
+
     if (cm.getMapId() == choiceMap) {
         state = 2;
         status = -1;

@@ -35,6 +35,7 @@ public class NpcId {
     public static final int GACHAPON_MIN = GACHAPON_HENESYS;
     public static final int GACHAPON_MAX = GACHAPON_NAUTILUS;
 
+    public static final int SNOW_SPIRIT = 9105003;
     public static final int PLAYER_NPC_BASE = 9900000;
 
 }

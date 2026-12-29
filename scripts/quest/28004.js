@@ -21,6 +21,12 @@
 var status = -1;
 
 function start(mode, type, selection) {
+    const YamlConfig = Java.type('config.YamlConfig');
+    if (!YamlConfig.config.server.USE_HOLIDAY_PQ) {
+        qm.dispose();
+        return;
+    }
+
     if (mode == -1) {
         qm.dispose();
     } else {
