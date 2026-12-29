@@ -23,10 +23,12 @@
 /*Author : Raz
  * 
  * LMPQ Maze - Reactor - Spawn Monster
-*/
+ *
+ * The one box of a room with monsters in it (the others, 8098000, are empty)
+ */
 
 function act() {
-    rm.spawnMonster(9400217, 2);
-    rm.spawnMonster(9400218, 2);
+    rm.spawnMonster(9400217, 3, -5, 120);
+    rm.spawnMonster(9400218, 3, -5, 120);
     rm.mapMessage(5, "Some monsters are summoned.");
 }
