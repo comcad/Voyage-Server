@@ -1853,6 +1853,7 @@ public class MapleMap {
             getEventInstance().registerMonster(monster);
         }
 
+        monster.settle();
         spawnAndAddRangedMapObject(monster, c -> c.sendPacket(PacketCreator.spawnMonster(monster, false)));
 
         monster.aggroUpdateController();
@@ -1940,6 +1941,7 @@ public class MapleMap {
             getEventInstance().registerMonster(monster);
         }
 
+        monster.settle();
         spawnAndAddRangedMapObject(monster, c -> c.sendPacket(PacketCreator.spawnMonster(monster, true)), null);
 
         monster.aggroUpdateController();
@@ -2001,6 +2003,7 @@ public class MapleMap {
         monster.setPosition(spos);
         monster.setSpawnEffect(effect);
 
+        monster.settle();
         spawnAndAddRangedMapObject(monster, c -> c.sendPacket(PacketCreator.spawnMonster(monster, true, effect)));
 
         monster.aggroUpdateController();

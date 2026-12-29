@@ -59,6 +59,7 @@ import server.StatEffect;
 import server.TimerManager;
 import server.loot.LootManager;
 import server.maps.AbstractAnimatedMapObject;
+import server.maps.Foothold;
 import server.maps.MapObjectType;
 import server.maps.MapleMap;
 import server.maps.Summon;
@@ -176,6 +177,19 @@ public class Monster extends AbstractLoadedLife {
 
     public void setMap(MapleMap map) {
         this.map = map;
+    }
+
+    /**
+     * Keeps the floor it is placed on as its home one, which a monster that jumps stays over, whatever floor it is on
+     * later. One a script brings in is given no floor: then the one under it.
+     */
+    public void settle() {
+        int floor = getFh();
+        if (floor == 0 && map != null && map.getFootholds() != null) {
+            Foothold below = map.getFootholds().findBelow(getPosition());
+            floor = below != null ? below.getId() : 0;
+        }
+        setStartFh(floor);
     }
 
     public int getParentMobOid() {

@@ -76,6 +76,10 @@ public abstract class AbstractLoadedLife extends AbstractAnimatedMapObject {
         return start_fh;
     }
 
+    public void setStartFh(int startFh) {
+        this.start_fh = startFh;
+    }
+
     public int getCy() {
         return cy;
     }
