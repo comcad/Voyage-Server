@@ -169,7 +169,7 @@ const snowmanReach = [[56, 50], [51, 82], [64, 87], [127, 164], [192, 126]];
 
 // the snowman takes in every Snow Vigor lying on it, all at once
 function absorbVigor(eim) {
-    if (eim.isEventCleared()) {
+    if (eim.isEventCleared() || eim.getProperty("snowmanLevel") == null) {     // over
         return;
     }
     eim.schedule("absorbVigor", 1000);
@@ -219,6 +219,10 @@ function absorbVigor(eim) {
 }
 
 function snowmanHeal(eim) {
+    if (eim.getProperty("snowmanLevel") == null) {     // over
+        return;
+    }
+
     var difficulty = eim.getIntProperty("level");
     var snowman = getSnowman(eim);
     if (snowman == null || eim.isEventCleared()) {
