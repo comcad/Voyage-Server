@@ -1104,6 +1104,7 @@ public class Client extends ChannelInboundHandlerAdapter {
         this.updateLoginState(Client.LOGIN_SERVER_TRANSITION);
         this.inTransition = true;
         Server.getInstance().setCharacteridInTransition(this, cid);
+        SessionCoordinator.getInstance().keepLoginSessionHwid(this, cid);
     }
 
     public int getChannel() {

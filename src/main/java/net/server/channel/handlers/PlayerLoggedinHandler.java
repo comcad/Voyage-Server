@@ -142,7 +142,7 @@ public final class PlayerLoggedinHandler extends AbstractPacketHandler {
 
             final Hwid hwid;
             if (player == null) {
-                hwid = SessionCoordinator.getInstance().pickLoginSessionHwid(c);
+                hwid = SessionCoordinator.getInstance().pickLoginSessionHwid(c, cid);
                 if (hwid == null) {
                     c.disconnect(true, false);
                     return;

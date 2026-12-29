@@ -322,10 +322,24 @@ public class SessionCoordinator {
         }
     }
 
-    public Hwid pickLoginSessionHwid(Client client) {
-        String remoteHost = client.getRemoteAddress();
-        // thanks BHB, resinate for noticing players from same network not being able to login
-        return hostHwidCache.removeEntryAndGetItsHwid(remoteHost);
+    /**
+     * The machine a character was picked on, kept until it arrives on its channel. By address and character together:
+     * many players can share one address, and two of them coming in at the same moment must not take each other's; and
+     * a character is only let in from the address it was picked at.
+     */
+    public void keepLoginSessionHwid(Client client, int chrId) {
+        Hwid hwid = client.getHwid();
+        if (hwid != null) {
+            hostHwidCache.addEntry(loginSessionKey(client, chrId), hwid);
+        }
+    }
+
+    public Hwid pickLoginSessionHwid(Client client, int chrId) {
+        return hostHwidCache.removeEntryAndGetItsHwid(loginSessionKey(client, chrId));
+    }
+
+    private static String loginSessionKey(Client client, int chrId) {
+        return client.getRemoteAddress() + " character " + chrId;
     }
 
     public Hwid getGameSessionHwid(Client client) {
