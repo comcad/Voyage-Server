@@ -34,7 +34,7 @@ var clearMap = 270050300;
 var minMapId = 270050100;
 var maxMapId = 270050300;
 
-var eventTime = 140;     // 140 minutes
+var eventTime = 60;     // 60 minutes, from the summoning on
 
 const maxLobbies = 1;
 
@@ -89,18 +89,13 @@ function setEventRewards(eim) {
     eim.setEventClearStageMeso(mesoStages);
 }
 
-function afterSetup(eim) {
-    eim.dropMessage(5, "The first wave will start within 15 seconds, prepare yourselves.");
-    eim.schedule("startWave", 15 * 1000);
-}
+function afterSetup(eim) {}
 
 function setup(channel) {
     var eim = em.newInstance("PinkBean" + channel);
     eim.setProperty("canJoin", 1);
+    eim.setProperty("leaderFirst", 1);      // the others come in by themselves, as long as there is time to form the squad
     eim.setProperty("defeatedBoss", 0);
-    eim.setProperty("fallenPlayers", 0);
-
-    eim.setProperty("stage", 1);
     eim.setProperty("channel", channel);
 
     var level = 1;
@@ -108,17 +103,33 @@ function setup(channel) {
     eim.getInstanceMap(270050200).resetPQ(level);
     eim.getInstanceMap(270050300).resetPQ(level);
 
-    const LifeFactory = Java.type('server.life.LifeFactory');
+    const PinkBeanFight = Java.type('server.life.PinkBeanFight');
     const Point = Java.type('java.awt.Point');
-    var mob = LifeFactory.getMonster(8820000);
-    mob.disableDrops();
-    eim.getInstanceMap(270050100).spawnMonsterOnGroundBelow(mob, new Point(0, -42));
+    eim.setObjectProperty("fight", new PinkBeanFight(eim.getInstanceMap(270050100), new Point(5, -42)));
 
-    eim.startEventTimer(eventTime * 60000);
+    eim.schedule("closeEntry", parseInt(em.getProperty("entryTime")) || 1000);
     setEventRewards(eim);
     setEventExclusives(eim);
 
     return eim;
+}
+
+/** The time to form the squad is up: whoever is not inside by now stays out. */
+function closeEntry(eim) {
+    eim.setProperty("canJoin", 0);
+    if (eim.getPlayerCount() == 0) {
+        end(eim);
+    }
+}
+
+/** Kirston has called Pink Bean (npc 2141000). */
+function summon(eim) {
+    if (eim.getProperty("summoned") == null) {
+        eim.setProperty("summoned", 1);
+        eim.getMapInstance(entryMap).destroyNPC(2141000);
+        eim.startEventTimer(eventTime * 60000);
+        eim.getObjectProperty("fight").start();
+    }
 }
 
 function playerEntry(eim, player) {
@@ -131,57 +142,35 @@ function scheduledTimeout(eim) {
     end(eim);
 }
 
+/** One goes: the fight is over once nobody is left, and nobody can come in any more. */
+function gone(eim, player) {
+    eim.unregisterPlayer(player);
+    if (eim.getPlayerCount() > 0) {
+        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+    } else if (eim.getIntProperty("canJoin") != 1 || eim.isEventCleared()) {
+        end(eim);
+    }
+}
+
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-            eim.unregisterPlayer(player);
-            eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-            end(eim);
-        } else {
-            eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the expedition.");
-            eim.unregisterPlayer(player);
-        }
+        gone(eim, player);
     }
 }
 
 function changedLeader(eim, leader) {}
 
-function playerDead(eim, player) {
-    var count = eim.getIntProperty("fallenPlayers");
-    count = count + 1;
-
-    eim.setIntProperty("fallenPlayers", count);
-
-    if (count == 5) {
-        eim.dropMessage(5, "[Expedition] Too many players have fallen, Pink Bean is now deemed undefeatable; the expedition is over.");
-        end(eim);
-    } else if (count == 4) {
-        eim.dropMessage(5, "[Expedition] Pink Bean is growing stronger than ever, last stand mode everyone!");
-    } else if (count == 3) {
-        eim.dropMessage(5, "[Expedition] Casualty count is starting to get out of control. Battle with care.");
-    }
-}
+function playerDead(eim, player) {}
 
 function playerRevive(eim, player) {
     return true;
 }
 
-function monsterRevive(eim, mob) {
-    if (isPinkBean(mob)) {
-        mob.enableDrops();
-    }
+function playerDisconnected(eim, player) {
+    gone(eim, player);
 }
 
-function playerDisconnected(eim, player) {
-    if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-        eim.unregisterPlayer(player);
-        eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-        end(eim);
-    } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the expedition.");
-        eim.unregisterPlayer(player);
-    }
-}
+function monsterRevive(eim, mob) {}
 
 function leftParty(eim, player) {}
 
@@ -220,38 +209,6 @@ function isPinkBean(mob) {
     return (mobid == 8820001);
 }
 
-function isJrBoss(mob) {
-    var mobid = mob.getId();
-    return (mobid >= 8820002 && mobid <= 8820006);
-}
-
-function noJrBossesLeft(map) {
-    return map.countMonster(8820002, 8820006) == 0;
-}
-
-// a guardian (0 Ariel, 1 Solomon, 2 Rex, 3 Hugin, 4 Munin) as the statue it stands as before it has fought (8820019 up)
-// or after it has fallen (Solomon to Munin: 8820024 up)
-function findStatue(map, guardian) {
-    var statue = map.getMonsterById(8820019 + guardian);
-    if (statue == null && guardian > 0) {
-        statue = map.getMonsterById(8820023 + guardian);
-    }
-    return statue;
-}
-
-function wakeGuardian(map, guardian) {
-    var statue = findStatue(map, guardian);
-    if (statue == null) {
-        return;
-    }
-
-    var pos = statue.getPosition();
-    map.killMonster(statue.getId());
-
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    map.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8820002 + guardian), pos);
-}
-
 // the real Pink Bean, once the one nobody can hurt has broken (scheduled by reactor 2708000)
 function spawnPinkBean(eim) {
     var map = eim.getMapInstance(270050100);
@@ -271,38 +228,6 @@ function monsterKilled(mob, eim) {
 
         var ch = eim.getIntProperty("channel");
         mob.getMap().broadcastPinkBeanVictory(ch);
-    } else if (isJrBoss(mob)) {
-        if (noJrBossesLeft(mob.getMap())) {
-            var stage = eim.getIntProperty("stage");
-
-            if (stage == 5) {
-                var iid = 4001193;
-                const Item = Java.type('client.inventory.Item');
-                var itemObj = new Item(iid, 0, 1);
-                var mapObj = eim.getMapFactory().getMap(270050100);
-                var reactObj = mapObj.getReactorById(2708000);
-                var dropper = eim.getPlayers().get(0);
-                mapObj.spawnItemDrop(dropper, dropper, itemObj, reactObj.getPosition(), true, true);
-
-
-                eim.dropMessage(6, "With the last of its guardians fallen, Pink Bean loses its invulnerability. The real fight starts now!");
-            } else {
-                stage++;
-                eim.setIntProperty("stage", stage);
-
-                eim.dropMessage(5, "The next wave will start within 15 seconds, prepare yourselves.");
-                eim.schedule("startWave", 15 * 1000);
-            }
-        }
-    }
-}
-
-function startWave(eim) {
-    var mapObj = eim.getMapInstance(270050100);
-    var stage = eim.getProperty("stage");
-
-    for (var i = 1; i <= stage; i++) {
-        wakeGuardian(mapObj, i % 5);
     }
 }
 
@@ -310,4 +235,9 @@ function allMonstersDead(eim) {}
 
 function cancelSchedule() {}
 
-function dispose(eim) {}
+function dispose(eim) {
+    var fight = eim.getObjectProperty("fight");
+    if (fight != null) {
+        fight.stop();
+    }
+}
