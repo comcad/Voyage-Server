@@ -251,6 +251,19 @@ public class ReactorActionManager extends AbstractPlayerInteraction {
         }
     }
 
+    /** Drops one item that lasts this many minutes. */
+    public void dropItemFor(int itemId, int minutes) {
+        Character chr = c.getPlayer();
+        if (chr == null) {
+            return;
+        }
+
+        boolean equip = ItemConstants.getInventoryType(itemId) == InventoryType.EQUIP;
+        Item item = equip ? ItemInformationProvider.getInstance().getEquipById(itemId) : new Item(itemId, (short) 0, (short) 1);
+        item.setExpiration(System.currentTimeMillis() + minutes * 60 * 1000L);
+        reactor.getMap().dropFromReactor(chr, reactor, item, reactor.getPosition(), (short) -1, (short) 0);
+    }
+
     private List<ReactorDropEntry> getDropChances() {
         return ReactorScriptManager.getInstance().getDrops(reactor.getId());
     }

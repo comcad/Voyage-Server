@@ -20,13 +20,11 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* @Author Lerk
- * 
- * 9202009.js: Guild Quest - Protector Rock 
- * Drops the Protector Rock earrings necessary (normally) to stay alive in the Guild Quest
- * 
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: a glowing rock with a Protector Rock, which lasts two hours.
+ */
 
 function act() {
-    rm.dropItems();
+    rm.dropItemFor(1032033, 120);
 }
