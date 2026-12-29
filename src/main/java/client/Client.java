@@ -939,19 +939,27 @@ public class Client extends ChannelInboundHandlerAdapter {
             player.closePartySearchInteractions();
 
             if (!serverTransition) {    // thanks MedicOP for detecting an issue with party leader change on changing channels
-                removePartyPlayer(wserv);
-
-                EventInstanceManager eim = player.getEventInstance();
-                if (eim != null) {
-                    eim.playerDisconnected(player);
+                try {
+                    removePartyPlayer(wserv);
+                } catch (final Exception e) {   // whatever goes wrong here or below, they still come off the map
+                    log.error("Error taking {} out of their party", player.getName(), e);
                 }
 
-                if (player.getMonsterCarnival() != null) {
-                    player.getMonsterCarnival().playerDisconnected(getPlayer().getId());
-                }
+                try {
+                    EventInstanceManager eim = player.getEventInstance();
+                    if (eim != null) {
+                        eim.playerDisconnected(player);
+                    }
 
-                if (player.getAriantColiseum() != null) {
-                    player.getAriantColiseum().playerDisconnected(getPlayer());
+                    if (player.getMonsterCarnival() != null) {
+                        player.getMonsterCarnival().playerDisconnected(getPlayer().getId());
+                    }
+
+                    if (player.getAriantColiseum() != null) {
+                        player.getAriantColiseum().playerDisconnected(getPlayer());
+                    }
+                } catch (final Exception e) {
+                    log.error("Error taking {} out of their event", player.getName(), e);
                 }
             }
 

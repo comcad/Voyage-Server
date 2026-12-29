@@ -1014,8 +1014,13 @@ public class World {
 
     public void updateParty(int partyid, PartyOperation operation, PartyCharacter target) {
         Party party = getParty(partyid);
-        if (party == null) {
-            throw new IllegalArgumentException("no party with the specified partyid exists");
+        if (party == null) {    // broken up in the meantime (the leader and a member leaving at once): they are in none
+            Character chr = target.getPlayer();
+            if (chr != null && chr.getPartyId() == partyid) {
+                chr.setParty(null);
+                chr.setMPC(null);
+            }
+            return;
         }
         switch (operation) {
             case JOIN:
