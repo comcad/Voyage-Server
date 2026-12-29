@@ -22,6 +22,13 @@
 /**
  * @Author Moogra, Ronan
  */
+// a floor to rest on: the clock of the floors below stops, and their room is free again
+function reachRest(pi, restMapId, party) {
+    var channel = pi.getClient().getChannelServer();
+    channel.dismissDojoSchedule(restMapId, party);
+    channel.setDojoProgress(restMapId);
+}
+
 function enter(pi) {
     var currwarp = Date.now();
 
@@ -53,10 +60,12 @@ function enter(pi) {
                                 chr.changeMap(restMapId, 0);
                             }
                         }
+                        reachRest(pi, restMapId, pi.getParty());
                     } else {
                         pi.getPlayer().message("You received " + pi.getPlayer().addDojoPointsByMap(pi.getMapId()) + " training points. Your total training points score is now " + pi.getPlayer().getDojoPoints() + ".");
                         pi.playPortalSound();
                         pi.warp(pi.getPlayer().getMap().getId() + 100, 0);
+                        reachRest(pi, pi.getPlayer().getMapId(), null);
                     }
                 } else {
                     pi.getPlayer().message("You received " + pi.getPlayer().addDojoPointsByMap(pi.getMapId()) + " training points. Your total training points score is now " + pi.getPlayer().getDojoPoints() + ".");
