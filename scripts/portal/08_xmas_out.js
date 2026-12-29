@@ -20,6 +20,6 @@
 
 function enter(pi) {
     pi.playPortalSound();
-    pi.warp(pi.getMapId() - 2, 0);
+    pi.warp(889100100, 0);
     return true;
 }

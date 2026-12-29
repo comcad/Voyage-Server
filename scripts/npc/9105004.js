@@ -24,14 +24,21 @@
 	Maplemas PQ coordinator
  */
 
-var prizeTree = [[[2000002, 1002850], [20, 1]], [[2000006, 1012011], [20, 1]]];
+const seraphim = [1302105, 1312039, 1322065, 1332081, 1372046, 1382062, 1402053, 1412035, 1422039, 1432050, 1442071, 1452062, 1462056, 1472077, 1482029, 1492030];
+const choiceMap = 889100100;
 
 var state;
 var status;
-var gift;
 var pqType;
 
 function start() {
+    if (cm.getMapId() == choiceMap) {
+        state = 2;
+        status = -1;
+        action(1, 0, 0);
+        return;
+    }
+
     pqType = ((cm.getMapId() / 10) % 10) + 1;
     state = (cm.getMapId() % 10 > 0) ? 1 : 0;
     status = -1;
@@ -52,12 +59,31 @@ function action(mode, type, selection) {
             status--;
         }
 
-        if (state > 0) {
+        if (state == 2) {
+            chooseLevelAction(selection);
+        } else if (state > 0) {
             insidePqAction(mode, type, selection);
         } else {
             recruitPqAction(mode, type, selection);
         }
     }
+}
+
+function chooseLevelAction(selection) {
+    if (status == 0) {
+        cm.sendSimple("This is the place where you'll be led to a map where the giant snowman can be found. You can enter according to your level. Please choose your level!#b\r\n#L0#Level 10~30#l\r\n#L1#Level 31~60#l\r\n#L2#Over level 60#l\r\n#L3#I would like to leave this place.#l");
+        return;
+    }
+
+    var level = cm.getPlayer().getLevel();
+    if (selection == 3) {
+        cm.warp(209000000);
+    } else if (selection == (level > 60 ? 2 : (level > 30 ? 1 : 0)) && level >= 10) {
+        cm.warp(889100000 + 10 * selection);
+    } else {
+        cm.sendOk("Please choose the place that suits your level.");
+    }
+    cm.dispose();
 }
 
 function recruitPqAction(mode, type, selection) {
@@ -105,128 +131,73 @@ function recruitPqAction(mode, type, selection) {
 
 function insidePqAction(mode, type, selection) {
     var eim = cm.getEventInstance();
-    var difficulty = eim.getIntProperty("level");
-    var stg = eim.getIntProperty("statusStg1");
+    if (eim == null) {
+        cm.dispose();
+        return;
+    }
 
-    var mapobj = eim.getInstanceMap(889100001 + 10 * (difficulty - 1));
+    if (eim.isEventCleared()) {
+        giftAction(eim, selection);
+        return;
+    }
+
+    if (eim.getProperty("bossDead") == "true") {
+        if (!cm.isEventLeader()) {
+            cm.sendOk("Please let your party leader talk to me for further details on the mission.");
+            cm.dispose();
+        } else if (status == 0) {
+            cm.sendNext("Wow!! You defeated Scrooge! Thank you so much! You have managed to make this Maplemas safe and sound! Thanks!!");
+        } else {
+            eim.clearPQ();
+            cm.dispose();
+        }
+        return;
+    }
+
+    if (eim.getIntProperty("snowmanLevel") >= 5) {
+        cm.sendOk("Please defeat the Scrooge, so our Maplemas keeps safe from harm!");
+    } else {
+        cm.sendOk("#b#h0##k... you're finally here. This is the place where the residents of Happyville build the giant snowman. But Scrooge's subordinates are attacking it right now. Now Hurry! Our mission is for you and your party to protect the snowman from Scrooge's men within the time limit. If you eliminate them, then they'll drop an item called Snow Vigor. Gather them up and drop them on the snowman, and you'll literally see it grow. Once it returns to its original size, then your task is complete. Just beware of one thing. Some of the subordinates may drop a fake Snow Vigor. A fake Snow Vigor will actually cause the snowman to melt even faster than usual. Best of luck to you.");
+    }
+    cm.dispose();
+}
+
+// one gift a run, then out
+function giftAction(eim, selection) {
+    if (eim.gridCheck(cm.getPlayer()) != -1) {
+        cm.dispose();
+        cm.warp(cm.getMapId() + 1, 0);
+        return;
+    }
 
     if (status == 0) {
-        if (stg == -1) {
-            cm.sendNext("#b#h0##k... you're finally here. This is the place where the residents of Happyville build the giant snowman. But Scrooge's subordinates are attacking it right now. Now Hurry! Our mission is for you and your party to protect the snowman from Scrooge's men within the time limit. If you eliminate them, then they'll drop an item called Snow Vigor. Gather them up and drop them on the snowman, and you'll literally see it grow. Once it returns to its original size, then your task is complete. Just beware of one thing. Some of the subordinates may drop a fake Snow Vigor. A fake Snow Vigor will actually cause the snowman to melt even faster than usual. Best of luck to you.");
-        } else if (stg == 0) {
-            if (cm.getMap().getMonsterById(9400321 + 5 * difficulty) == null) {
-                cm.sendNext("Please, defeat Scrooge's underlings and make the snowman grow, so that Scrooge has no other way to avoid showing himself up.");
-                cm.dispose();
-            } else {
-                cm.sendNext("Awesome! Just as I expected, you managed to defeat Scrooge's subordinates. Thank you so much! (Stands silent for a while...) Unfortunately, Scrooge doesn't seem like he's going to stop right here. One of his men have already told him what happened, which means... he'll show up soon. Please keep fighting, and again, best of luck to you.");
-            }
-        } else {
-            if (!eim.isEventCleared()) {
-                cm.sendNext("Please defeat the Scrooge, so our Maplemas keeps safe from harm!");
-                cm.dispose();
-            } else {
-                cm.sendNext("Wow!! You defeated Scrooge! Thank you so much! You have managed to make this Maplemas safe and sound! Thanks!!");
-            }
-        }
-    } else if (status == 1) {
-        const LifeFactory = Java.type('server.life.LifeFactory');
-        const Point = Java.type('java.awt.Point');
+        cm.sendSimple("Here's your Maplemas gift. Please select the one you'd like to receive:\r\n\r\n#L0##i2000002# #t2000002# : 20 #i1002850# #t1002850##l\r\n#L1##i2000006# #t2000006# : 20 #i1302105# Special Seraphim for Holidays#l");
+        return;
+    }
 
-        if (stg == -1) {
-            if (!cm.isEventLeader()) {
-                cm.sendOk("Please let your party leader talk to me for further details on the mission.");
-                cm.dispose();
-                return;
-            }
-
-            mapobj.allowSummonState(true);
-            var snowman = LifeFactory.getMonster(9400317 + (5 * difficulty));
-            mapobj.spawnMonsterOnGroundBelow(snowman, new Point(-180, 15));
-            eim.setIntProperty("snowmanLevel", 1);
-            eim.dropMessage(5, "The snowman appeared on the field! Protect it using all means necessary!");
-
-            eim.setIntProperty("statusStg1", 0);
-            cm.dispose();
-
-        } else if (stg == 0) {
-            if (!cm.isEventLeader()) {
-                cm.sendOk("Please let your party leader talk to me for further details on the mission.");
-                cm.dispose();
-                return;
-            }
-
-            mapobj.broadcastStringMessage(5, "As the snowman grows to it's prime, the Scrooge appears!");
-            eim.getEm().getIv().invokeFunction("snowmanHeal", eim);
-
-            var boss = LifeFactory.getMonster(9400318 + difficulty);
-            mapobj.spawnMonsterOnGroundBelow(boss, new Point(-180, 15));
-            eim.setProperty("spawnedBoss", "true");
-
-            eim.setIntProperty("statusStg1", 1);
-            cm.dispose();
-        } else {
-            gift = cm.haveItem(4032092, 1);
-            if (gift) {
-                var optStr = generateSelectionMenu(generatePrizeString());
-                cm.sendSimple("Oh, you brought a #b#t4032092##k with you? That's nice, hold on a bit... Here's your Maplemas gift. Please select the one you'd like to receive:\r\n\r\n" + optStr);
-            } else if (eim.gridCheck(cm.getPlayer()) == -1) {
-                cm.sendNext("Here's your Maplemas gift. Enjoy~");
-            } else {
-                cm.sendOk("Happy Maplemas!!");
-                cm.dispose();
-            }
-        }
-
-    } else if (status == 2) {
-        if (gift) {
-            var selItems = prizeTree[selection];
-            if (cm.canHoldAll(selItems[0], selItems[1])) {
-                cm.gainItem(4032092, -1);
-                cm.gainItem(selItems[0][0], selItems[1][0]);
-
-                if (selection == 1) {
-                    var rnd = (Math.random() * 9) | 0;
-                    cm.gainItem(selItems[0][1] + rnd, selItems[1][1]);
-                } else {
-                    cm.gainItem(selItems[0][1], selItems[1][1]);
-                }
-            } else {
-                cm.sendOk("Please make sure you have room in your EQUIP and USE inventories before proceeding.");
-            }
-        } else {
-            if (eim.giveEventReward(cm.getPlayer(), difficulty)) {
-                eim.gridInsert(cm.getPlayer(), 1);
-            } else {
-                cm.sendOk("Please make sure you have room in your EQUIP, USE and ETC inventories before proceeding.");
-            }
-        }
-
+    var potion = selection == 0 ? 2000002 : 2000006;
+    var equip = selection == 0 ? 1002850 : pickSeraphim();
+    if (!cm.canHoldAll([potion, equip], [20, 1])) {
+        cm.sendOk("Please make sure you have room in your EQUIP and USE inventories before proceeding.");
         cm.dispose();
+        return;
     }
+
+    eim.gridInsert(cm.getPlayer(), 1);
+    cm.gainItem(potion, 20);
+    cm.gainItem(equip, 1, false, true, 3 * 24 * 60 * 60 * 1000);
+    cm.dispose();
+    cm.warp(cm.getMapId() + 1, 0);
 }
 
-function generatePrizeString() {
-    var strTree = [];
-
-    for (var i = 0; i < prizeTree.length; i++) {
-        var items = prizeTree[i][0];
-        var qtys = prizeTree[i][1];
-
-        var strSel = "";
-        for (var j = 0; j < items.length; j++) {
-            strSel += ("#i" + items[j] + "# #t" + items[j] + "#" + (qtys[j] > 1 ? (" : " + qtys[j]) : ""));
-        }
-
-        strTree.push(strSel);
-    }
-
-    return strTree;
-}
-
-function generateSelectionMenu(array) {
-    var menu = "";
-    for (var i = 0; i < array.length; i++) {
-        menu += "#L" + i + "#" + array[i] + "#l\r\n";
-    }
-    return menu;
+// a weapon of the player's own class
+function pickSeraphim() {
+    const ItemInformationProvider = Java.type('server.ItemInformationProvider');
+    var ii = ItemInformationProvider.getInstance();
+    var jobBit = 1 << (((cm.getJobId() / 100) | 0) % 10 - 1);
+    var fit = seraphim.filter(id => {
+        var reqJob = ii.getEquipStats(id).get("reqJob");
+        return reqJob == 0 || (reqJob & jobBit) != 0;
+    });
+    return fit[(Math.random() * fit.length) | 0];
 }
