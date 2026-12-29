@@ -10,6 +10,7 @@ var Ellinia_docked;
 var closeTime = 4 * 60 * 1000; //The time to close the gate
 var beginTime = 5 * 60 * 1000; //The time to begin the ride
 var rideTime = 10 * 60 * 1000; //The time that require move to destination
+var invasionEndTime = 9 * 60 * 1000; //The time the balrog ship leaves again
 var invasionStartTime = 3 * 60 * 1000; //The time to balrog ship approach
 var invasionDelayTime = 1 * 60 * 1000; //The time to balrog ship approach
 var invasionDelay = 5 * 1000; //The time that spawn balrog
@@ -18,6 +19,7 @@ function init() {
     closeTime = em.getTransportationTime(closeTime);
     beginTime = em.getTransportationTime(beginTime);
     rideTime = em.getTransportationTime(rideTime);
+    invasionEndTime = em.getTransportationTime(invasionEndTime);
     invasionStartTime = em.getTransportationTime(invasionStartTime);
     invasionDelayTime = em.getTransportationTime(invasionDelayTime);
 
@@ -63,6 +65,7 @@ function takeoff() {
     if (Math.random() < 0.42) {
         em.schedule("approach", (invasionStartTime + Math.trunc((Math.random() * invasionDelayTime))));
     }
+    em.schedule("invasionEnd", invasionEndTime);
     em.schedule("arrived", rideTime);
 }
 
@@ -73,8 +76,6 @@ function arrived() {
     Ellinia_Boat_Cabin.warpEveryone(Ellinia_docked.getId(), 1);
     Orbis_docked.broadcastShip(true);
     Ellinia_docked.broadcastShip(true);
-    Boat_to_Orbis.broadcastEnemyShip(false);
-    Boat_to_Ellinia.broadcastEnemyShip(false);
     Boat_to_Orbis.killAllMonsters();
     Boat_to_Ellinia.killAllMonsters();
     em.setProperty("haveBalrog", "false");
@@ -94,18 +95,25 @@ function approach() {
     }
 }
 
+// two of them come out of their ship, in the air
 function invasion() {
     const LifeFactory = Java.type('server.life.LifeFactory');
+    const Point = Java.type('java.awt.Point');
+    for (const [ship, x] of [[Boat_to_Ellinia, -590], [Boat_to_Orbis, 485]]) {
+        for (let i = 0; i < 2; i++) {
+            const balrog = LifeFactory.getMonster(8150000);
+            balrog.setPosition(new Point(x, -221));
+            ship.spawnMonster(balrog);
+        }
+    }
+}
 
-    var map1 = Boat_to_Ellinia;
-    var pos1 = new java.awt.Point(-538, 143);
-    map1.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8150000), pos1);
-    map1.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8150000), pos1);
-
-    var map2 = Boat_to_Orbis;
-    var pos2 = new java.awt.Point(339, 148);
-    map2.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8150000), pos2);
-    map2.spawnMonsterOnGroundBelow(LifeFactory.getMonster(8150000), pos2);
+function invasionEnd() {
+    if (em.getProperty("haveBalrog") == "true") {
+        em.setProperty("haveBalrog", "false");
+        Boat_to_Orbis.broadcastEnemyShip(false);
+        Boat_to_Ellinia.broadcastEnemyShip(false);
+    }
 }
 
 function cancelSchedule() {}
