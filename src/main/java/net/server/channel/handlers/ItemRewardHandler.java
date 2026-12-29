@@ -54,12 +54,18 @@ public final class ItemRewardHandler extends AbstractPacketHandler {
 
         ItemInformationProvider ii = ItemInformationProvider.getInstance();
         Pair<Integer, List<RewardItem>> rewards = ii.getItemReward(itemId);
-        for (RewardItem reward : rewards.getRight()) {
+        for (RewardItem reward : rewards.getRight()) {      // room for whatever may come out
             if (!InventoryManipulator.checkSpace(c, reward.itemid, reward.quantity, "")) {
                 c.sendPacket(PacketCreator.getShowInventoryFull());
-                break;
+                c.sendPacket(PacketCreator.enableActions());
+                return;
             }
-            if (Randomizer.nextInt(rewards.getLeft()) < reward.prob) {//Is it even possible to get an item with prob 1?
+        }
+
+        int roll = Randomizer.nextInt(rewards.getLeft());   // one of them, each by its share of all the chances
+        for (RewardItem reward : rewards.getRight()) {
+            roll -= reward.prob;
+            if (roll < 0) {
                 if (ItemConstants.getInventoryType(reward.itemid) == InventoryType.EQUIP) {
                     final Item item = ii.getEquipById(reward.itemid);
                     if (reward.period != -1) {
