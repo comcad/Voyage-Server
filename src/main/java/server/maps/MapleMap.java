@@ -147,6 +147,7 @@ public class MapleMap {
     private int timeLimit;
     private long mapTimer;
     private int decHP = 0;
+    private int decInterval = 0;
     private float recovery = 1.0f;
     private int protectItem = 0;
     private boolean town;
@@ -3714,6 +3715,14 @@ public class MapleMap {
 
     public void setHPDec(int delta) {
         decHP = delta;
+    }
+
+    public int getHPDecInterval() {
+        return decInterval;
+    }
+
+    public void setHPDecInterval(int interval) {
+        decInterval = interval;
     }
 
     public int getHPDecProtect() {

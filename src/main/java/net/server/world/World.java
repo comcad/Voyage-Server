@@ -1791,7 +1791,9 @@ public class World {
             
             if (!chr.isAwayFromWorld()) {
                 int c = e.getValue();
-                c = (c + 1) % YamlConfig.config.server.MAP_DAMAGE_OVERTIME_COUNT;
+                int interval = chr.getMap().getHPDecInterval();     // a few maps have their own pace
+                int count = interval > 0 ? Math.max(1, interval / YamlConfig.config.server.MAP_DAMAGE_OVERTIME_INTERVAL) : YamlConfig.config.server.MAP_DAMAGE_OVERTIME_COUNT;
+                c = (c + 1) % count;
                 playerHpDec.replace(chr, c);
 
                 if (c == 0) {
