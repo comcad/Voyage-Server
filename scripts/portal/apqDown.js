@@ -19,18 +19,9 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-/**
- * @Author Ronan
- */
+// The gate that is open in the 1st stage of the Amorian Challenge
 function enter(pi) {
-    var name = pi.getPortal().getName().substring(2, 4);
-    var gate = pi.getPlayer().getMap().getReactorByName("gate" + name);
-    if (gate != null && gate.getState() == 4) {
-        pi.playPortalSound();
-        pi.warp(670010600, "gt" + name + "PIB");
-        return true;
-    } else {
-        pi.message("The gate is not opened yet.");
-        return false;
-    }
+    pi.playPortalSound();
+    pi.warp(670010200, "st00");
+    return true;
 }

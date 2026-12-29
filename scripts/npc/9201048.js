@@ -17,76 +17,107 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-
 /**
- * @author: Ronan
- * @npc: Amos
- * @map: Entrance of Amorian Challenge (670010100)
- * @func: Amoria PQ
+ * Amos the Strong, Entrance of Amorian Challenge (670010100)
+ * Lets a party of six into the Amorian Challenge
+ * @author Ronan
  */
 
-var status = 0;
-var em = null;
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
+// What follows a menu, given the line picked
+var answer;
 
-function start() {
-    status = -1;
-    action(1, 0, 0);
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
+}
+
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else if (then) {
+        var next = then;
+        next();
+    } else {
+        cm.dispose();
+    }
+}
+
+function menu(lines, next) {
+    answer = next;
+    cm.sendSimple(lines);
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
-    } else {
-        if (mode == 0 && status == 0) {
+    } else if (answer) {
+        var next = answer;
+        answer = null;
+        if (mode == 0) {
             cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
         } else {
-            status--;
+            next(selection);
         }
+    } else {
+        told(mode);
+    }
+}
 
-        if (status == 0) {
-            em = cm.getEventManager("AmoriaPQ");
-            if (em == null) {
-                cm.sendOk("The Amoria PQ has encountered an error.");
+function start() {
+    menu("Okay. What would you like to do?\r\n#b#L0# I'd like to start the Party Quest.#l\r\n#L1# Please get us out of here!#l#k", function (choice) {
+        if (choice == 1) {
+            tell("Hmm... Well, see you next time. Bye~!", function () {
+                cm.warp(670010000, "st00");
                 cm.dispose();
-                return;
-            } else if (cm.isUsingOldPqNpcStyle()) {
-                action(1, 0, 0);
-                return;
-            }
-
-            cm.sendSimple("#e#b<Party Quest: Amorian Challenge>\r\n#k#n" + em.getProperty("party") + "\r\n\r\nIf you're brave enough to attempt the Amorian Challenge, join with others like you and let your #bparty leader#k talk to me. If a party filled with whole married couples register to the challenge, better prizes awaits there.#b\r\n#L0#I want to participate in the party quest.\r\n#L1#I would like to " + (cm.getPlayer().isRecvPartySearchInviteEnabled() ? "disable" : "enable") + " Party Search.\r\n#L2#I would like to hear more details.");
-        } else if (status == 1) {
-            if (selection == 0) {
-                if (cm.getParty() == null) {
-                    cm.sendOk("You can participate in the party quest only if you are in a party.");
-                    cm.dispose();
-                } else if (!cm.isLeader()) {
-                    cm.sendOk("Your party leader must talk to me to start this party quest.");
-                    cm.dispose();
-                } else {
-                    var eli = em.getEligibleParty(cm.getParty());
-                    if (eli.size() > 0) {
-                        if (!em.startInstance(cm.getParty(), cm.getPlayer().getMap(), 1)) {
-                            cm.sendOk("Another party has already entered the #rParty Quest#k in this channel. Please try another channel, or wait for the current party to finish.");
-                        }
-                    } else {
-                        cm.sendOk("You cannot start this party quest yet, because either your party is not in the range size, some of your party members are not eligible to attempt it or they are not in this map. If you're having trouble finding party members, try Party Search.");
-                    }
-
-                    cm.dispose();
-                }
-            } else if (selection == 1) {
-                var psState = cm.getPlayer().toggleRecvPartySearchInvite();
-                cm.sendOk("Your Party Search status is now: #b" + (psState ? "enabled" : "disabled") + "#k. Talk to me whenever you want to change it back.");
-                cm.dispose();
-            } else {
-                cm.sendOk("#e#b<Party Quest: Amorian Challenge>#k#n\r\nI am Amos, hoster of the well-round famed Amorian Challenge. The instance consist of many team puzzles, where cooperation is the fundamental key for progress. Team up with other players to attempt for the bonus stage, where many goodies can be obtained at the end of the instance. If an all-couple party is formed, they can get even better prizes on the extra bonus stage.");
-                cm.dispose();
-            }
+            });
+        } else if (cm.getParty() != null && !cm.isLeader()) {
+            tell("How about you and your party members collectively beating a quest? Here you'll find obstacles and problems where you won't be able to beat it unless with great teamwork. If you want to try it, please tell the #bleader of your party#k to talk to me.");
+        } else if (cm.getParty() == null) {
+            tell("You are not in the party. You only can do this quest when you are in the party.");
+        } else {
+            tell("Good, the leader of the party is here. Now, are you and your party members ready for this? I'll send you guys now to the entrance of the Amoria Party Quest. Best of luck to each and every one of you!", enter);
         }
+    });
+}
+
+function enter() {
+    var em = cm.getEventManager("AmoriaPQ"), party = cm.getParty();
+    if (em == null || party == null) {
+        tell("Due to unknown reason, I can't let your party go in. Please try again later.");
+        return;
+    }
+
+    var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+    if (party.getMembers().size() != 6 || here.size() != 6) {
+        tell("Your party is not a party of 6. Please come back when you have 6 party members.");
+    } else if (here.stream().anyMatch(member => member.getLevel() < 40)) {
+        tell("Someone in your party does not have a level over 40. Please double-check.");
+    } else if (em.getEligibleParty(party).size() == 0) {
+        tell("Due to unknown reason, I can't let your party go in. Please try again later.");
+    } else if (!em.startInstance(party, cm.getPlayer().getMap(), 1)) {
+        tell("Some other party has already gotten in to try clearing the quest. Please try again later.");
+    } else {
+        cm.dispose();
     }
 }

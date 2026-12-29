@@ -21,6 +21,6 @@
 */
 function enter(pi) {
     pi.playPortalSound();
-    pi.warp(670010400, 0);
+    pi.warp(670010400, "st00");
     return true;
 }

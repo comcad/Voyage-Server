@@ -24,8 +24,8 @@
  */
 
 var isPq = true;
-var onlyMarriedPlayers = true;
-var minPlayers = 6, maxPlayers = 6;
+var minPlayers = 6, maxPlayers = 6;    // to start
+var stayPlayers = 1;       // with fewer than this the run is over
 var minLevel = 40, maxLevel = 255;
 var entryMap = 670010200;
 var exitMap = 670011000;
@@ -64,11 +64,6 @@ function setEventRequirements() {
         reqStr += minLevel;
     }
 
-    reqStr += "\r\n    At least 1 of both genders";
-    if (onlyMarriedPlayers) {
-        reqStr += "\r\n    All married";
-    }
-
     reqStr += "\r\n    Time limit: ";
     reqStr += eventTime + " minutes";
 
@@ -94,8 +89,7 @@ function setEventRewards(eim) {
 
 function getEligibleParty(party) {      //selects, from the given party, the team that is allowed to attempt this event
     var eligible = [];
-    var hasLeader = false, hasNotMarried = false;
-    var mask = 0;
+    var hasLeader = false;
 
     if (party.size() > 0) {
         var partyList = party.toArray();
@@ -107,20 +101,12 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
                 if (ch.isLeader()) {
                     hasLeader = true;
                 }
-                if (!ch.getPlayer().isMarried()) {
-                    hasNotMarried = true;
-                }
                 eligible.push(ch);
-
-                mask |= (1 << ch.getPlayer().getGender());
             }
         }
     }
 
-    if (!(hasLeader && eligible.length >= minPlayers && eligible.length <= maxPlayers && mask == 3)) {
-        eligible = [];
-    }
-    if (onlyMarriedPlayers && hasNotMarried) {
+    if (!(hasLeader && eligible.length >= minPlayers && eligible.length <= maxPlayers)) {
         eligible = [];
     }
     return Java.to(eligible, Java.type('net.server.world.PartyCharacter[]'));
@@ -130,15 +116,9 @@ function setup(level, lobbyid) {
     var eim = em.newInstance("Amoria" + lobbyid);
     eim.setProperty("level", level);
 
-    eim.setProperty("marriedGroup", 0);
-    eim.setProperty("missCount", 0);
-    eim.setProperty("statusStg1", -1);
-    eim.setProperty("statusStg2", -1);
-    eim.setProperty("statusStg3", -1);
-    eim.setProperty("statusStg4", -1);
-    eim.setProperty("statusStg5", -1);
-    eim.setProperty("statusStg6", -1);
-    eim.setProperty("statusStgBonus", 0);
+    eim.setProperty("tries", 0);
+    eim.setProperty("first", 0);
+    eim.setProperty("firstMate", 0);
 
     eim.getInstanceMap(670010200).resetPQ(level);
     eim.getInstanceMap(670010300).resetPQ(level);
@@ -151,23 +131,8 @@ function setup(level, lobbyid) {
     eim.getInstanceMap(670010750).resetPQ(level);
     eim.getInstanceMap(670010800).resetPQ(level);
 
-    eim.getInstanceMap(670010200).toggleDrops();
-    eim.getInstanceMap(670010300).toggleDrops();
-    eim.getInstanceMap(670010301).toggleDrops();
-    eim.getInstanceMap(670010302).toggleDrops();
-
     eim.getInstanceMap(670010200).instanceMapForceRespawn();
     eim.getInstanceMap(670010500).instanceMapForceRespawn();
-
-    eim.getInstanceMap(670010750).shuffleReactors();
-    eim.getInstanceMap(670010800).shuffleReactors();
-
-    var mapObj = eim.getInstanceMap(670010700);
-
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    const Point = Java.type('java.awt.Point');
-    var mobObj = LifeFactory.getMonster(9400536);
-    mapObj.spawnMonsterOnGroundBelow(mobObj, new Point(942, 478));
 
     respawnStages(eim);
 
@@ -178,26 +143,7 @@ function setup(level, lobbyid) {
     return eim;
 }
 
-function isTeamAllCouple(eim) {     // everyone partner of someone on the team
-    var eventPlayers = eim.getPlayers();
-
-    for (var iterator = eventPlayers.iterator(); iterator.hasNext();) {
-        var chr = iterator.next();
-
-        var pid = chr.getPartnerId();
-        if (pid <= 0 || eim.getPlayerById(pid) == null) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-function afterSetup(eim) {
-    if (isTeamAllCouple(eim)) {
-        eim.setIntProperty("marriedGroup", 1);
-    }
-}
+function afterSetup(eim) {}
 
 function respawnStages(eim) {}
 
@@ -207,11 +153,7 @@ function playerEntry(eim, player) {
 }
 
 function scheduledTimeout(eim) {
-    if (eim.getIntProperty("statusStg6") == 1) {
-        eim.warpEventTeam(exitMap);
-    } else {
-        end(eim);
-    }
+    end(eim);
 }
 
 function playerUnregistered(eim, player) {}
@@ -229,7 +171,7 @@ function playerLeft(eim, player) {
 
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+        if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
             eim.unregisterPlayer(player);
             end(eim);
         } else {
@@ -248,7 +190,7 @@ function changedLeader(eim, leader) {
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) { // player presses ok on the death pop up.
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -257,7 +199,7 @@ function playerRevive(eim, player) { // player presses ok on the death pop up.
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(true, stayPlayers, player)) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -266,7 +208,7 @@ function playerDisconnected(eim, player) {
 }
 
 function leftParty(eim, player) {
-    if (eim.isEventTeamLackingNow(false, minPlayers, player)) {
+    if (eim.isEventTeamLackingNow(false, stayPlayers, player)) {
         end(eim);
     } else {
         playerLeft(eim, player);

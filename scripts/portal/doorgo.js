@@ -19,8 +19,16 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+// A door of the run in the Amorian Challenge: open once it has been broken (gt03PCS behind gate03, to gt03PIB)
 function enter(pi) {
+    var number = pi.getPortal().getName().substring(2, 4);
+    var gate = pi.getPlayer().getMap().getReactorByName("gate" + number);
+
+    if (gate == null || gate.getState() != 4) {
+        pi.message("This portal is not available now");
+        return false;
+    }
     pi.playPortalSound();
-    pi.warp(670010302, 0);
+    pi.warp(670010600, "gt" + number + "PIB");
     return true;
 }

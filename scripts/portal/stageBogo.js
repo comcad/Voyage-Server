@@ -19,13 +19,14 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-
-/*
-    Stage Bonus - Amoria PQ
-    @Author Ronan
-*/
+/* @author Ronan */
+// The way out of the hunting grounds for couples in the Amorian Challenge, back up to Amos
 function enter(pi) {
+    var eim = pi.getEventInstance();
+    if (eim != null) {
+        eim.setProperty("hunted", "true");
+    }
     pi.playPortalSound();
-    pi.warp(670010800, 0);
+    pi.warp(670010750, "st00");
     return true;
 }

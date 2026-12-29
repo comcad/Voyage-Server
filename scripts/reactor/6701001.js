@@ -20,19 +20,12 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* @Author Ronan
- * 
- * Box - bonus for couples
- * 
-*/
+/*
+ * A box in the hunting grounds for couples (Amorian Challenge)
+ * @author Ronan
+ */
 
 function act() {
-    var startId = 9400523;
-    var mobObj, mapObj = rm.getMap();
-
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    for (var i = 0; i < 7; i++) {
-        mobObj = LifeFactory.getMonster(startId + Math.floor(Math.random() * 3));
-        mapObj.spawnMonsterOnGroundBelow(mobObj, rm.getReactor().getPosition());
-    }
+    rm.spawnMonster(9400530, 5);
+    rm.mapMessage(6, "The monsters are summoned.");
 }
