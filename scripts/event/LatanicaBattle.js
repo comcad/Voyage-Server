@@ -34,7 +34,6 @@ var clearMap = 541010110;
 var minMapId = 541010100;
 var maxMapId = 541010100;
 
-var eventTime = 10;     // 10 minutes
 
 const maxLobbies = 1;
 
@@ -63,8 +62,6 @@ function setEventRequirements() {
         reqStr += minLevel;
     }
 
-    reqStr += "\r\n    Time limit: ";
-    reqStr += eventTime + " minutes";
 
     em.setProperty("party", reqStr);
 }
@@ -119,7 +116,6 @@ function setup(level, lobbyid) {
     eim.getInstanceMap(541010100).resetPQ(level);
 
     respawnStages(eim);
-    eim.startEventTimer(eventTime * 60000);
     setEventRewards(eim);
     setEventExclusives(eim);
     return eim;
@@ -221,7 +217,6 @@ function giveRandomEventReward(eim, player) {
 }
 
 function clearPQ(eim) {
-    eim.stopEventTimer();
     eim.setEventCleared();
 }
 
@@ -234,6 +229,7 @@ function monsterKilled(mob, eim) {
     if (isLatanica(mob)) {
         eim.showClearEffect();
         eim.clearPQ();
+        eim.getInstanceMap(entryMap).resetReactors();    // another White Essence calls him again
     }
 }
 
