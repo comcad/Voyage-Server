@@ -156,6 +156,10 @@ public class MapFactory {
         for (Data portal : mapData.getChildByPath("portal")) {
             map.addPortal(portalFactory.makePortal(DataTool.getInt(portal.getChildByPath("pt")), portal));
         }
+        Data user = mapData.getChildByPath("user");
+        if (user != null) {
+            map.setForcedStats(new ForcedStats(user));
+        }
         Data timeMob = infoData.getChildByPath("timeMob");
         if (timeMob != null) {
             map.setTimeMob(DataTool.getInt(timeMob.getChildByPath("id")), DataTool.getString(timeMob.getChildByPath("message")));

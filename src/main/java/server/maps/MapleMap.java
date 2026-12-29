@@ -155,6 +155,7 @@ public class MapleMap {
     private boolean dropsOn = true;
     private String onFirstUserEnter;
     private String onUserEnter;
+    private ForcedStats forcedStats = null;
     private int fieldType;
     private int fieldLimit = 0;
     private int mobCapacity = -1;
@@ -2509,6 +2510,11 @@ public class MapleMap {
         chr.sendPacket(PacketCreator.resetForcedStats());
         if (MapId.isGodlyStatMap(mapid)) {
             chr.sendPacket(PacketCreator.aranGodlyStats());
+        } else if (forcedStats != null) {
+            Packet stats = forcedStats.getPacket(chr);
+            if (stats != null) {
+                chr.sendPacket(stats);
+            }
         }
         if (chr.getEventInstance() != null && chr.getEventInstance().isTimerStarted()) {
             chr.sendPacket(PacketCreator.getClock((int) (chr.getEventInstance().getTimeLeft() / 1000)));
@@ -3800,6 +3806,10 @@ public class MapleMap {
 
     public boolean isOxQuiz() {
         return isOxQuiz;
+    }
+
+    public void setForcedStats(ForcedStats forcedStats) {
+        this.forcedStats = forcedStats;
     }
 
     public void setOnUserEnter(String onUserEnter) {

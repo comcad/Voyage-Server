@@ -7672,6 +7672,29 @@ public class PacketCreator {
         return p;
     }
 
+    /** Stats a map holds you to: ten shorts, then bytes from speed on. 0 leaves one alone. */
+    public static Packet setForcedStats(int[] stats) {
+        OutPacket p = OutPacket.create(SendOpcode.FORCED_STAT_SET);
+        int mask = 0;
+        for (int i = 0; i < stats.length; i++) {
+            if (stats[i] != 0) {
+                mask |= 1 << i;
+            }
+        }
+        p.writeInt(mask);
+        for (int i = 0; i < stats.length; i++) {
+            if (stats[i] == 0) {
+                continue;
+            }
+            if (i < 10) {
+                p.writeShort(stats[i]);
+            } else {
+                p.writeByte(stats[i]);
+            }
+        }
+        return p;
+    }
+
     public static Packet resetForcedStats() {
         return OutPacket.create(SendOpcode.FORCED_STAT_RESET);
     }
