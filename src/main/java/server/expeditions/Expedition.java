@@ -99,7 +99,7 @@ public class Expedition {
     private final List<String> bossLogs;
     private ScheduledFuture<?> schedule;
     private final Map<Integer, String> members = new ConcurrentHashMap<>();
-    private final List<Integer> banned = new CopyOnWriteArrayList<>();
+    private final Map<Integer, String> banned = new ConcurrentHashMap<>();
     private long startTime;
     private final Properties props = new Properties();
     private final boolean silent;
@@ -208,7 +208,7 @@ public class Expedition {
         if (!registering) {
             return "Sorry, this expedition is already underway. Registration is closed!";
         }
-        if (banned.contains(player.getId())) {
+        if (banned.containsKey(player.getId())) {
             return "Sorry, you've been banned from this expedition by #b" + leader.getName() + "#k.";
         }
         if (members.size() >= this.getMaxSize()) { //Would be a miracle if anybody ever saw this
@@ -232,7 +232,7 @@ public class Expedition {
         if (!registering) {
             return 1; //"Sorry, this expedition is already underway. Registration is closed!";
         }
-        if (banned.contains(player.getId())) {
+        if (banned.containsKey(player.getId())) {
             return 2; //"Sorry, you've been banned from this expedition by #b" + leader.getName() + "#k.";
         }
         if (members.size() >= this.getMaxSize()) { //Would be a miracle if anybody ever saw this
@@ -274,10 +274,19 @@ public class Expedition {
         return false;
     }
 
+    /** For one who may not be online. */
+    public void removeMember(int cid) {
+        members.remove(cid);
+        Character chr = startMap.getWorldServer().getPlayerStorage().getCharacterById(cid);
+        if (chr != null) {
+            chr.sendPacket(PacketCreator.removeClock());
+        }
+    }
+
     public void ban(Entry<Integer, String> chr) {
         int cid = chr.getKey();
-        if (!banned.contains(cid)) {
-            banned.add(cid);
+        if (!banned.containsKey(cid)) {
+            banned.put(cid, chr.getValue());
             members.remove(cid);
 
             if (!silent) {
@@ -295,6 +304,19 @@ public class Expedition {
                 }
             }
         }
+    }
+
+    /** One who was banned may register again. */
+    public void unban(int cid) {
+        banned.remove(cid);
+    }
+
+    public boolean isBanned(Character player) {
+        return banned.containsKey(player.getId());
+    }
+
+    public List<Entry<Integer, String>> getBannedList() {
+        return new LinkedList<>(new HashMap<>(banned).entrySet());
     }
 
     public void monsterKilled(Character chr, Monster mob) {

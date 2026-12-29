@@ -217,6 +217,12 @@ public class ExpeditionBossLog {
         }
     }
 
+    /** How often this boss was tried since the last reset. */
+    public static int countAttempts(int cid, String type) {
+        BossLogEntry boss = BossLogEntry.getBossEntryByName(type);
+        return boss == null ? 0 : countPlayerEntries(cid, boss);
+    }
+
     public static boolean attemptBoss(int cid, int channel, Expedition exped, boolean log) {
         if (!YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
             return true;

@@ -417,8 +417,9 @@ public class EventInstanceManager {
     private void registerExpeditionTeam(Expedition exped, int recruitMap) {
         expedition = exped;
 
+        boolean leaderFirst = "1".equals(getProperty("leaderFirst"));     // the others follow by themselves
         for (Character chr : exped.getActiveMembers()) {
-            if (chr.getMapId() == recruitMap) {
+            if (chr.getMapId() == recruitMap && (!leaderFirst || exped.isLeader(chr))) {
                 registerPlayer(chr);
             }
         }
