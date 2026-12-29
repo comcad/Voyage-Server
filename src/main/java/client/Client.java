@@ -1066,6 +1066,9 @@ public class Client extends ChannelInboundHandlerAdapter {
                     if (YamlConfig.config.server.INSTANT_NAME_CHANGE) {
                         player.doPendingNameChange();
                     }
+                    if (player.getMap() != null && player.getMap().getCharacterById(player.getId()) == player) {
+                        player.getMap().removePlayer(player);   // an event moved them to another map meanwhile
+                    }
                     clear();
                 } else {
                     getChannelServer().removePlayer(player);

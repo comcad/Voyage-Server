@@ -1760,6 +1760,10 @@ public class Character extends AbstractCharacterObject {
             setPosition(pos);
             standingFh = 0;   // a new map: no foothold known until they move on it
             map.addPlayer(this);
+            if (client.getChannelServer().getPlayerStorage().getCharacterById(getId()) == null) {
+                map.removePlayer(this);     // they signed out while being moved here
+                return;
+            }
             visitMap(map);
 
             prtLock.lock();
