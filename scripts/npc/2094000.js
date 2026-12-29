@@ -31,7 +31,7 @@ function start() {
     if (party == null || !cm.isLeader()) {
         cm.sendOk("I need your representative to talk to me.");
     } else {
-        var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+        var here = party.getMembers().stream().filter(member => member.isOnline() && member.getMapId() == cm.getMapId()).toList();
         if (here.size() < 3) {
             cm.sendOk("The party you're in does not consist of more than 3 members, which is the minimum to participate in this quest. Please acquire more party members.");
         } else if (here.stream().anyMatch(member => member.getLevel() < 55 || member.getLevel() > 100)) {
