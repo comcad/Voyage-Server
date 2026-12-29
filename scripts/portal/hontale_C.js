@@ -20,31 +20,23 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* Portal for the LightBulb Map...
+/*
+    Cave of Choice: the flower's light says where it goes
+ * @author Jvlaple
+ * @author Ronan
+ */
 
-**hontale_c.js
-@author Jvlaple
-@author Ronan
-*/
 function enter(pi) {
-    if (pi.isEventLeader() == true) {
-        var eim = pi.getPlayer().getEventInstance();
-        var target;
-        var theWay = pi.getMap().getReactorByName("light").getState();
-        if (theWay == 1) {
-            target = 240050300; //light
-        } else if (theWay == 3) {
-            target = 240050310; //dark
-        } else {
-            pi.playerMessage(5, "Hit the Lightbulb to determine your fate!");
-            return false;
-        }
-
-        pi.playPortalSound();
-        eim.warpEventTeam(target);
-        return true;
-    } else {
-        pi.playerMessage(6, "You are not the party leader. Only the party leader may proceed through this portal.");
+    var light = pi.getMap().getReactorByName("light").getState();
+    if (light != 1 && light != 3) {
+        pi.getPlayer().dropMessage(5, "Your access is blocked by invisible power.");
         return false;
     }
+    if (!pi.isPartyLeader()) {
+        pi.getPlayer().dropMessage(5, "The party leader can decide the direction.");
+        return false;
+    }
+    pi.getMap().dropMessage(6, light == 1 ? "You are moved to the cave of light." : "You are moved to the cave of darkness.");
+    pi.getMap().warpEveryone(light == 1 ? 240050300 : 240050310, 0);
+    return true;
 }

@@ -20,11 +20,16 @@
 */
 
 /*
-Leave the Cave of Life - Entrance Map and go back to the Peak of the Big Nest (240040600) should probably cancel the HT morph buff
+    Cave Entrance: back to the Peak of the Big Nest, without the dragon's looks
 */
 
+const BuffStat = Java.type('client.BuffStat');
+
 function enter(pi) {
+    if (pi.getPlayer().getBuffSource(BuffStat.MORPH) == 2210003) {
+        pi.getPlayer().cancelBuffStats(BuffStat.MORPH);
+    }
     pi.playPortalSound();
-    pi.warp(240040600, 4);
+    pi.warp(240040600, "east00");
     return true;
 }

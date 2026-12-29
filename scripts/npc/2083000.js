@@ -19,52 +19,29 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*The encrypted slate
- *@author Jvlaple <eat268@hotmail.com>
+/* Encrypted Slate of the Squad
+ *
+ * Cave Entrance (240050000): the short way for a party whose leader has the Certificate of the Dragon Squad
+ * @author Jvlaple <eat268@hotmail.com>
  */
 
-var status = 0;
-
 function start() {
-    status = -1;
-    action(1, 0, 0);
-}
-
-function action(mode, type, selection) {
-    if (mode == -1) {
+    if (!cm.isPartyLeader()) {
+        cm.sendOk("Please proceed through the Party Leader.");
+        cm.dispose();
+    } else if (!cm.haveItem(4001086)) {
+        cm.sendOk("You can't read the words on the slate. You have no idea where to use it.");
         cm.dispose();
     } else {
-        if (mode == 0 && status == 0) {
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-        if (status == 0) {
-            const YamlConfig = Java.type('config.YamlConfig');
-            if (cm.haveItem(4001086)) {
-                cm.sendYesNo("Do you want to access #b#m240050400##k right now?");
-            } else if (YamlConfig.config.server.USE_ENABLE_SOLO_EXPEDITIONS) {
-                if (canBypassHTPQ()) {
-                    cm.sendYesNo("Do you want to access #b#m240050400##k right now?");
-                } else {
-                    cm.sendOk("Those who don't have the #r#t4001086##k must prove their valor before challenging #bHorntail#k. Come here holding the #r3 certificates#k that proves you're worthy to || the task.");    // NPC picture is so long it goes through some section of text, || to fill up that space
-                    cm.dispose();
-                }
-            } else {
-                cm.sendOk("Those who don't have the #r#t4001086##k must prove their valor before challenging #bHorntail#k.");
-                cm.dispose();
-            }
-        } else {
-            cm.warp(240050400);
-            cm.dispose();
-        }
+        cm.sendYesNo("The letters on the slate glitter and the backdoor opens. Do you want to go to the secret path?");
     }
 }
 
-function canBypassHTPQ() {
-    return cm.haveItem(4001083) && cm.haveItem(4001084) && cm.haveItem(4001085);
+function action(mode, type, selection) {
+    if (mode == 0) {
+        cm.sendOk("If you want to move, talk to me again.");
+    } else if (mode == 1) {
+        cm.warpParty(240050400);
+    }
+    cm.dispose();
 }

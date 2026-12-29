@@ -19,8 +19,14 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+
+/*
+    The Road in Between: on to the entrance of Horntail's Cave
+*/
+
 function enter(pi) {
+    [4001087, 4001088, 4001089, 4001090, 4001091, 4001092, 4001093].forEach(key => pi.removeAll(key));
     pi.playPortalSound();
-    pi.warp(240050400, "sp");
+    pi.warp(240050400, 0);
     return true;
 }

@@ -75,6 +75,10 @@
         <sqlFile path="db/data/270-zakum-boxes.sql"/>
     </changeSet>
 
+    <changeSet id="271" author="voyage">
+        <sqlFile path="db/data/271-horntail-maze-keys.sql"/>
+    </changeSet>
+
     <changeSet id="280" author="voyage">
         <sqlFile path="db/data/280-showa-boss.sql"/>
     </changeSet>

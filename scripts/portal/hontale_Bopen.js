@@ -20,104 +20,30 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* The five caves
+/*
+    The five rooms of the maze: the way on takes everybody in the room along
  * @author Jvlaple
  */
+
 function enter(pi) {
-    var nextMap;
-    var eim;
-    var target;
-    var targetPortal;
-    var avail;
+    var eim = pi.getEventInstance(), room = pi.getMapId() - 240050100;
+    if (eim == null) {
+        return false;
+    }
 
-    if (pi.getPlayer().getMapId() == 240050101) {
-        nextMap = 240050102;
-        eim = pi.getPlayer().getEventInstance();
-        target = eim.getMapInstance(nextMap);
-        targetPortal = target.getPortal("sp");
-        // only let people through if the eim is ready
-        avail = eim.getProperty("1stageclear");
-        if (avail == null) {
-            // do nothing; send message to player
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
+    if (room == 5) {
+        if (!pi.haveItem(4001092)) {
+            pi.getPlayer().dropMessage(5, "You need the power of the red key to move.");
             return false;
-        } else {
-            pi.playPortalSound();
-            pi.getPlayer().changeMap(target, targetPortal);
-            return true;
         }
-    } else if (pi.getPlayer().getMapId() == 240050102) {
-        nextMap = 240050103;
-        eim = pi.getPlayer().getEventInstance();
-        target = eim.getMapInstance(nextMap);
-        targetPortal = target.getPortal("sp");
-        // only let people through if the eim is ready
-        avail = eim.getProperty("2stageclear");
-        if (avail == null) {
-            // do nothing; send message to player
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
+        pi.getMap().dropMessage(6, "You are moved to somewhere by the power of the red key.");
+        pi.getMap().warpEveryone(240050100, 0);
+    } else {
+        if (eim.getProperty("Bdoor" + room) != "1") {
+            pi.getPlayer().dropMessage(5, "The portal doesn't work now.");
             return false;
-        } else {
-            pi.playPortalSound();
-            pi.getPlayer().changeMap(target, targetPortal);
-            return true;
         }
-    } else if (pi.getPlayer().getMapId() == 240050103) {
-        nextMap = 240050104;
-        eim = pi.getPlayer().getEventInstance();
-        target = eim.getMapInstance(nextMap);
-        targetPortal = target.getPortal("sp");
-        // only let people through if the eim is ready
-        avail = eim.getProperty("3stageclear");
-        if (avail == null) {
-            // do nothing; send message to player
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
-            return false;
-        } else {
-            pi.playPortalSound();
-            pi.getPlayer().changeMap(target, targetPortal);
-            return true;
-        }
-    } else if (pi.getPlayer().getMapId() == 240050104) {
-        nextMap = 240050105;
-        eim = pi.getPlayer().getEventInstance();
-        target = eim.getMapInstance(nextMap);
-        targetPortal = target.getPortal("sp");
-        // only let people through if the eim is ready
-        avail = eim.getProperty("4stageclear");
-        if (avail == null) {
-            // do nothing; send message to player
-            pi.getPlayer().dropMessage(6, "Horntail\'s Seal is Blocking this Door.");
-            return false;
-        } else {
-            pi.playPortalSound();
-            pi.getPlayer().changeMap(target, targetPortal);
-            return true;
-        }
-    } else if (pi.getPlayer().getMapId() == 240050105) {
-        nextMap = 240050100;
-        eim = pi.getPlayer().getEventInstance();
-        target = eim.getMapInstance(nextMap);
-        targetPortal = target.getPortal("st00");
-
-        avail = eim.getProperty("5stageclear");
-        if (avail == null) {
-            if (pi.haveItem(4001092) && pi.isEventLeader()) {
-                eim.showClearEffect();
-                pi.getPlayer().dropMessage(6, "The leader's key break the seal for a flash...");
-                pi.playPortalSound();
-                pi.getPlayer().changeMap(target, targetPortal);
-                eim.setIntProperty("5stageclear", 1);
-                return true;
-            } else {
-                pi.getPlayer().dropMessage(6, "Horntail\'s Seal is blocking this door. Only the leader with the key can lift this seal.");
-                return false;
-            }
-        } else {
-            pi.playPortalSound();
-            pi.getPlayer().changeMap(target, targetPortal);
-            return true;
-        }
+        pi.getMap().warpEveryone(240050101 + room, 0);
     }
     return true;
 }

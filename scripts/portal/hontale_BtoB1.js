@@ -21,20 +21,18 @@
 */
 
 /*
-@Author Jvlaple
-*/
+    Room of Maze: into the first room, for one crystal key each
+ * @author Jvlaple
+ */
 
 function enter(pi) {
-    if (pi.getMap().countPlayers() == 1) {
-        pi.getPlayer().dropMessage(6, "As the last player on this map, you are compelled to wait for the incoming keys.");
+    if (!pi.haveItem(4001087)) {
+        pi.getPlayer().dropMessage(5, "Only those who have the crystal of the first maze room can pass through this portal.");
         return false;
-    } else {
-        if (pi.haveItem(4001087)) {
-            pi.getPlayer().dropMessage(6, "You cannot pass to the next map holding the 1st Crystal Key in your inventory.");
-            return false;
-        }
-        pi.playPortalSound();
-        pi.warp(240050101, 0);
-        return true;
     }
+    pi.removeAll(4001087);
+    pi.playPortalSound();
+    pi.warp(240050101, 0);
+    pi.getPlayer().dropMessage(5, "You are moved to somewhere by the power of the crystal in the first maze room.");
+    return true;
 }

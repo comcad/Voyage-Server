@@ -19,49 +19,36 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-//@Author Moogra, Ronan
-//Fixed grammar, javascript syntax
 
-var status = 0;
-var price = 100000;
+/* Keroben
+ *
+ * Leafre - Peak of the Big Nest (240040700), before the Cave of Life
+ * Lets in only those who look like a dragon, and throws everybody else back
+ * @author Moogra, Ronan
+ */
 
-function isTransformed(ch) {
-    const BuffStat = Java.type('client.BuffStat');
-    return ch.getBuffSource(BuffStat.MORPH) == 2210003;
-}
+const BuffStat = Java.type('client.BuffStat');
+var brother;
 
 function start() {
-    if (!(isTransformed(cm.getPlayer()) || cm.haveItem(4001086))) {
-        cm.sendOk("This is the cave of the mighty Horntail, supreme ruler of the Leafre Canyons. Only those #bdeemed worthy#k to meet him can pass here, #boutsiders#k are not welcome. Get lost!");
-        cm.dispose();
-        return;
+    var player = cm.getPlayer();
+    brother = player.getBuffSource(BuffStat.MORPH) == 2210003;
+    if (brother) {
+        cm.sendNext("Oh, my Brother! Don't worry about human's invasion. I'll protect you all. Come in.");
+    } else {
+        player.addHP(-Math.min(500, player.getHp() - 1));
+        cm.sendNext("That's far enough, human! No one is allowed beyond this point. Get away from here!");
     }
-
-    cm.sendSimple("Welcome to Cave of Life - Entrance ! Would you like to go inside and fight #rHorntail#k ? If you want to fight him, you may might need some #b#v2000005##k, so you can recover some HP if you have been hit by #rHorntail#k.\r\n#L1#I would like to buy 10 for 100,000 Mesos!#l\r\n\#L2#No thanks, let me in now!#l");
 }
 
 function action(mode, type, selection) {
-    if (mode < 1) {
-        cm.dispose();
-    } else if (selection == 1) {
-        if (cm.getMeso() >= price) {
-            if (!cm.canHold(2000005)) {
-                cm.sendOk("Sorry, you don't have a slot on your inventory for the item!");
-            } else {
-                cm.gainMeso(-price);
-                cm.gainItem(2000005, 10);
-                cm.sendOk("Thank you for buying the potion. Use it as well!");
-            }
-        } else {
-            cm.sendOk("Sorry, you don't have enough mesos to buy them!");
-        }
-        cm.dispose();
-    } else if (selection == 2) {
-        if (cm.getLevel() > 99) {
+    if (mode == 1) {
+        if (brother) {
             cm.warp(240050000, 0);
+            cm.getPlayer().cancelBuffStats(BuffStat.MORPH);
         } else {
-            cm.sendOk("I'm sorry. You need to be atleast level 100 or above to enter.");
+            cm.warp(240040600, "st00");
         }
-        cm.dispose();
     }
+    cm.dispose();
 }

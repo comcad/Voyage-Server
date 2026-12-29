@@ -24,17 +24,17 @@
  */
 
 var isPq = true;
-var minPlayers = 6, maxPlayers = 6;
-var minLevel = 120, maxLevel = 255;
+var minPlayers = 1, maxPlayers = 6;
+var minLevel = 80, maxLevel = 255;
 var entryMap = 240050100;
-var exitMap = 240050000;
+var exitMap = 240050500;
 var recruitMap = 240050000;
-var clearMap = 240050400;
+var clearMap = 240050600;
 
 var minMapId = 240050100;
 var maxMapId = 240050310;
 
-var eventTime = 25;     // 25 minutes
+var eventTime = 30;     // 30 minutes
 
 const maxLobbies = 1;
 
@@ -115,7 +115,6 @@ function setup(level, lobbyid) {
     var eim = em.newInstance("PreHorntail" + lobbyid);
     eim.setProperty("level", level);
 
-    eim.getInstanceMap(240050000).resetPQ(level);
     eim.getInstanceMap(240050100).resetPQ(level);
     eim.getInstanceMap(240050101).resetPQ(level);
     eim.getInstanceMap(240050102).resetPQ(level);
@@ -142,7 +141,11 @@ function setup(level, lobbyid) {
 
 function afterSetup(eim) {}
 
-function respawnStages(eim) {}
+/** The Cave of Light fills up again with Dark Cornians, until the blue key is used. */
+function respawnStages(eim) {
+    eim.getInstanceMap(240050300).instanceMapRespawn();
+    eim.schedule("respawnStages", 10 * 1000);
+}
 
 function playerEntry(eim, player) {
     var map = eim.getMapInstance(entryMap);
@@ -168,7 +171,7 @@ function playerLeft(eim, player) {
 
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+        if (eim.getPlayerCount() <= 1) {
             eim.unregisterPlayer(player);
             end(eim);
         } else {
@@ -177,17 +180,12 @@ function changedMap(eim, player, mapid) {
     }
 }
 
-function changedLeader(eim, leader) {
-    var mapid = leader.getMapId();
-    if (!eim.isEventCleared() && (mapid < minMapId || mapid > maxMapId)) {
-        end(eim);
-    }
-}
+function changedLeader(eim, leader) {}
 
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) { // player presses ok on the death pop up.
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -196,7 +194,7 @@ function playerRevive(eim, player) { // player presses ok on the death pop up.
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -205,7 +203,7 @@ function playerDisconnected(eim, player) {
 }
 
 function leftParty(eim, player) {
-    if (eim.isEventTeamLackingNow(false, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         end(eim);
     } else {
         playerLeft(eim, player);
@@ -238,6 +236,7 @@ function clearPQ(eim) {
     eim.stopEventTimer();
     eim.setEventCleared();
 
+    [4001087, 4001088, 4001089, 4001090, 4001091, 4001092, 4001093].forEach(key => Java.from(eim.getPlayers().toArray()).forEach(player => player.getAbstractPlayerInteraction().removeAll(key)));
     eim.warpEventTeam(clearMap);
 }
 

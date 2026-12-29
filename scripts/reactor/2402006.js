@@ -26,5 +26,7 @@
 */
 
 function act() {
+    // three devil spirits, and the key they watch over
+    [100, 820, 1900].forEach(x => rm.spawnMonster(9300079, x, 240));
     rm.dropItems();
 }

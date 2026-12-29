@@ -18,117 +18,114 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/**
- * @author: Ronan
- * @npc: Mark of the Squad
- * @map: Cave of Life - Cave Entrance (240050000)
- * @func: Horntail PQ
+/* Horned Tail's Schedule
+ *
+ * Cave Entrance (240050000): lets a party into the maze
+ * Room of Maze (240050100): on to the Cave of Choice, with the red key
+ * Cave of Light (240050300), Cave of Darkness (240050310): out, with six blue keys and all monsters gone
+ * @author Ronan
  */
 
-var status = 0;
-var price = 100000;
-var em = null;
-var hasPass;
+const red = 4001092, blue = 4001093;
+const keys = [4001087, 4001088, 4001089, 4001090, 4001091, red, blue];
+const purified = {240050300: "B1", 240050310: "B2"};
 
-function isRecruitingMap(mapid) {
-    return mapid == 240050000;
+var step = null;
+
+function say(text) {
+    cm.sendOk(text);
+    cm.dispose();
+}
+
+function menu(question, next) {
+    step = (mode) => mode == 1 ? next() : cm.dispose();
+    cm.sendSimple(question);
 }
 
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    var map = cm.getMapId();
+    if (map == 240050000) {
+        if (cm.isPartyLeader()) {
+            menu("Don't you dare to step up to the cave of life... Only those who find a hidden key will come to me. Do you want to challenge this reckless game?\r\n#b#L0# Yes, I do#l", enter);
+        } else {
+            say("Are you the leader for this group of the foolish?");
+        }
+    } else if (cm.getEventInstance() == null) {
+        cm.dispose();
+    } else if (!cm.isPartyLeader()) {
+        say(map == 240050100 ? "Are you here on behalf of the foolish ones?" : "Are you the leader to this group of foolish?");
+    } else if (map == 240050100) {
+        if (cm.haveItem(red)) {
+            menu("Do you want to use #r#t4001092##k and move to the cave of choice?\r\n#b#L0# Yes, I would like to move on.#l", leaveMaze);
+        } else {
+            say("Only those who have #t4001092# can enter the cave of choice.");
+        }
+    } else if (cm.getEventInstance().getProperty(purified[map]) == "1") {
+        menu("Did you clear all monsters in this room?\r\n#b#L0# All cleared.#l", leaveCave);
+    } else if (cm.haveItem(blue, 6)) {
+        menu("Do you want to leave this place using six #b#t4001093##k?\r\n#b#L0# Use the blue key.#l", useBlueKeys);
+    } else {
+        say("Do you have six #b#t4001093##k?");
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
     } else {
-        if (mode == 0 && status == 0) {
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        if (isRecruitingMap(cm.getMapId())) {
-            if (status == 0) {
-                em = cm.getEventManager("HorntailPQ");
-                if (em == null) {
-                    cm.sendOk("The Horntail PQ has encountered an error.");
-                    cm.dispose();
-                    return;
-                } else if (cm.isUsingOldPqNpcStyle()) {
-                    action(1, 0, 0);
-                    return;
-                }
-
-                cm.sendSimple("#e#b<Party Quest: Horntail Trial Grounds>\r\n#k#n" + em.getProperty("party") + "\r\n\r\nThis is the path to Horntail's lair. If you want to face him, you and your team shall be tested on the trial grounds ahead.#b\r\n#L0#Let us pass to the trial grounds.\r\n#L1#I would like to " + (cm.getPlayer().isRecvPartySearchInviteEnabled() ? "disable" : "enable") + " Party Search.\r\n#L2#I would like to hear more details.");
-            } else if (status == 1) {
-                if (selection == 0) {
-                    if (cm.getParty() == null) {
-                        cm.sendOk("You can participate in the party quest only if you are in a party.");
-                        cm.dispose();
-                    } else if (!cm.isLeader()) {
-                        cm.sendOk("Your party leader must talk to me to start this party quest.");
-                        cm.dispose();
-                    } else {
-                        var eli = em.getEligibleParty(cm.getParty());
-                        if (eli.size() > 0) {
-                            if (!em.startInstance(cm.getParty(), cm.getPlayer().getMap(), 1)) {
-                                cm.sendOk("Another party has already entered the #rParty Quest#k in this channel. Please try another channel, or wait for the current party to finish.");
-                            }
-                        } else {
-                            cm.sendOk("Either I cannot accept some members of your party inside the cave or you team is lacking. Solve this problem then talk to me!");
-                        }
-
-                        cm.dispose();
-                    }
-                } else if (selection == 1) {
-                    var psState = cm.getPlayer().toggleRecvPartySearchInvite();
-                    cm.sendOk("Your Party Search status is now: #b" + (psState ? "enabled" : "disabled") + "#k. Talk to me whenever you want to change it back.");
-                    cm.dispose();
-                } else {
-                    cm.sendOk("#e#b<Party Quest: Horntail Trial Grounds>#k#n\r\nAs the gatekeeper of Horntail's lair, I will grant access #bjust to those worthy#k of his presence. Even for those people, the path inside is that of a maze, full of branches and trials. However, those #radept at fighting squad bosses#k have a better chance to stand to our leader, although those #rof our kind#k have a shabby chance as well.");
-                    cm.dispose();
-                }
-            }
-        } else {
-            if (!cm.isEventLeader()) {
-                cm.sendOk("Only your party leader is allowed to interact with the Schedule.");
-            } else if (cm.getMapId() == 240050100) {
-                if (cm.haveItem(4001087) && cm.haveItem(4001088) && cm.haveItem(4001089) && cm.haveItem(4001090) && cm.haveItem(4001091)) {
-                    cm.gainItem(4001087, -1);
-                    cm.gainItem(4001088, -1);
-                    cm.gainItem(4001089, -1);
-                    cm.gainItem(4001090, -1);
-                    cm.gainItem(4001091, -1);
-
-                    cm.getEventInstance().warpEventTeam(240050200);
-                } else {
-                    cm.sendOk("You don't have all the keys needed to proceed.");
-                }
-            } else if (cm.getMapId() == 240050300) {
-                if (cm.haveItem(4001092, 1) && cm.haveItem(4001093, 6)) {
-                    cm.gainItem(4001092, -1);
-                    cm.gainItem(4001093, -6);
-                    cm.getEventInstance().clearPQ();
-                } else {
-                    cm.sendOk("Check if you have got all 6 Red keys and 1 Blue key with you.");
-                }
-            } else if (cm.getMapId() == 240050310) {
-                if (cm.haveItem(4001092, 1) && cm.haveItem(4001093, 6)) {
-                    cm.gainItem(4001092, -1);
-                    cm.gainItem(4001093, -6);
-                    cm.getEventInstance().clearPQ();
-                } else {
-                    cm.sendOk("Check if you have got all 6 Red keys and 1 Blue key with you.");
-                }
-            }
-
-            cm.dispose();
-        }
+        step(mode);
     }
+}
+
+function enter() {
+    var em = cm.getEventManager("HorntailPQ");
+    if (em == null) {
+        say("You can't try it now. Come back later.");
+    } else if (em.getEligibleParty(cm.getParty()).size() == 0) {
+        say("Who do you think you are! You are too weak. Go back.");
+    } else if (!em.startInstance(cm.getParty(), cm.getPlayer().getMap(), 1)) {
+        say("Another party is already challenging it. They're just as fool as you are.");
+    } else {
+        keys.forEach(key => cm.removeAll(key));
+        cm.dispose();
+    }
+}
+
+function leaveMaze() {
+    if ([1, 2, 3, 4, 5].some(room => cm.getEventInstance().getMapInstance(240050100 + room).countPlayers() > 0)) {
+        say("Isn't  there someone in the maze yet?");
+    } else if (!cm.haveItem(red)) {
+        say("Check out if you have#t4001092#.");
+    } else {
+        cm.gainItem(red, -1);
+        cm.dispose();
+        cm.getMap().warpEveryone(240050200, 0);
+    }
+}
+
+function useBlueKeys() {
+    if (!cm.haveItem(blue, 6)) {
+        say("Check out if you have #b#t4001093##k.");
+        return;
+    }
+    cm.gainItem(blue, -6);
+    cm.getEventInstance().setProperty(purified[cm.getMapId()], "1");
+    [9300076, 9300077, 9300078, 9300079].forEach(mob => cm.getMap().setMobGen(mob, false));
+    say("All devil spirits should be cleared to get out of here using the blue key. After eliminating all monsters, talk to me again.");
+}
+
+function leaveCave() {
+    if (cm.getMap().countMonsters() > 0) {
+        say("This room hasn't cleared yet.");
+        return;
+    }
+    step = (mode) => {
+        if (mode == 1) {
+            cm.dispose();
+            cm.getEventInstance().clearPQ();
+        } else {
+            say("Think again and talk to me.");
+        }
+    };
+    cm.sendYesNo("Succeeded in purifying this room and collecting #b#t4001093##k. Do you want to move to Horntail's cave?");
 }
