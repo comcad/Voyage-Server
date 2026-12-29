@@ -910,6 +910,11 @@ public class Monster extends AbstractLoadedLife {
                             }
                         } else if (controller != null) {
                             mob.aggroSwitchController(controller, aggro);
+                            if (aggro) {
+                                // spawning it has usually made it theirs already, and calm: it goes on after whoever
+                                // the one it came out of was after
+                                mob.aggroAutoAggroUpdate(controller);
+                            }
                         }
 
                         if (eim != null) {
