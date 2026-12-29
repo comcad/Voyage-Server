@@ -39,12 +39,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MonsterInformationProvider {
     private static final Logger log = LoggerFactory.getLogger(MonsterInformationProvider.class);
@@ -56,21 +55,22 @@ public class MonsterInformationProvider {
         return instance;
     }
 
-    private final Map<Integer, List<MonsterDropEntry>> drops = new HashMap<>();
+    // (filled by whichever map needs an entry first, several at once)
+    private final Map<Integer, List<MonsterDropEntry>> drops = new ConcurrentHashMap<>();
     private final List<MonsterGlobalDropEntry> globaldrops = new ArrayList<>();
-    private final Map<Integer, List<MonsterGlobalDropEntry>> continentDrops = new HashMap<>();
+    private final Map<Integer, List<MonsterGlobalDropEntry>> continentDrops = new ConcurrentHashMap<>();
 
-    private final Map<Integer, List<Integer>> dropsChancePool = new HashMap<>();    // thanks to ronan
-    private final Set<Integer> hasNoMultiEquipDrops = new HashSet<>();
-    private final Map<Integer, List<MonsterDropEntry>> extraMultiEquipDrops = new HashMap<>();
+    private final Map<Integer, List<Integer>> dropsChancePool = new ConcurrentHashMap<>();    // thanks to ronan
+    private final Set<Integer> hasNoMultiEquipDrops = ConcurrentHashMap.newKeySet();
+    private final Map<Integer, List<MonsterDropEntry>> extraMultiEquipDrops = new ConcurrentHashMap<>();
 
-    private final Map<Pair<Integer, Integer>, Integer> mobAttackAnimationTime = new HashMap<>();
-    private final Map<MobSkill, Integer> mobSkillAnimationTime = new HashMap<>();
+    private final Map<Pair<Integer, Integer>, Integer> mobAttackAnimationTime = new ConcurrentHashMap<>();
+    private final Map<MobSkill, Integer> mobSkillAnimationTime = new ConcurrentHashMap<>();
 
-    private final Map<Integer, Pair<Integer, Integer>> mobAttackInfo = new HashMap<>();
+    private final Map<Integer, Pair<Integer, Integer>> mobAttackInfo = new ConcurrentHashMap<>();
 
-    private final Map<Integer, Boolean> mobBossCache = new HashMap<>();
-    private final Map<Integer, String> mobNameCache = new HashMap<>();
+    private final Map<Integer, Boolean> mobBossCache = new ConcurrentHashMap<>();
+    private final Map<Integer, String> mobNameCache = new ConcurrentHashMap<>();
 
     protected MonsterInformationProvider() {
         retrieveGlobal();
