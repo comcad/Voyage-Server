@@ -1867,17 +1867,26 @@ public class MapleMap {
         applyRemoveAfter(monster);
     }
 
+    /** Its time is up: it goes, and what comes after it takes its place. (Horntail's parts come with their marker.) */
+    private void expire(Monster monster, short dropDelay) {
+        boolean there = monster.isAlive() && getMonsterByOid(monster.getObjectId()) == monster;
+        killMonster(monster, null, false, dropDelay);
+        if (there && monster.getId() != MobId.SUMMON_HORNTAIL) {
+            monster.reviveInPlace();
+        }
+    }
+
     private void applyRemoveAfter(final Monster monster) {
         final selfDestruction selfDestruction = monster.getStats().selfDestruction();
         if (monster.getStats().removeAfter() > 0 || selfDestruction != null && selfDestruction.getHp() < 0) {
             Runnable removeAfterAction;
 
             if (selfDestruction == null) {
-                removeAfterAction = () -> killMonster(monster, null, false, (short) 0);
+                removeAfterAction = () -> expire(monster, (short) 0);
 
                 registerMapSchedule(removeAfterAction, SECONDS.toMillis(monster.getStats().removeAfter()));
             } else {
-                removeAfterAction = () -> killMonster(monster, null, false, selfDestruction.getAction());
+                removeAfterAction = () -> expire(monster, selfDestruction.getAction());
 
                 registerMapSchedule(removeAfterAction, SECONDS.toMillis(selfDestruction.removeAfter()));
             }

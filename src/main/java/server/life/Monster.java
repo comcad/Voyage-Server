@@ -931,6 +931,34 @@ public class Monster extends AbstractLoadedLife {
         return looter != null ? looter : killer;
     }
 
+    /** What it turns into when nobody killed it. */
+    public void reviveInPlace() {
+        List<Integer> toSpawn = this.getRevives();
+        if (toSpawn == null) {
+            return;
+        }
+
+        Pair<Integer, String> timeMob = map.getTimeMob();
+        if (timeMob != null && toSpawn.contains(timeMob.getLeft())) {
+            map.broadcastMessage(PacketCreator.serverNotice(6, timeMob.getRight()));
+        }
+
+        EventInstanceManager eim = map.getEventInstance();
+        for (Integer mid : toSpawn) {
+            Monster mob = LifeFactory.getMonster(mid);
+            mob.setPosition(getPosition());
+            mob.setFh(getFh());
+            mob.setParentMobOid(getObjectId());
+            if (dropsDisabled()) {
+                mob.disableDrops();
+            }
+            map.spawnMonster(mob);
+            if (eim != null) {
+                eim.reviveMonster(mob);
+            }
+        }
+    }
+
     public void dropFromFriendlyMonster(long delay) {
         monsterItemDrop = TimerManager.getInstance().register(() -> {
             if (!isAlive()) {
