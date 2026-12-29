@@ -49,6 +49,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import scripting.event.EventInstanceManager;
 import scripting.map.MapScriptManager;
+import scripting.reactor.ReactorScriptManager;
 import server.ItemInformationProvider;
 import server.StatEffect;
 import server.TimerManager;
@@ -2644,6 +2645,13 @@ public class MapleMap {
             characters.remove(chr);
         } finally {
             chrWLock.unlock();
+        }
+
+        // it no longer stands in any reactor here
+        for (Reactor reactor : getAllReactors()) {
+            if (reactor.setTouching(chr.getId(), false)) {
+                ReactorScriptManager.getInstance().untouch(chr.getClient(), reactor);
+            }
         }
 
         // the NPCs it ran go to another player here (or to nobody)

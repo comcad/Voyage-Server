@@ -34,6 +34,8 @@ import tools.Pair;
 
 import java.awt.*;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -58,6 +60,7 @@ public class Reactor extends AbstractMapObject {
     private Runnable delayedRespawnRun = null;
     private GuardianSpawnPoint guardian = null;
     private byte facingDirection = 0;
+    private final Set<Integer> touching = ConcurrentHashMap.newKeySet();   // the characters standing in it
     private final Lock reactorLock = new ReentrantLock(true);
     private final Lock hitLock = new ReentrantLock(true);
 
@@ -66,6 +69,15 @@ public class Reactor extends AbstractMapObject {
         this.stats = stats;
         this.rid = rid;
         this.alive = true;
+    }
+
+    /** A character stepped in or out; false when that was known already. */
+    public boolean setTouching(int chrId, boolean inside) {
+        return inside ? touching.add(chrId) : touching.remove(chrId);
+    }
+
+    public int countTouching() {
+        return touching.size();
     }
 
     public void setShouldCollect(boolean collect) {

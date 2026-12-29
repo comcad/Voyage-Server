@@ -40,7 +40,12 @@ public final class TouchReactorHandler extends AbstractPacketHandler {
             return;
         }
 
-        if (p.readByte() != 0) {
+        boolean inside = p.readByte() != 0;
+        if (!reactor.setTouching(c.getPlayer().getId(), inside)) {
+            return;
+        }
+
+        if (inside) {
             ReactorScriptManager.getInstance().touch(c, reactor);
         } else {
             ReactorScriptManager.getInstance().untouch(c, reactor);
