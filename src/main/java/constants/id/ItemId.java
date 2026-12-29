@@ -59,12 +59,9 @@ public class ItemId {
 
     // Chair
     public static final int RELAXER = 3010000;
-    private static final int CHAIR_MIN = RELAXER;
-    private static final int CHAIR_MAX = FISHING_CHAIR;
 
     public static boolean isChair(int itemId) {
-        return itemId >= CHAIR_MIN && itemId <= CHAIR_MAX;
-        // alt: return itemId / 10000 == 301;
+        return itemId / 10000 == 301;    // the chairs for two (3012xxx, e.g. the Amorian Loveseat) are chairs as well
     }
 
     // Throwing star
