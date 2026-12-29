@@ -12,7 +12,7 @@ function start() {
     if (party == null || !cm.isLeader()) {
         cm.sendOk("From here on above, this place is full of dangerous objects and monsters, so I can't let you make your way up anymore. If you're interested in saving us and bring peace back into Ludibrium, however, that's a different story. If you want to defeat a powerful creature residing at the very top, then please gather up your party members. It won't be easy, but ... I think you can do it.");
     } else {
-        var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+        var here = party.getMembers().stream().filter(member => member.isOnline() && member.getMapId() == cm.getMapId()).toList();
         if (party.getMembers().size() != 6 || here.size() != 6) {
             cm.sendOk("Your party cannot participate in the quest because it does not have 6 members. Please gather up 6 people in your party.");
         } else if (here.stream().anyMatch(member => member.getLevel() < 35 || member.getLevel() > 50)) {

@@ -113,7 +113,7 @@ function action(mode, type, selection) {
 
 function enter() {
     var em = cm.getEventManager("HenesysPQ"), party = cm.getParty();
-    var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+    var here = party.getMembers().stream().filter(member => member.isOnline() && member.getMapId() == cm.getMapId()).toList();
 
     if (here.size() < 3) {
         tell("I'm sorry, but the party you're a member of does NOT consist of at least 3 members. Please adjust your party to make sure that your party consists of at least 3 members that are all at Level 10 or higher. Let me know when you're done.");

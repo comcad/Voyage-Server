@@ -31,7 +31,7 @@ function start() {
     if (party == null || !cm.isLeader()) {
         cm.sendOk("How about you and your party members collectively beating a quest? Here you'll find obstacles and problems where you won't be able to beat it without great teamwork. If you want to try it, please tell the #bleader of your party#k to talk to me.");
     } else {
-        var here = party.getMembers().stream().filter(member => member.getMapId() == cm.getMapId()).toList();
+        var here = party.getMembers().stream().filter(member => member.isOnline() && member.getMapId() == cm.getMapId()).toList();
         if (party.getMembers().size() != 4 || here.size() != 4) {
             cm.sendOk("Your party doesn't have four members. Come back when you have four members.");
         } else if (here.stream().anyMatch(member => member.getLevel() < 21 || member.getLevel() > 30)) {
