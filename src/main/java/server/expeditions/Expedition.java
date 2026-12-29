@@ -148,6 +148,9 @@ public class Expedition {
                 }
 
                 dispose(false);
+                if (isAriant()) {   // (their waiting room has no way out)
+                    warpExpeditionTeam(MapId.ARPQ_LOBBY);
+                }
             }
         }, MINUTES.toMillis(type.getRegistrationMinutes()));
     }
@@ -299,7 +302,7 @@ public class Expedition {
                 if (!silent) {
                     player.dropMessage(6, "[Expedition] You have been banned from this expedition.");
                 }
-                if (ExpeditionType.ARIANT.equals(type) || ExpeditionType.ARIANT1.equals(type) || ExpeditionType.ARIANT2.equals(type)) {
+                if (isAriant()) {
                     player.changeMap(MapId.ARPQ_LOBBY);
                 }
             }
@@ -345,6 +348,15 @@ public class Expedition {
         } finally {
             pL.unlock();
         }
+    }
+
+    /** The time left to register, once more: a change of map takes the clock away. */
+    public void showClock(Character player) {
+        player.sendPacket(PacketCreator.getClock((int) (startTime - System.currentTimeMillis()) / 1000));
+    }
+
+    private boolean isAriant() {
+        return type == ExpeditionType.ARIANT || type == ExpeditionType.ARIANT1 || type == ExpeditionType.ARIANT2;
     }
 
     public ExpeditionType getType() {

@@ -32,13 +32,13 @@ function action(mode, type, selection) {
         } else if (status == 1) {
             if (selection == 0) {
                 apqpoints = cm.getPlayer().getAriantPoints();
-                if (apqpoints >= 100) {
-                    cm.sendNext("Wow, it looks like you got the #b100#k points ready to trade, let's trade?!");
-                } else if (apqpoints + arena.getAriantRewardTier(cm.getPlayer()) >= 100) {
+                if (apqpoints >= 200) {
+                    cm.sendNext("Wow, it looks like you got the #b200#k points ready to trade, let's trade?!");
+                } else if (apqpoints + arena.getAriantRewardTier(cm.getPlayer()) >= 200) {
                     cm.sendOk("Your Battle Arena score: #b" + apqpoints + "#k points and you pratically already have that score! Talk to my wife, #p2101016# to get them and then re-chat with me!");
                     cm.dispose();
                 } else {
-                    cm.sendOk("Your Battle Arena score: #b" + apqpoints + "#k points. You need to surpass #b100 points#k so that I can give you the #bPalm Tree Beach Chair#k. Talk to me again when you have enough points.");
+                    cm.sendOk("Your Battle Arena score: #b" + apqpoints + "#k points. You need to surpass #b200 points#k so that I can give you the #bPalm Tree Beach Chair#k. Talk to me again when you have enough points.");
                     cm.dispose();
                 }
             } else if (selection == 1) {
@@ -46,8 +46,12 @@ function action(mode, type, selection) {
                 cm.dispose();
             }
         } else if (status == 2) {
-            cm.getPlayer().gainAriantPoints(-100);
-            cm.gainItem(3010018, 1);
+            if (cm.canHold(3010018)) {
+                cm.getPlayer().gainAriantPoints(-200);
+                cm.gainItem(3010018, 1);
+            } else {
+                cm.sendOk("Please make room in your Set-up inventory first.");
+            }
             cm.dispose();
         }
     }

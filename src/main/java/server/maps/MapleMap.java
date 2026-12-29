@@ -68,6 +68,7 @@ import server.life.MonsterListener;
 import server.life.NPC;
 import server.life.PlayerNPC;
 import server.life.SpawnPoint;
+import server.partyquest.AriantColiseum;
 import server.partyquest.CarnivalFactory;
 import server.partyquest.CarnivalFactory.MCSkill;
 import server.partyquest.CarnivalSpawnPoint;
@@ -2422,8 +2423,7 @@ public class MapleMap {
                 mmd.registerPlayer(chr);
             }
         } else if (GameConstants.isAriantColiseumArena(mapid)) {
-            int pqTimer = (int) MINUTES.toMillis(10);
-            chr.sendPacket(PacketCreator.getClock(pqTimer / 1000));
+            chr.sendPacket(PacketCreator.getClock(AriantColiseum.MATCH_SECONDS));
         }
 
         Pet[] pets = chr.getPets();

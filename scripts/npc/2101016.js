@@ -32,7 +32,7 @@ function action(mode, type, selection) {
                 cm.sendOk("Too bad, you did not get any jewelry!");
                 cm.dispose();
             } else {
-                cm.sendNext("Ok, let's see... You did very well and you brought #b" + copns + "#k jewelry that I love. Since you have completed the match, I will reward you with a Battle Arena score of #b" + arena.getAriantRewardTier(cm.getPlayer()) + " points#k. If you want to know more about the Battle Arena score, then talk to #b#p2101015##k.");
+                cm.sendNext("Okay, let's see. You are ranked number " + arena.getAriantRank(cm.getPlayer()) + ", and you have brought #b" + copns + "#k jewels that I love. Since you have completed the match, I will reward you with a Battle Arena score of #b" + arena.getAriantRewardTier(cm.getPlayer()) + " points#k. If you want to know more about the Battle Arena score, then talk to #b#p2101015##k.");
             }
         } else if (status == 1) {
             //cm.warp(980010020, 0);
@@ -41,7 +41,7 @@ function action(mode, type, selection) {
             arena.clearAriantScore(cm.getPlayer());
             cm.removeAll(4031868);
 
-            cm.getPlayer().gainExp(92.7 * cm.getPlayer().getExpRate() * copns, true, true);
+            cm.getPlayer().gainExp(Math.floor(92.7 * cm.getPlayer().getExpRate() * copns), true, true);
             cm.getPlayer().gainAriantPoints(copns);
             cm.sendOk("Alright! Make me more jewels next time! Ahahahahah!");
             cm.dispose();

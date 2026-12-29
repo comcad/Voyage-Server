@@ -59,6 +59,7 @@ import server.maps.MapManager;
 import server.maps.MapObject;
 import server.maps.MapObjectType;
 import server.maps.MapleMap;
+import server.TimerManager;
 import server.partyquest.AriantColiseum;
 import server.partyquest.MonsterCarnival;
 import server.partyquest.Pyramid;
@@ -885,8 +886,21 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         }
     }
 
-    private synchronized boolean setupAriantBattle(Expedition exped, int mapid) {
-        MapleMap arenaMap = this.getMap().getChannelServer().getMapFactory().getMap(mapid + 1);
+    /** A full waiting room goes into its arena by itself. */
+    public void startAriantBattleWhenFull(ExpeditionType expedType) {
+        Expedition exped = getExpedition(expedType);
+        MapleMap room = getMap();
+        if (exped.getActiveMembers().size() >= exped.getMaxSize()) {
+            TimerManager.getInstance().schedule(() -> {
+                if (exped.isRegistering() && exped.getActiveMembers().size() >= exped.getMaxSize()) {
+                    startAriantBattle(exped, room);
+                }
+            }, SECONDS.toMillis(15));
+        }
+    }
+
+    private static synchronized boolean setupAriantBattle(Expedition exped, MapleMap room) {
+        MapleMap arenaMap = room.getChannelServer().getMapFactory().getMap(room.getId() + 1);
         if (!arenaMap.getAllPlayers().isEmpty()) {
             return false;
         }
@@ -905,6 +919,11 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
             return "Please register on an expedition before attempting to start an Ariant tournament.";
         }
 
+        return startAriantBattle(exped, getMap());
+    }
+
+    private static String startAriantBattle(Expedition exped, MapleMap leaderMap) {
+        ExpeditionType expedType = exped.getType();
         List<Character> players = exped.getActiveMembers();
 
         int playersSize = players.size();
@@ -912,7 +931,6 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
             return "Make sure there are between #r" + exped.getMinSize() + " ~ " + exped.getMaxSize() + " players#k in this room to start the battle.";
         }
 
-        MapleMap leaderMap = this.getMap();
         for (Character mc : players) {
             if (mc.getMap() != leaderMap) {
                 return "All competing players should be on this area to start the battle.";
@@ -924,11 +942,11 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
 
             int level = mc.getLevel();
             if (!(level >= expedType.getMinLevel() && level <= expedType.getMaxLevel())) {
-                return "There are competing players outside of the acceptable level range in this room. All players must be on #blevel between 20~30#k to start the battle.";
+                return "There are competing players outside of the acceptable level range in this room. All players must be on #blevel between 21~30#k to start the battle.";
             }
         }
 
-        if (setupAriantBattle(exped, mapid)) {
+        if (setupAriantBattle(exped, leaderMap)) {
             return "";
         } else {
             return "Other players are already competing on the Ariant tournament in this room. Please wait a while until the arena becomes available again.";

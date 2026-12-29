@@ -46,6 +46,21 @@
 */
 
 function start() {
-    cm.sendNext("Yawnnnn~!");
+    if (cm.getPlayer().getAriantPoints() < 200) {
+        cm.sendNext("Yawnnnn~!");
+        cm.dispose();
+    } else if (!cm.canHold(3010018)) {
+        cm.sendOk("Please make room in your Set-up inventory first.");
+        cm.dispose();
+    } else {
+        cm.sendNext("Wow, it looks like you got the #b200#k points ready to trade, let's trade?!");
+    }
+}
+
+function action(mode, type, selection) {
+    if (mode == 1 && cm.getPlayer().getAriantPoints() >= 200 && cm.canHold(3010018)) {
+        cm.getPlayer().gainAriantPoints(-200);
+        cm.gainItem(3010018, 1);
+    }
     cm.dispose();
 }

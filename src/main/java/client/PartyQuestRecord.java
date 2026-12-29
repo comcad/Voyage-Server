@@ -20,13 +20,13 @@ import java.util.Map;
 public final class PartyQuestRecord {
     private static final int LORD_PIRATE = 1204, POISON_HAZE = 1206;
     /** These count wins (vic), losses (lose), draws (draw) and matches given up (gvup) in place of clears and times; VR is the share of tries won. */
-    public static final int MONSTER_CARNIVAL = 1301, MONSTER_CARNIVAL_2 = 1302;
+    public static final int ARIANT = 1300, MONSTER_CARNIVAL = 1301, MONSTER_CARNIVAL_2 = 1302;
 
     /** The items a record keeps an eye on: item, quest, key. */
     private static final int[][] ITEMS = {
             {1002798, 1200}, {1072369, 1201}, {1022073, 1202}, {1082232, 1203},
             {1002571, LORD_PIRATE, 0}, {1002572, LORD_PIRATE, 1}, {1002573, LORD_PIRATE, 2}, {1002574, LORD_PIRATE, 3},
-            {1122010, 1205}, {1122007, MONSTER_CARNIVAL}, {1122058, MONSTER_CARNIVAL_2}, {1032060, POISON_HAZE, 0}, {1032061, POISON_HAZE, 1}
+            {1122010, 1205}, {3010018, ARIANT}, {1122007, MONSTER_CARNIVAL}, {1122058, MONSTER_CARNIVAL_2}, {1032060, POISON_HAZE, 0}, {1032061, POISON_HAZE, 1}
     };
 
     private static final Data ranks = DataProviderFactory.getDataProvider(WZFiles.QUEST).getData("PQuest.img");
@@ -39,7 +39,7 @@ public final class PartyQuestRecord {
         this.chr = chr;
         this.quest = quest;
 
-        if (!isCarnival()) {
+        if (!isMatch()) {
             for (String key : new String[]{"min", "sec"}) {
                 values.put(key, "0");
             }
@@ -51,7 +51,7 @@ public final class PartyQuestRecord {
             }
         }
         values.put("rank", "F");
-        for (String key : isCarnival() ? new String[]{"try", "gvup", "vic", "lose", "draw", "VR"} : new String[]{"try", "cmp", "CR", "VR"}) {
+        for (String key : isMatch() ? new String[]{"try", "gvup", "vic", "lose", "draw", "VR"} : new String[]{"try", "cmp", "CR", "VR"}) {
             values.put(key, "0");
         }
 
@@ -91,16 +91,16 @@ public final class PartyQuestRecord {
         record.save();
     }
 
-    /** A Monster Carnival match is over: vic, lose or draw. */
-    public static void carnivalEnded(Character chr, int quest, String result) {
+    /** A match (Ariant Coliseum, Monster Carnival) is over: vic, lose or draw. */
+    public static void matchEnded(Character chr, int quest, String result) {
         PartyQuestRecord record = new PartyQuestRecord(chr, quest);
         record.values.put(result, String.valueOf(record.number(result) + 1));
         record.save();
     }
 
-    /** A Monster Carnival match is left before its end. */
+    /** A match is left before its end. */
     public static void forfeited(Character chr, int quest) {
-        carnivalEnded(chr, quest, "gvup");
+        matchEnded(chr, quest, "gvup");
     }
 
     /** An item comes into the inventory. */
@@ -137,8 +137,8 @@ public final class PartyQuestRecord {
         return item.length > 2 ? "have" + item[2] : "have";
     }
 
-    private boolean isCarnival() {
-        return quest == MONSTER_CARNIVAL || quest == MONSTER_CARNIVAL_2;
+    private boolean isMatch() {
+        return quest == ARIANT || quest == MONSTER_CARNIVAL || quest == MONSTER_CARNIVAL_2;
     }
 
     private int number(String key) {
@@ -151,7 +151,7 @@ public final class PartyQuestRecord {
 
     private void save() {
         int tries = number("try");
-        values.put(isCarnival() ? "VR" : "CR", String.valueOf(tries == 0 ? 0 : number(isCarnival() ? "vic" : "cmp") * 100 / tries));
+        values.put(isMatch() ? "VR" : "CR", String.valueOf(tries == 0 ? 0 : number(isMatch() ? "vic" : "cmp") * 100 / tries));
         values.put("rank", rank());
 
         StringBuilder info = new StringBuilder();

@@ -20,6 +20,7 @@
 package server.partyquest;
 
 import client.Character;
+import client.PartyQuestRecord;
 import constants.game.GameConstants;
 import constants.id.ItemId;
 import constants.id.MapId;
@@ -30,10 +31,10 @@ import server.maps.MapleMap;
 import tools.PacketCreator;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 
 import static java.util.concurrent.TimeUnit.MINUTES;
@@ -43,12 +44,16 @@ import static java.util.concurrent.TimeUnit.SECONDS;
  * @author Ronan
  */
 public class AriantColiseum {
+    /** What the clock counts down from; the result comes up a little after it stands at nought, then the king's room. */
+    public static final int MATCH_SECONDS = 8 * 60;
+    private static final int RESULT_SECONDS = MATCH_SECONDS + 13, KINGS_ROOM_SECONDS = RESULT_SECONDS + 5;
 
     private Expedition exped;
     private MapleMap map;
 
     private final Map<Character, Integer> score;
     private final Map<Character, Integer> rewardTier;
+    private final Map<Character, Integer> ranks = new ConcurrentHashMap<>();     // places by jewels at the end, from 1
     private boolean scoreDirty = false;
 
     private ScheduledFuture<?> ariantUpdate;
@@ -66,28 +71,37 @@ public class AriantColiseum {
         map = eventMap;
         map.resetFully();
 
-        long pqTimer = MINUTES.toMillis(10);
-        long pqTimerBoard = MINUTES.toMillis(9) + SECONDS.toMillis(50);
-
         List<Character> players = exped.getActiveMembers();
-        score = new HashMap<>();
-        rewardTier = new HashMap<>();
+        score = new ConcurrentHashMap<>();
+        rewardTier = new ConcurrentHashMap<>();
         for (Character mc : players) {
             mc.changeMap(map, 0);
             mc.setAriantColiseum(this);
             mc.updateAriantScore();
             rewardTier.put(mc, 0);
+            PartyQuestRecord.tried(mc, PartyQuestRecord.ARIANT);
         }
+        map.broadcastMessage(PacketCreator.serverNotice(6, "The Ariant Coliseum Challenge will now begin!"));
 
         for (Character mc : players) {
             mc.sendPacket(PacketCreator.updateAriantPQRanking(score));
         }
 
-        setAriantScoreBoard(TimerManager.getInstance().schedule(() -> showArenaResults(), pqTimerBoard));
+        setAriantScoreBoard(TimerManager.getInstance().schedule(() -> showArenaResults(), SECONDS.toMillis(RESULT_SECONDS)));
 
-        setArenaFinish(TimerManager.getInstance().schedule(() -> enterKingsRoom(), pqTimer));
+        setArenaFinish(TimerManager.getInstance().schedule(() -> enterKingsRoom(), SECONDS.toMillis(KINGS_ROOM_SECONDS)));
 
         setArenaUpdate(TimerManager.getInstance().register(() -> broadcastAriantScoreUpdate(), 500, 500));
+    }
+
+    /** Somebody disconnects in a waiting room: their place is free again. */
+    public static void leaveWaitingRoom(Character chr) {
+        for (ExpeditionType type : new ExpeditionType[]{ExpeditionType.ARIANT, ExpeditionType.ARIANT1, ExpeditionType.ARIANT2}) {
+            Expedition exped = chr.getClient().getChannelServer().getExpedition(type);
+            if (exped != null && exped.isRegistering()) {
+                exped.removeMember(chr);
+            }
+        }
     }
 
     private void setArenaUpdate(ScheduledFuture<?> ariantUpdate) {
@@ -176,15 +190,18 @@ public class AriantColiseum {
     private synchronized void leaveArenaInternal(Character chr) {
         if (exped != null) {
             if (exped.removeMember(chr)) {
+                if (!eventClear) {
+                    PartyQuestRecord.forfeited(chr, PartyQuestRecord.ARIANT);
+                    score.remove(chr);
+                    map.broadcastMessage(PacketCreator.updateAriantPQRanking(chr, -1));
+                }
                 int minSize = eventClear ? 1 : 2;
                 if (exped.getActiveMembers().size() < minSize) {
                     dispose();
                 }
                 chr.setAriantColiseum(null);
 
-                int shards = chr.countItem(ItemId.ARPQ_SPIRIT_JEWEL);
                 chr.getAbstractPlayerInteraction().removeAll(ItemId.ARPQ_SPIRIT_JEWEL);
-                chr.updateAriantScore(shards);
             }
         }
     }
@@ -201,7 +218,22 @@ public class AriantColiseum {
             map.killAllMonsters();
 
             distributeAriantPoints();
+            recordResults();
         }
+    }
+
+    /** The one with the most jewels has won; several with as many have drawn. */
+    private void recordResults() {
+        int top = score.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        long first = score.values().stream().filter(s -> s == top).count();
+        score.forEach((chr, s) -> {
+            ranks.put(chr, 1 + (int) score.values().stream().filter(other -> other > s).count());
+            PartyQuestRecord.matchEnded(chr, PartyQuestRecord.ARIANT, s < top ? "lose" : first > 1 ? "draw" : "vic");
+        });
+    }
+
+    public int getAriantRank(Character chr) {
+        return ranks.getOrDefault(chr, 1);
     }
 
     private static boolean isUnfairMatch(Integer winnerScore, Integer secondScore, Integer lostShardsScore, List<Integer> runnerupsScore) {
@@ -242,7 +274,7 @@ public class AriantColiseum {
             rewardTier.put(e.getKey(), (int) Math.floor(s / 10));
         }
 
-        runnerups.remove(firstTop);
+        runnerups.remove(Integer.valueOf(firstTop));
         if (isUnfairMatch(firstTop, secondTop, map.getDroppedItemsCountById(ItemId.ARPQ_SPIRIT_JEWEL) + lostShards, runnerups)) {
             rewardTier.put(winner, 1);
         }
@@ -264,16 +296,22 @@ public class AriantColiseum {
         cancelAriantSchedules();
 
         for (Character chr : map.getAllPlayers()) {
+            if (!chr.isAlive()) {       // the arena sends its dead there as well
+                chr.updateHp(50);
+            }
             chr.changeMap(MapId.ARPQ_KINGS_ROOM, 0);
         }
     }
 
     private synchronized void dispose() {
         if (exped != null) {
+            cancelAriantSchedules();
+            exped.removeChannelExpedition(map.getChannelServer());
             exped.dispose(false);
 
             for (Character chr : exped.getActiveMembers()) {
                 chr.setAriantColiseum(null);
+                chr.getAbstractPlayerInteraction().removeAll(ItemId.ARPQ_SPIRIT_JEWEL);
                 chr.changeMap(MapId.ARPQ_LOBBY, 0);
             }
 

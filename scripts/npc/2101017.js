@@ -54,10 +54,8 @@ function action(mode, type, selection) {
                     cm.sendSimple("What would you like to do? #b\r\n#L1#View current members#l\r\n#L2#Ban members#l\r\n#L3#Start the battle#l\r\n#L4#Leave the arena#l");
                     status = 1;
                 } else {
-                    var toSend = "Current members inside this arena:\r\n#b";
-                    toSend += cm.getExpeditionMemberNames(exped);
-                    cm.sendOk(toSend);
-                    cm.dispose();
+                    cm.sendSimple("What would you like to do?\r\n#b#L5#Get me out of here.#l");
+                    status = 1;
                 }
             } else if (status == 1) {
                 if (selection == 1) {
@@ -97,6 +95,10 @@ function action(mode, type, selection) {
 
                         cm.dispose();
                     }
+                } else if (selection == 5) {
+                    expedicao.removeMember(cm.getPlayer());
+                    cm.warp(980010000, 0);
+                    cm.dispose();
                 } else if (selection == 4) {
                     cm.mapMessage(5, "The Leader of the arena left.");
                     expedicao.warpExpeditionTeam(980010000);
@@ -110,8 +112,7 @@ function action(mode, type, selection) {
                     cm.sendOk("You have banned " + banned.getValue() + " from the expedition.");
                     cm.dispose();
                 } else {
-                    cm.sendSimple(list);
-                    status = 2;
+                    cm.dispose();
                 }
             }
         } else if (GameConstants.isAriantColiseumArena(cm.getPlayer().getMapId())) {
@@ -126,23 +127,28 @@ function action(mode, type, selection) {
                 expedicao = cm.getExpedition(exped);
             }
             if (status == 0) {
-                var gotTheBombs = expedicao.getProperty("gotBomb" + cm.getChar().getId());
-                if (gotTheBombs != null) {
-                    cm.sendOk("I already gave you the bomb, please kill the #bScorpio#k now!");
-                    cm.dispose();
-                } else if (cm.canHoldAll([2270002, 2100067], [50, 5])) {
-                    cm.sendOk("I have given you (5) #b#eBombs#k#n and (50) #b#eElement Rock#k#n.\r\nUse the Elementary Rocks to capture the scorpions for #r#eSpirit Jewels#k#n!");
-                    expedicao.setProperty("gotBomb" + cm.getChar().getId(), "1");
-                    cm.gainItem(2270002, 50);
-                    cm.gainItem(2100067, 5);
-                    cm.dispose();
+                cm.sendSimple("Do you have a request for me?\r\n#b#L0#Give me the Element Rock and Bombs for Hunting Competition.#l\r\n#L1#What should I do?#l\r\n#L2#Get me out of here.#l");
+                status = 10;
+            } else if (status == 10) {
+                if (selection == 0) {
+                    if (cm.haveItem(2270002)) {
+                        cm.sendOk("You still have some #bElement Rock#k left. Please capture the #bScorpions#k now!");
+                    } else if (cm.canHoldAll([2270002, 2100067], [50, 5])) {     // (handed out again once they are used up)
+                        cm.gainItem(2270002, 50);
+                        cm.gainItem(2100067, 5);
+                        cm.sendNext("Now lower the HP of the monsters, and use #bElement Rock#k to absorb their power!");
+                    } else {
+                        cm.sendOk("It seems that your inventory is full.");
+                    }
+                } else if (selection == 1) {
+                    cm.sendOk("Use the Element Rocks to capture the scorpions for #r#eSpirit Jewels#k#n!");
                 } else {
-                    cm.sendOk("It seems that your inventory is full.");
-                    cm.dispose();
+                    cm.warp(980010020, 0);
                 }
+                cm.dispose();
             }
         } else {
-            cm.sendOk("Hi there, have you heard of the Ariant Coliseum Battle Arena, it's a competitive event available to players between level 20 to 30!");
+            cm.sendOk("Hi there, have you heard of the Ariant Coliseum Battle Arena, it's a competitive event available to players between level 21 to 30!");
             cm.dispose();
         }
     }

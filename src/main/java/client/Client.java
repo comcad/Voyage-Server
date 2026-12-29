@@ -65,6 +65,7 @@ import server.life.Monster;
 import server.maps.FieldLimit;
 import server.maps.MapleMap;
 import server.maps.MiniDungeonInfo;
+import server.partyquest.AriantColiseum;
 import tools.BCrypt;
 import tools.DatabaseConnection;
 import tools.HexTool;
@@ -957,6 +958,8 @@ public class Client extends ChannelInboundHandlerAdapter {
 
                     if (player.getAriantColiseum() != null) {
                         player.getAriantColiseum().playerDisconnected(getPlayer());
+                    } else if (GameConstants.isAriantColiseumLobby(player.getMapId())) {
+                        AriantColiseum.leaveWaitingRoom(player);
                     }
                 } catch (final Exception e) {
                     log.error("Error taking {} out of their event", player.getName(), e);

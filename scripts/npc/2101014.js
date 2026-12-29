@@ -35,6 +35,11 @@ function action(mode, type, selection) {
             status--;
         }
         if (cm.getPlayer().getMapId() == 980010000) {
+            if (cm.getLevel() < 21) {
+                cm.sendOk("You're not between level 21 and 30. Sorry, you may not participate.");
+                cm.dispose();
+                return;
+            }
             if (cm.getLevel() > 30) {
                 cm.sendOk("You are already over #rlevel 30#k, therefore you can't participate in this instance anymore.");
                 cm.dispose();
@@ -46,32 +51,14 @@ function action(mode, type, selection) {
                 var expedicao1 = cm.getExpedition(exped1);
                 var expedicao2 = cm.getExpedition(exped2);
 
-                var channelMaps = cm.getClient().getChannelServer().getMapFactory();
-                var startSnd = "What would you like to do? \r\n\r\n\t#e#r(Choose a Battle Arena)#n#k\r\n#b";
-                var toSnd = startSnd;
-
-                if (expedicao == null) {
-                    toSnd += "#L0#Battle Arena (1) (Empty)#l\r\n";
-                } else if (channelMaps.getMap(980010101).getCharacters().isEmpty()) {
-                    toSnd += "#L0#Join Battle Arena (1)  Owner (" + expedicao.getLeader().getName() + ")" + " Current Member: " + cm.getExpeditionMemberNames(exped) + "\r\n";
-                }
-                if (expedicao1 == null) {
-                    toSnd += "#L1#Battle Arena (2) (Empty)#l\r\n";
-                } else if (channelMaps.getMap(980010201).getCharacters().isEmpty()) {
-                    toSnd += "#L1#Join Battle Arena (2)  Owner (" + expedicao1.getLeader().getName() + ")" + " Current Member: " + cm.getExpeditionMemberNames(exped1) + "\r\n";
-                }
-                if (expedicao2 == null) {
-                    toSnd += "#L2#Battle Arena (3) (Empty)#l\r\n";
-                } else if (channelMaps.getMap(980010301).getCharacters().isEmpty()) {
-                    toSnd += "#L2#Join Battle Arena (3)  Owner (" + expedicao2.getLeader().getName() + ")" + " Current Member: " + cm.getExpeditionMemberNames(exped2) + "\r\n";
-                }
-                if (toSnd === startSnd) {
-                    cm.sendOk("All the Battle Arena is currently occupied. I suggest you to come back later or change channels.");
-                    cm.dispose();
-                } else {
-                    cm.sendSimple(toSnd);
-                }
+                var toSnd = "What do you want?\r\n#b" + arenaLine(0, expedicao) + arenaLine(1, expedicao1) + arenaLine(2, expedicao2);
+                cm.sendSimple(toSnd + "#L3#I'd like to know more about the competition.#l");
             } else if (status == 1) {
+                if (selection == 3) {
+                    cm.sendOk("The Ariant Coliseum Challenge is a competition that matches the skills of monster combat against others. In this competition, your object isn't to hunt the monster;  rather, you need to #beliminate a set amount of HP from the monster, followed by absorbing it with a jewel#k. #bThe fighter that ends up with the most jewels will win the competition.#k");
+                    cm.dispose();
+                    return;
+                }
                 arenaType = selection;
                 expedicao = fetchArenaType();
                 if (expedicao == "") {
@@ -82,12 +69,15 @@ function action(mode, type, selection) {
                 if (expedicao != null) {
                     enterArena(-1);
                 } else {
-                    cm.sendGetText("Up to how many partipants can join in this match? (2~5 people)");
+                    cm.sendGetText("Up to how many participants can join in this match? (2~6 ppl)");
                 }
             } else if (status == 2) {
                 var players = parseInt(cm.getText());   // AriantPQ option limit found thanks to NarutoFury (iMrSiN)
                 if (isNaN(players)) {
                     cm.sendNext("Please enter a numeric limit value of allowed players in your instance.");
+                    status = 0;
+                } else if (players > 6) {
+                    cm.sendNext("The numeric limit value should not be more than 6 players.");
                     status = 0;
                 } else if (players < 2) {
                     cm.sendNext("The numeric limit value should not be less than 2 players.");
@@ -98,6 +88,15 @@ function action(mode, type, selection) {
             }
         }
     }
+}
+
+function arenaLine(n, expedicao) {
+    if (expedicao == null) {
+        return "#L" + n + "#Battle Arena " + (n + 1) + " (Empty)#l\r\n";
+    } else if (!expedicao.isRegistering()) {
+        return "";
+    }
+    return "#L" + n + "#Battle Arena " + (n + 1) + " ([" + expedicao.getMembers().size() + "/" + expedicao.getMaxSize() + "] users: " + expedicao.getLeader().getName() + "/Lv." + expedicao.getLeader().getLevel() + ")#l\r\n";
 }
 
 function fetchArenaType() {
@@ -136,6 +135,7 @@ function enterArena(arenaPlayers) {
             var res = cm.createExpedition(exped, true, 0, arenaPlayers);
             if (res == 0) {
                 cm.warp(map, 0);
+                fetchArenaType().showClock(cm.getPlayer());
                 cm.getPlayer().dropMessage("Your arena was created successfully. Wait for people to join the battle.");
             } else if (res > 0) {
                 cm.sendOk("Sorry, you've already reached the quota of attempts for this expedition! Try again another day...");
@@ -161,6 +161,8 @@ function enterArena(arenaPlayers) {
         } else {
             if (playerAdd == 0) {
                 cm.warp(map, 0);
+                fetchArenaType().showClock(cm.getPlayer());
+                cm.startAriantBattleWhenFull(exped);
                 cm.dispose();
             } else if (playerAdd == 2) {
                 cm.sendOk("Sorry, the leader do not allowed you to enter.");

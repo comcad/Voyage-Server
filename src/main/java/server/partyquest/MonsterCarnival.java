@@ -425,7 +425,7 @@ public class MonsterCarnival {
                     chr.setFestivalPoints(total);
                     chr.setFestivalSeconds(playedSeconds);
                     if (result != ABANDONED) {
-                        PartyQuestRecord.carnivalEnded(chr, recordQuest(), result == DRAWN ? "draw" : won ? "vic" : "lose");
+                        PartyQuestRecord.matchEnded(chr, recordQuest(), result == DRAWN ? "draw" : won ? "vic" : "lose");
                     }
                     revive(chr);
                     chr.changeMap(to, to.getPortal(0));
