@@ -21,21 +21,44 @@
 */
 
 /*
-    Zakum PQ portal
+    Unknown Dead Mine: out, with what the first trial pays, once Aura has the Fire Ore
 */
 
+const YamlConfig = Java.type('config.YamlConfig');
+const scrolls = 2030007, piece = 4031061;
+
 function enter(pi) {
-    if (!pi.getEventInstance().isEventCleared()) {
-        pi.getPlayer().dropMessage(5, "Your team has not yet completed the trials. Fetch the Fire Ore and give it to Aura first.");
+    var eim = pi.getEventInstance(), player = pi.getPlayer();
+    var result = eim == null ? null : eim.getProperty("zakum");
+    if (result == null) {
+        player.dropMessage(5, "The portal is closed for now. You'll need to clear level 1 first before moving on.");
         return false;
     }
 
-    if (pi.getEventInstance().gridCheck(pi.getPlayer()) == -1) {
-        pi.getPlayer().dropMessage(5, "Your have yet to claim your prize. Talk to Aura.");
-        return false;
+    if (eim.getProperty("clearTime") == null) {      // the first to leave decides it for all
+        eim.setProperty("clearTime", "" + Date.now());
+    }
+    if (Math.floor((parseInt(eim.getProperty("clearTime")) - parseInt(eim.getProperty("startTime"))) / 60000) <= 2) {
+        player.dropMessage(5, "For completing this quest way too early, you will not be rewarded for your effort.");
+    } else {
+        var papers = result == "yes";
+        if (papers ? !pi.canHoldAll([piece, scrolls], [1, 5]) : !pi.canHold(piece)) {
+            player.dropMessage(5, papers ? "Your etc. or use inventory is full, so you can't move on to the next map." : "Your etc. inventory is full, so you can't move on to the next map.");
+            return false;
+        }
+        pi.gainItem(piece, 1);
+        if (papers) {
+            pi.gainItem(scrolls, 5);
+        }
+        if (pi.isPartyLeader() && YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
+            var today = "" + Java.type('java.time.LocalDate').now(), kept = pi.getQuestProgress(100200, 7006);
+            pi.setQuestProgress(100200, 7006, (kept.substring(1) == today ? parseInt(kept.charAt(0)) + 1 : 1) + today);
+        }
+        pi.setQuestProgress(100200, 7000, "end");
+        player.gainExp((papers ? 20000 : 12000) * player.getExpRate(), true, true);
     }
 
     pi.playPortalSound();
-    pi.warp(211042300);
+    pi.warp(280090000, 0);
     return true;
 }

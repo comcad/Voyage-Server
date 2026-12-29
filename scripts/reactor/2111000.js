@@ -26,6 +26,6 @@
 */
 
 function act() {
-    rm.playerMessage(5, "Oh noes! Monsters in the chest!");
+    rm.playerMessage(5, "The monster is summoned.");
     rm.spawnMonster(9300004, 3);
 }

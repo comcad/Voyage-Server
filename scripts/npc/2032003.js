@@ -20,39 +20,39 @@
 */
 
 /* Lira
- * 
+ *
  * Adobis's Mission I : Breath of Lava <Level 2> (280020001)
- * Zakum Quest NPC 
  */
 
-var status = -1;
+const YamlConfig = Java.type('config.YamlConfig');
 
 function start() {
-    action(1, 0, 0);
+    cm.sendNext("How did you go through such treacherous road to get here?? Incredible! #b#t4031062##k is here. Please give this to my brother. You'll finally be meeting up with the one you've been looking for, very soon.");
 }
 
 function action(mode, type, selection) {
-    if (mode < 1) {
+    if (mode != 1) {
         cm.dispose();
-    } else {
-        status++;
-
-        if (status == 0) {
-            cm.sendNext("Congratulations on getting this far! Well, I suppose I'd better give you the #bBreath of Fire#k. You've certainly earned it!");
-        } else if (status == 1) {
-            if (!cm.canHold(4031062)) {
-                cm.sendOk("Try freeing a slot to receive the #b#t4031062##k.");
-                cm.dispose();
-                return;
-            }
-
-            cm.sendNext("Well, time for you to head off.");
-        } else if (status == 2) {
-            cm.gainItem(4031062, 1);
-            cm.gainExp(10000 * cm.getPlayer().getExpRate());
-            cm.warp(211042300);
-
-            cm.dispose();
-        }
+        return;
     }
+
+    var minutes = Math.floor((Date.now() - (parseInt(cm.getQuestProgress(100200, 7005)) || 0)) / 60000);
+    if (minutes <= 2) {
+        cm.getPlayer().dropMessage(5, "For completing this quest way too early, you will not be rewarded for your effort.");
+    } else if (!cm.canHold(4031062)) {
+        cm.sendOk("Your etc. inventory seems to be full. Please make room in order to receive the item.");
+        cm.dispose();
+        return;
+    } else {
+        cm.gainItem(4031062, 1);
+        if (YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
+            var today = "" + Java.type('java.time.LocalDate').now(), kept = cm.getQuestProgress(100200, 7007);
+            cm.setQuestProgress(100200, 7007, (kept.substring(1) == today ? parseInt(kept.charAt(0)) + 1 : 1) + today);
+        }
+        cm.gainExp(15000 * cm.getPlayer().getExpRate());
+        cm.setQuestProgress(100200, 7001, "end");
+        cm.setQuestProgress(100200, 7005, "");
+    }
+    cm.warp(211042300, 0);
+    cm.dispose();
 }

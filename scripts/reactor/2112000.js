@@ -22,7 +22,7 @@
 
 /* @Author Lerk
  * 
- * 2112000.js: Zakum Party Quest Chest - drops an item (elixir)
+ * 2112000.js: Zakum Party Quest Chest - drops an item (power elixir)
 */
 
 function act() {

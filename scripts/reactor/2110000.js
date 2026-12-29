@@ -26,6 +26,6 @@
 */
 
 function act() {
-    rm.playerMessage(5, "An unknown force has moved you to the starting point.");
-    rm.warp(280010000, 0);
+    rm.playerMessage(5, "You will go back to the first place by an unknown force.");
+    rm.warp(280010000, "st00");
 }

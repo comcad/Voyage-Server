@@ -20,15 +20,18 @@
 */
 
 /* Ali
- * Adobis's Mission I: The Room of Tragedy (280090000)
- * Zakum Quest NPC Exit
+ * Exit Map of the Unknown Dead Mine (280090000)
 */
 
 function start() {
-    cm.warp(211042300);
-    cm.removeAll(4001015);
-    cm.removeAll(4001016);
-    cm.removeAll(4001018);
-    cm.sendOk("See you next time.");
+    var goodbye = " Before that!! Please be aware that the various, special items you have acquired here will not be carried out of here. I'll be taking away those items from your item inventory, so remember that. See ya!";
+    cm.sendNext((cm.getQuestProgress(100200, 7000) == "end" ? "Great job clearing level 1! Alright ... I'll send you off to where #b#p2030008##k is." : "Must have quit midway through. Alright, I'll send you off right now.") + goodbye);
+}
+
+function action(mode, type, selection) {
+    if (mode == 1) {
+        [4001015, 4001016, 4001018].forEach(item => cm.removeAll(item));
+        cm.warp(211042300, 0);
+    }
     cm.dispose();
 }

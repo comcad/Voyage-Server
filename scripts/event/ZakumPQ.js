@@ -27,10 +27,13 @@ var isPq = true;
 var minPlayers = 1, maxPlayers = 6;
 var minLevel = 50, maxLevel = 255;
 var entryMap = 280010000;
-var exitMap = 211042300;
+var exitMap = 280090000;
 var recruitMap = 211042300;
-var clearMap = 211042300;
+var clearMap = 280090000;
 
+const rooms = [280010000, 280010010, 280010011, 280010020, 280010030, 280010031, 280010040, 280010041, 280010050, 280010060, 280010070, 280010071,
+    280010080, 280010081, 280010090, 280010091, 280010100, 280010101, 280010110, 280010120, 280010130, 280010140, 280010150,
+    280011000, 280011001, 280011002, 280011003, 280011004, 280011005, 280011006];
 var minMapId = 280010000;
 var maxMapId = 280011006;
 
@@ -114,38 +117,13 @@ function getEligibleParty(party) {      //selects, from the given party, the tea
 function setup(level, lobbyid) {
     var eim = em.newInstance("PreZakum" + lobbyid);
     eim.setProperty("level", level);
-    eim.setProperty("gotDocuments", 0);
+    eim.setProperty("startTime", "" + Date.now());
 
-    eim.getInstanceMap(280010000).resetPQ(level);
-    eim.getInstanceMap(280010010).resetPQ(level);
-    eim.getInstanceMap(280010011).resetPQ(level);
-    eim.getInstanceMap(280010020).resetPQ(level);
-    eim.getInstanceMap(280010030).resetPQ(level);
-    eim.getInstanceMap(280010031).resetPQ(level);
-    eim.getInstanceMap(280010040).resetPQ(level);
-    eim.getInstanceMap(280010041).resetPQ(level);
-    eim.getInstanceMap(280010050).resetPQ(level);
-    eim.getInstanceMap(280010060).resetPQ(level);
-    eim.getInstanceMap(280010070).resetPQ(level);
-    eim.getInstanceMap(280010071).resetPQ(level);
-    eim.getInstanceMap(280010080).resetPQ(level);
-    eim.getInstanceMap(280010081).resetPQ(level);
-    eim.getInstanceMap(280010090).resetPQ(level);
-    eim.getInstanceMap(280010091).resetPQ(level);
-    eim.getInstanceMap(280010100).resetPQ(level);
-    eim.getInstanceMap(280010101).resetPQ(level);
-    eim.getInstanceMap(280010110).resetPQ(level);
-    eim.getInstanceMap(280010120).resetPQ(level);
-    eim.getInstanceMap(280010130).resetPQ(level);
-    eim.getInstanceMap(280010140).resetPQ(level);
-    eim.getInstanceMap(280010150).resetPQ(level);
-    eim.getInstanceMap(280011000).resetPQ(level);
-    eim.getInstanceMap(280011001).resetPQ(level);
-    eim.getInstanceMap(280011002).resetPQ(level);
-    eim.getInstanceMap(280011003).resetPQ(level);
-    eim.getInstanceMap(280011004).resetPQ(level);
-    eim.getInstanceMap(280011005).resetPQ(level);
-    eim.getInstanceMap(280011006).resetPQ(level);
+    rooms.forEach(room => {
+        var map = eim.getInstanceMap(room);
+        map.resetPQ(level);
+        map.shuffleReactors();      // which box holds what is different every time
+    });
 
     respawnStages(eim);
 
@@ -184,7 +162,7 @@ function playerLeft(eim, player) {
 
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+        if (eim.getPlayerCount() <= 1) {
             eim.unregisterPlayer(player);
             end(eim);
         } else {
@@ -193,17 +171,12 @@ function changedMap(eim, player, mapid) {
     }
 }
 
-function changedLeader(eim, leader) {
-    var mapid = leader.getMapId();
-    if (!eim.isEventCleared() && (mapid < minMapId || mapid > maxMapId)) {
-        end(eim);
-    }
-}
+function changedLeader(eim, leader) {}
 
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) { // player presses ok on the death pop up.
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -212,7 +185,7 @@ function playerRevive(eim, player) { // player presses ok on the death pop up.
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         eim.unregisterPlayer(player);
         end(eim);
     } else {
@@ -221,7 +194,7 @@ function playerDisconnected(eim, player) {
 }
 
 function leftParty(eim, player) {
-    if (eim.isEventTeamLackingNow(false, minPlayers, player)) {
+    if (eim.getPlayerCount() <= 1) {
         end(eim);
     } else {
         playerLeft(eim, player);
@@ -250,10 +223,7 @@ function giveRandomEventReward(eim, player) {
     eim.giveEventReward(player);
 }
 
-function clearPQ(eim) {
-    eim.stopEventTimer();
-    eim.setEventCleared();
-}
+function clearPQ(eim) {}
 
 function monsterKilled(mob, eim) {}
 

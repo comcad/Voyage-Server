@@ -22,7 +22,7 @@
 
 /* @Author Lerk
  * 
- * 2112007.js: Zakum Party Quest Rock - drops an item (red bean porridge)
+ * 2112007.js: Zakum Party Quest Rock - drops an item (power elixir)
 */
 
 function act() {

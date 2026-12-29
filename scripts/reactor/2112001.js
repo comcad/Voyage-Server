@@ -22,7 +22,7 @@
 
 /* @Author Lerk
  * 
- * 2112001.js: Zakum Party Quest Chest - drops an item (fried chicken)
+ * 2112001.js: Zakum Party Quest Chest - drops an item (elixir)
 */
 
 function act() {
