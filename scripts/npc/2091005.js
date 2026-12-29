@@ -55,16 +55,16 @@ function start() {
 
 function action(mode, type, selection) {
     if (mode == -1) {
-        cm.getPlayer().setDojoStage(dojoWarp);
+        if (dojoWarp > 0) {     // the record stays when the question about it isn't answered
+            cm.getPlayer().setDojoStage(dojoWarp);
+        }
         cm.dispose();
     } else {
-        if (mode == 0) {
+        if (mode == 0 && type != 1) {   // "No" to a question goes on
             cm.dispose();
             return;
         }
-        if (mode == 1) {
-            status++;
-        }
+        status++;
 
         if (status == 0) {
             if (isRestingSpot(cm.getPlayer().getMap().getId())) {
@@ -102,19 +102,17 @@ function action(mode, type, selection) {
                                     cm.dispose();
 
                                 } else {
-                                    var avDojo = cm.getClient().getChannelServer().ingressDojo(true, 0);
+                                    var room = 0;   // each has So Gong's test to themselves
+                                    while (room < 5 && cm.getWarpMap(925020010 + room).countPlayers() > 0) {
+                                        room++;
+                                    }
 
-                                    if (avDojo < 0) {
-                                        if (avDojo == -1) {
-                                            cm.sendOk("All Dojo's are being used already. Wait for awhile before trying again.");
-                                        } else {
-                                            cm.sendOk("Either your party is already using the Dojo or your party's allotted time on the Dojo has not expired yet. Wait for them to finish to enter.");
-                                        }
+                                    if (room == 5) {
+                                        cm.sendOk("All Dojo's are being used already. Wait for awhile before trying again.");
                                     } else {
-                                        cm.getClient().getChannelServer().getMapFactory().getMap(925020010 + avDojo).resetMapObjects();
-
+                                        cm.getWarpMap(925020010 + room).resetMapObjects();
                                         cm.resetDojoEnergy();
-                                        cm.warp(925020010 + avDojo, 0);
+                                        cm.warp(925020010 + room, 0);
                                     }
 
                                     cm.dispose();
@@ -127,6 +125,8 @@ function action(mode, type, selection) {
 
                             var stageWarp = ((dojoWarp / 6) | 0) * 5;
                             cm.sendYesNo("The last time you took the challenge by yourself, you went up to round #b" + stageWarp + "#k. I can take you there right now. Do you want to go there? (Select #rNo#k to erase this record.)");
+                        } else if (mode == 0) {     // the record is erased
+                            cm.dispose();
                         } else {
                             var avDojo = cm.getClient().getChannelServer().ingressDojo(false, dojoWarp);
 
@@ -224,7 +224,7 @@ function action(mode, type, selection) {
                             } else if (cm.getPlayer().getDojoPoints() >= points) {
                                 if (selection > 0 && !haveOldbelt) {
                                     sendBeltRequirements(belt, oldbelt, haveOldbelt, level, points);
-                                } else if (cm.getPlayer().getLevel() > level) {
+                                } else if (cm.getPlayer().getLevel() >= level) {
                                     if (selection > 0) {
                                         cm.gainItem(oldbelt, -1);
                                     }
@@ -261,7 +261,7 @@ function action(mode, type, selection) {
                             if (mode == 0) {
                                 cm.sendNext("If you don't want to, that's fine.");
                             } else {
-                                if (cm.getPlayer().getDojoStage() > 37) {
+                                if (cm.getPlayer().getVanquisherStage() > 32) {
                                     cm.sendNext("You have completed all medals challenges.");
                                 } else if (cm.getPlayer().getVanquisherKills() < 100 && cm.getPlayer().getVanquisherStage() > 0) {
                                     cm.sendNext("You still need #b" + (100 - cm.getPlayer().getVanquisherKills()) + "#k in order to obtain the #b#t" + (1142032 + cm.getPlayer().getVanquisherStage()) + "##k. Please try a little harder. As a reminder, only the mosnters that have been summoned by our Master in Mu Lung Dojo are considered. Oh, and make sure you're not hunting the monsters and exiting!#r If you don't go to the next level after defeating the monster, it doesn't count as a win#k.");
@@ -269,8 +269,8 @@ function action(mode, type, selection) {
                                     cm.getPlayer().setVanquisherStage(1);
                                 } else {
                                     cm.sendNext("You have obtained #b#t" + (1142032 + cm.getPlayer().getVanquisherStage()) + "##k.");
-                                    cm.gainItem(1142033 + cm.getPlayer().getVanquisherStage(), 1);
-                                    cm.getPlayer().setVanquisherStage(cm.c.getPlayer().getVanquisherStage() + 1);
+                                    cm.gainItem(1142032 + cm.getPlayer().getVanquisherStage(), 1);
+                                    cm.getPlayer().setVanquisherStage(cm.getPlayer().getVanquisherStage() + 1);
                                     cm.getPlayer().setVanquisherKills(0);
                                 }
                             }
@@ -296,10 +296,11 @@ function action(mode, type, selection) {
                 }
 
                 if (selectedMenu == 0) {
-                    var hasParty = (cm.getParty() != null);
+                    const MapId = Java.type('constants.id.MapId');
+                    var hasParty = MapId.isPartyDojo(cm.getMapId());    // (someone who climbs alone may be in a party)
 
                     var firstEnter = false;
-                    var avDojo = cm.getClient().getChannelServer().lookupPartyDojo(cm.getParty());
+                    var avDojo = hasParty ? cm.getClient().getChannelServer().lookupPartyDojo(cm.getParty()) : -1;
                     if (avDojo < 0) {
                         if (hasParty) {
                             if (!cm.isPartyLeader()) {
@@ -308,14 +309,14 @@ function action(mode, type, selection) {
                                 return;
                             }
 
-                            if (!isBetween(cm.getParty(), 35)) {
-                                cm.sendOk("Your partys level ranges are too broad to enter. Please make sure all of your party members are within #r35 levels#k of each other.");
+                            if (!isBetween(cm.getParty(), 30)) {
+                                cm.sendOk("Your partys level ranges are too broad to enter. Please make sure all of your party members are within #r30 levels#k of each other.");
                                 cm.dispose();
                                 return;
                             }
                         }
 
-                        avDojo = cm.getClient().getChannelServer().ingressDojo(hasParty, cm.getParty(), Math.floor((cm.getPlayer().getMap().getId()) / 100) % 100);
+                        avDojo = cm.getClient().getChannelServer().ingressDojo(hasParty, hasParty ? cm.getParty() : null, Math.floor((cm.getPlayer().getMap().getId()) / 100) % 100);
                         firstEnter = true;
                     }
 
@@ -376,12 +377,8 @@ function action(mode, type, selection) {
                 if (mode == 0) {
                     cm.sendNext("Stop changing your mind! Soon, you'll be crying, begging me to go back.");
                 } else if (mode == 1) {
-                    var dojoMapId = cm.getPlayer().getMap().getId();
-
                     cm.warp(925020002, 0);
                     cm.getPlayer().message("Can you make up your mind please?");
-
-                    cm.getClient().getChannelServer().freeDojoSectionIfEmpty(dojoMapId);
                 }
                 cm.dispose();
             }
@@ -396,7 +393,7 @@ function sendBeltRequirements(belt, oldbelt, haveOldbelt, level, points) {
     var beltLeftStr = (!haveOldbelt) ? " you must have the needed belt unequipped and available in your EQP inventory" : "";
     var conjStr = (pointsLeftStr.length > 0 && beltLeftStr.length > 0) ? " and" : "";
 
-    cm.sendNext("In order to receive #i" + belt + "# #b#t" + belt + "##k," + beltReqStr + " you have to be at least over level #b" + level + "#k and you need to have earned at least #b" + points + " training points#k.\r\n\r\nIf you want to obtain this belt," + beltLeftStr + conjStr + pointsLeftStr + ".");
+    cm.sendNext("In order to receive #i" + belt + "# #b#t" + belt + "##k," + beltReqStr + " you have to be at least level #b" + level + "#k and you need to have earned at least #b" + points + " training points#k.\r\n\r\nIf you want to obtain this belt," + beltLeftStr + conjStr + pointsLeftStr + ".");
 }
 
 function isRestingSpot(id) {
