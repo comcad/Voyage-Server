@@ -34,7 +34,6 @@ var clearMap = 211042400;
 var minMapId = 280030000;
 var maxMapId = 280030000;
 
-var eventTime = 120;     // 120 minutes
 
 const maxLobbies = 1;
 
@@ -63,9 +62,6 @@ function setEventRequirements() {
         reqStr += minLevel;
     }
 
-    reqStr += "\r\n    Time limit: ";
-    reqStr += eventTime + " minutes";
-
     em.setProperty("party", reqStr);
 }
 
@@ -89,23 +85,30 @@ function setEventRewards(eim) {
     eim.setEventClearStageMeso(mesoStages);
 }
 
-function afterSetup(eim) {
-    updateGateState(1);
-}
+function afterSetup(eim) {}
 
 function setup(channel) {
     var eim = em.newInstance("Zakum" + channel);
     eim.setProperty("canJoin", 1);
+    eim.setProperty("leaderFirst", 1);      // the others come in by themselves, as long as there is time to form the squad
     eim.setProperty("defeatedBoss", 0);
 
     var level = 1;
     eim.getInstanceMap(280030000).resetPQ(level);
 
-    eim.startEventTimer(eventTime * 60000);
+    eim.schedule("closeEntry", parseInt(em.getProperty("entryTime")) || 1000);
     setEventRewards(eim);
     setEventExclusives(eim);
 
     return eim;
+}
+
+/** The time to form the squad is up: whoever is not inside by now stays out. */
+function closeEntry(eim) {
+    eim.setProperty("canJoin", 0);
+    if (eim.getPlayerCount() == 0) {
+        end(eim);
+    }
 }
 
 function playerEntry(eim, player) {
@@ -118,16 +121,19 @@ function scheduledTimeout(eim) {
     end(eim);
 }
 
+/** One goes: the fight is over once nobody is left, and nobody can come in any more. */
+function gone(eim, player) {
+    eim.unregisterPlayer(player);
+    if (eim.getPlayerCount() > 0) {
+        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
+    } else if (eim.getIntProperty("canJoin") != 1 || eim.isEventCleared()) {
+        end(eim);
+    }
+}
+
 function changedMap(eim, player, mapid) {
     if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-            eim.unregisterPlayer(player);
-            eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-            end(eim);
-        } else {
-            eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-            eim.unregisterPlayer(player);
-        }
+        gone(eim, player);
     }
 }
 
@@ -136,25 +142,11 @@ function changedLeader(eim, leader) {}
 function playerDead(eim, player) {}
 
 function playerRevive(eim, player) {
-    if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-        eim.unregisterPlayer(player);
-        eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-        end(eim);
-    } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-        eim.unregisterPlayer(player);
-    }
+    gone(eim, player);
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isExpeditionTeamLackingNow(true, minPlayers, player)) {
-        eim.unregisterPlayer(player);
-        eim.dropMessage(5, "[Expedition] Either the leader has quit the expedition or there is no longer the minimum number of members required to continue it.");
-        end(eim);
-    } else {
-        eim.dropMessage(5, "[Expedition] " + player.getName() + " has left the instance.");
-        eim.unregisterPlayer(player);
-    }
+    gone(eim, player);
 }
 
 function leftParty(eim, player) {}
@@ -165,11 +157,7 @@ function monsterValue(eim, mobId) {
     return 1;
 }
 
-function playerUnregistered(eim, player) {
-    if (eim.isEventCleared()) {
-        em.completeQuest(player, 100200, 2030010);
-    }
-}
+function playerUnregistered(eim, player) {}
 
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);
@@ -189,9 +177,7 @@ function giveRandomEventReward(eim, player) {
 }
 
 function clearPQ(eim) {
-    eim.stopEventTimer();
     eim.setEventCleared();
-    updateGateState(0);
 }
 
 function isZakum(mob) {
@@ -213,12 +199,11 @@ function allMonstersDead(eim) {}
 
 function cancelSchedule() {}
 
-function updateGateState(newState) {    // thanks Conrad for noticing missing gate update
+/** The gate at the door closes when Zakum is summoned (reactor 2111001) and opens once the altar is empty. */
+function updateGateState(newState) {
     em.getChannelServer().getMapFactory().getMap(211042300).getReactorById(2118002).forceHitReactor(newState);
 }
 
 function dispose(eim) {
-    if (!eim.isEventCleared()) {
-        updateGateState(0);
-    }
+    updateGateState(0);
 }

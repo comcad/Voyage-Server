@@ -24,6 +24,7 @@ function act() {
         rm.getPlayer().getEventInstance().setProperty("summoned", "true");
         rm.getPlayer().getEventInstance().setProperty("canEnter", "false");
     }
+    rm.getPlayer().getClient().getChannelServer().getMapFactory().getMap(211042300).getReactorById(2118002).forceHitReactor(1);
     rm.changeMusic("Bgm06/FinalFight");
     rm.spawnFakeMonster(8800000);
     for (i = 8800003; i < 8800011; i++) {
