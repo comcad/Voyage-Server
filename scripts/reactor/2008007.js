@@ -23,9 +23,16 @@
  * 2008007.js: OrbisPQ jail obstacle trigger
 */
 
+// A lever of the jails: each move sets off one of the spears. In the second and third jail it depends on which way it moves
+const traps = {
+    920010920: {5: [5, 7], 6: [8, 6]},
+    920010930: {1: [1, 2], 2: [3, 4], 3: [5, 7], 4: [6, 8], 5: [9, 10], 6: [11, 12]}
+};
+
 function hit() {
-    var map = rm.getMap();
-    map.moveEnvironment("trap" + rm.getReactor().getName()[5], 1);
+    var map = rm.getMap(), lever = rm.getReactor().getName().substring(5), to = 1 - rm.getReactor().getState();
+    var pair = (traps[map.getId()] || {})[lever];
+    map.moveEnvironment("trap" + (pair ? pair[to] : lever), 1);
 }
 
 function act() {}
