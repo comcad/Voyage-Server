@@ -49,7 +49,7 @@ function start(mode, type, selection) {
                         qm.gainItem(4032375, 1);
                     }
 
-                    qm.warp(106020000, 0);
+                    qm.warp(106020001, 0);    // the opening scene, which ends in 106020000
                     qm.forceStartQuest();
                 } else {
                     qm.sendOk("Please have a slot available in your Etc inventory.");

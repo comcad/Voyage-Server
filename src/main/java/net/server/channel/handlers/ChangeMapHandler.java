@@ -147,6 +147,14 @@ public final class ChangeMapHandler extends AbstractPacketHandler {
                             if (targetMapId == 1020000) {
                                 warp = true;
                             }
+                        } else if (chr.getMapId() == MapId.MUSHROOM_CASTLE_OPENING) {
+                            if (targetMapId == MapId.MUSHROOM_KINGDOM) {
+                                warp = true;
+                            }
+                        } else if (chr.getMapId() == MapId.MUSHROOM_CASTLE_THORNS) { // the thorns are cleared
+                            if (targetMapId == MapId.CASTLE_WALL_EDGE) {
+                                warp = true;
+                            }
                         } else if (divi / 10 >= 980040 && divi / 10 <= 980045) {
                             if (targetMapId == MapId.WITCH_TOWER_ENTRANCE) {
                                 warp = true;

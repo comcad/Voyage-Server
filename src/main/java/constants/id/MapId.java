@@ -31,6 +31,9 @@ public class MapId {
     public static final int LITH_HARBOUR = 104000000;
     public static final int SLEEPYWOOD = 105040300;
     public static final int MUSHROOM_KINGDOM = 106020000;
+    public static final int MUSHROOM_CASTLE_OPENING = 106020001;
+    public static final int CASTLE_WALL_EDGE = 106020501;
+    public static final int MUSHROOM_CASTLE_THORNS = 106020502;
     public static final int FLORINA_BEACH = 110000000;
     public static final int EREVE = 130000000;
     public static final int KERNING_SQUARE = 103040000;

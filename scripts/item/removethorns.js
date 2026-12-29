@@ -50,6 +50,7 @@ function action(mode, type, selection) {
                     im.forceCompleteQuest(2324);
                     im.removeAll(2430015);
                     im.playerMessage(5, "You have used the Thorn Remover to clear the path.");
+                    im.warp(106020502, 0);    // the scene, which ends on the other side
                 }
             }
 
