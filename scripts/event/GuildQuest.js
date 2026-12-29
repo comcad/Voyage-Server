@@ -34,9 +34,9 @@ var clearMap = 990001000;
 var minMapId = 990000000;
 var maxMapId = 990001101;
 
-var waitTime = 3;       //  3 minutes
-var eventTime = 90;     // 90 minutes
-var bonusTime = 0.5;    // 30 seconds
+var waitTime = 180;     // seconds until the door to Sharenian opens
+var eventTime = 5580;   // seconds in all: these, and 90 minutes
+var bonusTime = 40;     // seconds
 
 const maxLobbies = 1;
 
@@ -68,13 +68,13 @@ function setEventRequirements() {
     reqStr += "\r\n    All members of the same guild";
 
     reqStr += "\r\n    Time limit: ";
-    reqStr += eventTime + " minutes";
+    reqStr += (eventTime - waitTime) / 60 + " minutes";
 
     em.setProperty("party", reqStr);
 }
 
 function setEventExclusives(eim) {
-    var itemSet = [1032033, 4001024, 4001025, 4001026, 4001027, 4001028, 4001029, 4001030, 4001031, 4001032, 4001033, 4001034, 4001035, 4001037];
+    var itemSet = [1032033, 4001024, 4001025, 4001026, 4001027, 4001028, 4001029, 4001030, 4001031, 4001032, 4001033, 4001034, 4001035, 4001036, 4001037];
     eim.setExclusiveItems(itemSet);
 }
 
@@ -131,7 +131,6 @@ function setup(level, lobbyid) {
 
     eim.setProperty("guild", 0);
     eim.setProperty("canJoin", 1);
-    eim.setProperty("canRevive", 0);
 
     eim.getInstanceMap(990000000).resetPQ(level);
     eim.getInstanceMap(990000100).resetPQ(level);
@@ -148,6 +147,8 @@ function setup(level, lobbyid) {
     eim.getInstanceMap(990000500).resetPQ(level);
     eim.getInstanceMap(990000501).resetPQ(level);
     eim.getInstanceMap(990000502).resetPQ(level);
+    eim.getInstanceMap(990000501).shuffleReactors();
+    eim.getInstanceMap(990000502).shuffleReactors();
     eim.getInstanceMap(990000600).resetPQ(level);
     eim.getInstanceMap(990000610).resetPQ(level);
     eim.getInstanceMap(990000611).resetPQ(level);
@@ -165,11 +166,12 @@ function setup(level, lobbyid) {
 
     respawnStages(eim);
 
-    var ts = Date.now();
-    ts += (60000 * waitTime);
-    eim.setProperty("entryTimestamp", "" + ts);
-
-    eim.startEventTimer(waitTime * 60000);
+    eim.setProperty("start", "" + Date.now());
+    eim.startEventTimer(eventTime * 1000);
+    eim.schedule("tellThreeMinutes", 1000);
+    eim.schedule("tellOneMinute", 120 * 1000);
+    eim.schedule("tellHalfMinute", 150 * 1000);
+    eim.schedule("openDoor", waitTime * 1000);
 
     setEventRewards(eim);
     setEventExclusives(eim);
@@ -177,11 +179,71 @@ function setup(level, lobbyid) {
     return eim;
 }
 
-function isTeamAllJobs(eim) {
-    var eventJobs = eim.getEventPlayersJobs();
-    var rangeJobs = parseInt('111110', 2);
+function tellAtDoor(eim, message) {
+    const PacketCreator = Java.type('tools.PacketCreator');
+    eim.getInstanceMap(entryMap).broadcastMessage(PacketCreator.serverNotice(0, message));
+}
 
-    return ((eventJobs & rangeJobs) == rangeJobs);
+function tellThreeMinutes(eim) {
+    tellAtDoor(eim, "The door to Sharenian will open in 3 minutes. Be prepared to enter the instance.");
+}
+
+function tellOneMinute(eim) {
+    const PacketCreator = Java.type('tools.PacketCreator');
+    tellAtDoor(eim, "The door to Sharenian will open in 1 minute. Be prepared to enter the instance.");
+    eim.getInstanceMap(entryMap).broadcastMessage(PacketCreator.serverNotice(7, "#e<Guild Quest Notice>#n\n\nSearch through the remains of the legendary Sharenian empire and find clues on #e#rRubian#k#n and its whereabouts. \n\n1.   The Guild Quest will be canceled if less than #r6#k Guild Members enter the instance before the door to Sharenian opens.\n2.   During the Guild Quest, if the participating members of the guild reach below #r6#k, the quest will end prematurely. Good luck!", 9040011));
+}
+
+function tellHalfMinute(eim) {
+    tellAtDoor(eim, "The door to Sharenian will open in 30 seconds. Be prepared to enter the instance.");
+}
+
+function openDoor(eim) {
+    eim.setProperty("canJoin", 0);
+    tellAtDoor(eim, "The door to Sharenian has opened!");
+    eim.getInstanceMap(entryMap).getPortal("join00").setScriptName("guildwaitingenter");
+
+    if (!isLeaderHere(eim)) {
+        endSoon(eim, 0x4B);
+    } else if (eim.getPlayerCount() < minPlayers) {
+        endSoon(eim, 0x4A);
+    }
+}
+
+function isLeaderHere(eim) {
+    return eim.getPlayers().stream().anyMatch(chr => chr.getId() == eim.getLeaderId());
+}
+
+// Too few are left (0x4A), or who registered the guild is gone (0x4B): it's over in 5 seconds
+function endSoon(eim, notice) {
+    if (eim.getProperty("ending") != null || eim.isEventCleared()) {
+        return;
+    }
+    eim.setProperty("ending", "1");
+
+    const GuildPackets = Java.type('net.server.guild.GuildPackets');
+    var packet = GuildPackets.genericGuildMessage(notice);
+    eim.getPlayers().forEach(chr => chr.sendPacket(packet));
+    eim.schedule("end", 5000);
+}
+
+// Guild points, once for each part of the quest
+function gainGuildPoints(eim, player, part, points) {
+    if (eim.setProperty("points_" + part, "1", true) == null && player.getGuild() != null) {
+        player.getGuild().gainGP(points);
+    }
+}
+
+// A Longinus Spear is back in its place; with the fourth the door in the Hall of the Knight opens and the castle trembles
+function placeSpear(eim) {
+    var gate = eim.getInstanceMap(990000400).getReactorByName("speargate");
+    gate.forceHitReactor(gate.getState() + 1);
+
+    if (gate.getState() == 4) {
+        const PacketCreator = Java.type('tools.PacketCreator');
+        [990000400, 990000410, 990000420, 990000430, 990000431, 990000440].forEach(
+            id => eim.getInstanceMap(id).broadcastMessage(PacketCreator.trembleEffect(0, 1000)));
+    }
 }
 
 function afterSetup(eim) {
@@ -199,34 +261,10 @@ function playerEntry(eim, player) {
 }
 
 function scheduledTimeout(eim) {
-    if (eim.isEventCleared()) {
-        eim.warpEventTeam(990001100);
-    } else {
-        if (eim.getIntProperty("canJoin") == 1) {
-            eim.setProperty("canJoin", 0);
-
-            if (eim.checkEventTeamLacking(true, minPlayers)) {
-                end(eim);
-            } else {
-                eim.startEventTimer(eventTime * 60000);
-
-                if (isTeamAllJobs(eim)) {
-                    var rnd = Math.floor(Math.random() * 4);
-                    eim.applyEventPlayersItemBuff(2023000 + rnd);
-                }
-            }
-        } else {
-            end(eim);
-        }
-    }
+    end(eim);
 }
 
-function playerUnregistered(eim, player) {
-    player.cancelEffect(2023000);
-    player.cancelEffect(2023001);
-    player.cancelEffect(2023002);
-    player.cancelEffect(2023003);
-}
+function playerUnregistered(eim, player) {}
 
 function playerExit(eim, player) {
     eim.unregisterPlayer(player);
@@ -234,55 +272,37 @@ function playerExit(eim, player) {
 }
 
 function changedMap(eim, player, mapid) {
-    if (mapid < minMapId || mapid > maxMapId) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player) && eim.getIntProperty("canJoin") == 0) {
-            eim.unregisterPlayer(player);
-            end(eim);
-        } else {
-            eim.unregisterPlayer(player);
+    if (mapid < minMapId || mapid > maxMapId || (mapid == exitMap && !eim.isEventCleared())) {
+        left(eim, player);
+    }
+}
+
+// Someone left the quest: before the door has opened others may still come in
+function left(eim, player) {
+    eim.unregisterPlayer(player);
+    if (eim.getPlayerCount() == 0) {
+        eim.dispose();
+    } else if (eim.getIntProperty("canJoin") == 0) {
+        if (player.getId() == eim.getLeaderId()) {
+            endSoon(eim, 0x4B);
+        } else if (eim.getPlayerCount() < minPlayers) {
+            endSoon(eim, 0x4A);
         }
     }
 }
 
-function afterChangedMap(eim, player, mapid) {
-    if (mapid == 990000100) {
-        var texttt = "So, here is the brief. You guys should be warned that, once out on the fortress outskirts, anyone that would not be equipping the #b#t1032033##k will die instantly due to the deteriorated state of the air around there. That being said, once your team moves out, make sure to #bhit the glowing rocks#k in that region and #bequip the dropped item#k before advancing stages. That will protect you thoroughly from the air sickness. Good luck!";
-        player.getAbstractPlayerInteraction().npcTalk(9040000, texttt);
-    }
-}
+function afterChangedMap(eim, player, mapid) {}
 
 function changedLeader(eim, leader) {}
 
-function playerDead(eim, player) {
-    if (player.getMapId() == 990000900) {
-        if (player.getMap().countAlivePlayers() == 0 && player.getMap().countMonsters() > 0) {
-            end(eim);
-        }
-    }
-}
+function playerDead(eim, player) {}
 
-function playerRevive(eim, player) { // player presses ok on the death pop up.
-    if (eim.getIntProperty("canRevive") == 0) {
-        if (eim.isEventTeamLackingNow(true, minPlayers, player) && eim.getIntProperty("canJoin") == 0) {
-            player.respawn(eim, exitMap);
-            end(eim);
-        } else {
-            player.respawn(eim, exitMap);
-        }
-
-        return false;
-    }
-
-    return true;
+function playerRevive(eim, player) {
+    return true;    // at the start of the way to the castle, as the maps say
 }
 
 function playerDisconnected(eim, player) {
-    if (eim.isEventTeamLackingNow(true, minPlayers, player) && eim.getIntProperty("canJoin") == 0) {
-        eim.unregisterPlayer(player);
-        end(eim);
-    } else {
-        eim.unregisterPlayer(player);
-    }
+    left(eim, player);
 }
 
 function leftParty(eim, player) {}
@@ -310,7 +330,7 @@ function clearPQ(eim) {
     eim.setEventCleared();
 
     eim.warpEventTeam(clearMap);
-    eim.startEventTimer(bonusTime * 60000);
+    eim.startEventTimer(bonusTime * 1000);
 }
 
 function monsterKilled(mob, eim) {}
@@ -324,5 +344,6 @@ function dispose(eim) {
 }
 
 function reopenGuildQuest() {
-    em.attemptStartGuildInstance();
+    em.endGuildTurn();
+    em.callNextGuild();
 }

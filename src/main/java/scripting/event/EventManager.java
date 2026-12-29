@@ -27,6 +27,7 @@ import constants.game.GameConstants;
 import net.server.Server;
 import net.server.channel.Channel;
 import net.server.guild.Guild;
+import net.server.guild.GuildPackets;
 import net.server.world.Party;
 import net.server.world.PartyCharacter;
 import net.server.world.World;
@@ -50,6 +51,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.MINUTES;
 import static java.util.concurrent.TimeUnit.SECONDS;
 //import jdk.nashorn.api.scripting.ScriptUtils;
 
@@ -68,6 +70,9 @@ public class EventManager {
     private final Map<String, Integer> instanceLocks = new HashMap<>();
     private final Queue<Integer> queuedGuilds = new LinkedList<>();
     private final Map<Integer, Integer> queuedGuildLeaders = new HashMap<>();
+    private Integer turnGuild = null, turnLeader = null;    // the guild that plays, or is called in, and who registered it
+    private volatile boolean turnStarted = false;
+    private int turnCount = 0;
     private final List<Boolean> openedLobbys;
     private final List<EventInstanceManager> readyInstances = new LinkedList<>();
     private Integer readyId = 0, onLoadInstances = 0;
@@ -759,111 +764,149 @@ public class EventManager {
         return (LifeFactory.getMonster(mid));
     }
 
-    private void exportReadyGuild(Integer guildId) {
-        Guild mg = server.getGuild(guildId);
-        String callout = "[Guild Quest] Your guild has been registered to attend to the Sharenian Guild Quest at channel " + this.getChannelServer().getId()
-                + " and HAS JUST STARTED THE STRATEGY PHASE. After 3 minutes, no more guild members will be allowed to join the effort."
-                + " Check out Shuang at the excavation site in Perion for more info.";
+    // ---- The guild quest's register: one guild plays (or is called in), the others wait in line
 
-        mg.dropMessage(6, callout);
+    private void sendGuildQuestNotice(int guildId, int place) {
+        Guild guild = server.getGuild(guildId);
+        if (guild != null) {
+            guild.broadcast(GuildPackets.guildQuestWaitingNotice((byte) cserv.getId(), place));
+        }
     }
 
-    private void exportMovedQueueToGuild(Integer guildId, int place) {
-        Guild mg = server.getGuild(guildId);
-        String callout = "[Guild Quest] Your guild has been registered to attend to the Sharenian Guild Quest at channel " + this.getChannelServer().getId()
-                + " and is currently on the " + GameConstants.ordinal(place) + " place on the waiting queue.";
-
-        mg.dropMessage(6, callout);
+    /** Tells every guild in line its place: 1 is the guild whose turn it is, 2 the next one. */
+    private void sendGuildQuestPlaces() {
+        int place = 2;
+        for (int guildId : new ArrayList<>(queuedGuilds)) {
+            sendGuildQuestNotice(guildId, place++);
+        }
     }
 
-    private List<Integer> getNextGuildQueue() {
+    /** Calls in the next guild, unless one is playing. It has three minutes to come in, then the one after it is called. */
+    public void callNextGuild() {
         synchronized (queuedGuilds) {
-            Integer guildId = queuedGuilds.poll();
-            if (guildId == null) {
-                return null;
+            if (turnGuild != null || queuedGuilds.isEmpty()) {
+                return;
             }
 
-            wserv.removeGuildQueued(guildId);
-            Integer leaderId = queuedGuildLeaders.remove(guildId);
+            turnGuild = queuedGuilds.poll();
+            turnLeader = queuedGuildLeaders.remove(turnGuild);
+            turnStarted = false;
+            sendGuildQuestNotice(turnGuild, 1);
+            sendGuildQuestPlaces();
 
-            int place = 1;
-            for (Integer i : queuedGuilds) {
-                exportMovedQueueToGuild(i, place);
-                place++;
-            }
-
-            List<Integer> list = new ArrayList<>(2);
-            list.add(guildId);
-            list.add(leaderId);
-            return list;
-        }
-    }
-
-    public boolean isQueueFull() {
-        synchronized (queuedGuilds) {
-            return queuedGuilds.size() >= YamlConfig.config.server.EVENT_MAX_GUILD_QUEUE;
-        }
-    }
-
-    public int getQueueSize() {
-        synchronized (queuedGuilds) {
-            return queuedGuilds.size();
-        }
-    }
-
-    public byte addGuildToQueue(Integer guildId, Integer leaderId) {
-        if (wserv.isGuildQueued(guildId)) {
-            return -1;
-        }
-
-        if (!isQueueFull()) {
-            boolean canStartAhead;
-            synchronized (queuedGuilds) {
-                canStartAhead = queuedGuilds.isEmpty();
-
-                queuedGuilds.add(guildId);
-                wserv.putGuildQueued(guildId);
-                queuedGuildLeaders.put(guildId, leaderId);
-
-                int place = queuedGuilds.size();
-                exportMovedQueueToGuild(guildId, place);
-            }
-
-            if (canStartAhead) {
-                if (!attemptStartGuildInstance()) {
-                    synchronized (queuedGuilds) {
-                        queuedGuilds.add(guildId);
-                        wserv.putGuildQueued(guildId);
-                        queuedGuildLeaders.put(guildId, leaderId);
+            final Integer called = turnGuild;
+            final int turn = ++turnCount;
+            ess.registerEntry(() -> {
+                synchronized (queuedGuilds) {
+                    if (turn == turnCount && called.equals(turnGuild) && !turnStarted) {
+                        endGuildTurn();
+                        callNextGuild();
                     }
-                } else {
-                    return 2;
                 }
-            }
-
-            return 1;
-        } else {
-            return 0;
+            }, MINUTES.toMillis(3));
         }
     }
 
-    public boolean attemptStartGuildInstance() {
-        Character chr = null;
-        List<Integer> guildInstance = null;
-        while (chr == null) {
-            guildInstance = getNextGuildQueue();
-            if (guildInstance == null) {
+    /** The guild whose turn it was is done; callNextGuild calls in the next one. */
+    public void endGuildTurn() {
+        synchronized (queuedGuilds) {
+            if (turnGuild != null) {
+                wserv.removeGuildQueued(turnGuild);
+                turnGuild = null;
+                turnLeader = null;
+            }
+        }
+    }
+
+    /** 1: it's this character's guild's turn and they registered it, so they start it; 2: their guild is inside, waiting for the door; 0: neither. */
+    public int canEnterGuildQuest(Character chr) {
+        synchronized (queuedGuilds) {
+            if (turnGuild == null || turnGuild != chr.getGuildId()) {
+                return 0;
+            }
+            if (!turnStarted) {
+                return turnLeader == chr.getId() ? 1 : 0;
+            }
+        }
+
+        EventInstanceManager eim = getGuildQuest();
+        return eim != null && eim.getIntProperty("canJoin") == 1 ? 2 : 0;
+    }
+
+    public EventInstanceManager getGuildQuest() {
+        for (EventInstanceManager eim : getInstances()) {
+            if (!eim.isEventDisposed()) {
+                return eim;
+            }
+        }
+        return null;
+    }
+
+    public boolean startGuildQuest(Character chr) {
+        synchronized (queuedGuilds) {
+            if (canEnterGuildQuest(chr) != 1) {
                 return false;
             }
-
-            chr = cserv.getPlayerStorage().getCharacterById(guildInstance.get(1));
+            turnStarted = true;
         }
 
         if (startInstance(chr)) {
-            exportReadyGuild(guildInstance.get(0));
             return true;
-        } else {
-            return false;
+        }
+        turnStarted = false;
+        return false;
+    }
+
+    /** Below 0: the guild is registered already, at that channel; otherwise how many guilds play or wait here. */
+    public int getGuildQuestCount(int guildId) {
+        int channel = wserv.getGuildQuestChannel(guildId);
+        if (channel > 0) {
+            return -channel;
+        }
+        synchronized (queuedGuilds) {
+            return queuedGuilds.size() + (turnGuild != null ? 1 : 0);
+        }
+    }
+
+    /** The guild's place on this channel: 0 it's its turn, 1 the next in line; -1 not registered here. */
+    public int getGuildQuestPlace(int guildId) {
+        synchronized (queuedGuilds) {
+            if (turnGuild != null && turnGuild == guildId) {
+                return 0;
+            }
+            int place = new ArrayList<>(queuedGuilds).indexOf(guildId);
+            return place < 0 ? -1 : place + 1;
+        }
+    }
+
+    public boolean registerGuild(Character chr) {
+        int guildId = chr.getGuildId();
+        synchronized (queuedGuilds) {
+            if (guildId < 1 || queuedGuilds.size() >= YamlConfig.config.server.EVENT_MAX_GUILD_QUEUE || !wserv.putGuildQueued(guildId, cserv.getId())) {
+                return false;
+            }
+
+            queuedGuilds.add(guildId);
+            queuedGuildLeaders.put(guildId, chr.getId());
+            if (turnGuild != null) {
+                sendGuildQuestNotice(guildId, queuedGuilds.size() + 1);
+            }
+        }
+
+        callNextGuild();
+        return true;
+    }
+
+    /** Takes a guild out of the line; once it's its turn it stays. */
+    public boolean cancelGuild(int guildId) {
+        synchronized (queuedGuilds) {
+            if (!queuedGuilds.remove((Integer) guildId)) {
+                return false;
+            }
+            queuedGuildLeaders.remove(guildId);
+            wserv.removeGuildQueued(guildId);
+            sendGuildQuestPlaces();
+            return true;
         }
     }
 

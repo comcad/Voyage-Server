@@ -128,9 +128,9 @@ public class GenericPortal implements Portal {
         }
     }
 
-    /** A gate leads nowhere until its stage is cleared, which gives it its script. (The guild quest's opens by itself.) */
+    /** A gate leads nowhere until its stage is cleared, which gives it its script. */
     private boolean isGateClosed() {
-        return type == GATE && scriptName == null && !"join00".equals(name);
+        return type == GATE && scriptName == null;
     }
 
     @Override

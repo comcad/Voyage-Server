@@ -148,7 +148,7 @@ public class World {
     private final Map<Integer, Storage> accountStorages = new HashMap<>();
     private final Lock accountCharsLock = new ReentrantLock(true);
 
-    private final Set<Integer> queuedGuilds = new HashSet<>();
+    private final Map<Integer, Integer> queuedGuilds = new HashMap<>();   // guilds registered for the guild quest: the channel
     private final Map<Integer, Pair<Pair<Boolean, Boolean>, Pair<Integer, Integer>>> queuedMarriages = new HashMap<>();
     private final Map<Integer, Set<Integer>> marriageGuests = new ConcurrentHashMap<>();
 
@@ -783,16 +783,23 @@ public class World {
         }
     }
 
-    public boolean isGuildQueued(int guildId) {
-        return queuedGuilds.contains(guildId);
+    /** The channel where this guild is registered for the guild quest, 0 when it is not. */
+    public int getGuildQuestChannel(int guildId) {
+        synchronized (queuedGuilds) {
+            return queuedGuilds.getOrDefault(guildId, 0);
+        }
     }
 
-    public void putGuildQueued(int guildId) {
-        queuedGuilds.add(guildId);
+    public boolean putGuildQueued(int guildId, int channel) {
+        synchronized (queuedGuilds) {
+            return queuedGuilds.putIfAbsent(guildId, channel) == null;
+        }
     }
 
     public void removeGuildQueued(int guildId) {
-        queuedGuilds.remove(guildId);
+        synchronized (queuedGuilds) {
+            queuedGuilds.remove(guildId);
+        }
     }
 
     public boolean isMarriageQueued(int marriageId) {

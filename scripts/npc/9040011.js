@@ -19,7 +19,16 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
+
+/**
+ * The Guild Quest's bulletin boards.
+ */
+
 function start() {
-    cm.sendOk("<Notice> \r\n Are you part of a Guild that possesses an ample amount of courage and trust? Then take on the Guild Quest and challenge yourselves!\r\n\r\n#bTo Participate :#k\r\n1. The Guild must consist of at least 6 people!\r\n2. The leader of the Guild Quest must be a Master or a Jr. Master of the Guild!\r\n3. The Guild Quest may end early if the number of guild members participating falls below 6, or if the leader decides to end it early!");
+    if (cm.getMapId() == 990000000) {
+        cm.sendOk("#r<Warning>#k Danger! A force of evil is running through the Sharenian Castle!\r\n1. There's a force of evil currently running through the Sharenian Castle, so don't get too close, or risk death.\r\n2. Use the Returning Rock if you want to end the journey early!");
+    } else {
+        cm.sendOk("<Notice> \r\nAre you the Guild that possesses an ample amount of courage and trust? Then take on the Guild Quest and challenge yourselves!\r\n\r\n#bTo Participate :#k\r\n1. The Guild must consist of at least 6 people!\r\n2. The leaders of the Guild should be the Master and the Jr. Master of the Guild!\r\n3. The Guild Quest may end early if the guildmembers participating reaches below 6, or if the leader decides to end it early!");
+    }
     cm.dispose();
 }
