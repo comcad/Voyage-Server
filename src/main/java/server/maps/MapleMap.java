@@ -3434,6 +3434,17 @@ public class MapleMap {
                             if (event < 0) {
                                 return;
                             }
+
+                            // whoever dropped it may have left since: somebody still here stands in for them
+                            Client by = c;
+                            Character dropper = c.getPlayer();
+                            if (dropper == null || !dropper.isLoggedinWorld() || dropper.getMap() != MapleMap.this) {
+                                List<Character> here = getAllPlayers();
+                                if (here.isEmpty()) {
+                                    return;
+                                }
+                                by = here.get(0).getClient();
+                            }
                             reactor.setItemEvent(event);
 
                             mapitem.setPickedUp(true);
@@ -3445,7 +3456,7 @@ public class MapleMap {
                             droppedItemCount.decrementAndGet();
                             MapleMap.this.removeMapObject(mapitem);
 
-                            reactor.hitReactor(c);
+                            reactor.hitReactor(by);
 
                             if (reactor.getDelay() > 0) {
                                 MapleMap reactorMap = reactor.getMap();
