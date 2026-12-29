@@ -65,7 +65,7 @@ function action(mode, type, selection) {
                             if (!cm.haveItem(2270004)) {
                                 if (cm.canHold(2270004, 10)) {
                                     cm.gainItem(2270004, 10);
-                                    cm.sendOk("Take 10 #t2270004#. First, #rweaken the #o9300174##k and, once it gets low health, use the item I gave you to capture them.");
+                                    cm.sendOk("Take 10 #t2270004#. First, #rweaken the #o9300175##k and, once it gets low health, use the item I gave you to capture them.");
                                     cm.dispose();
 
                                 } else {
@@ -77,7 +77,7 @@ function action(mode, type, selection) {
                                 cm.sendYesNo(ellinStr + "\r\n\r\nIt may be you are #rwilling to quit#k? Please double-think it, maybe your partners are still trying this instance.");
                             }
                         } else {
-                            cm.sendYesNo("You guys caught all the #o9300174#. Let the party leader hand all #b20 #t4001169##k to me to proceed." + "\r\n\r\nIt may be you are #rwilling to quit#k? Please double-think it, maybe your partners are still trying this instance.");
+                            cm.sendYesNo("You guys caught all the #o9300175#. Let the party leader hand all #b20 #t4001169##k to me to proceed." + "\r\n\r\nIt may be you are #rwilling to quit#k? Please double-think it, maybe your partners are still trying this instance.");
                         }
                     }
                 }
