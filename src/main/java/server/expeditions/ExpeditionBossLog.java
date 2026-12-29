@@ -175,6 +175,24 @@ public class ExpeditionBossLog {
         }
     }
 
+    /** Whether this character may go to a boss people walk up to one by one; if so, the visit counts. */
+    public static boolean attemptBoss(int cid, String bossName) {
+        if (!YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
+            return true;
+        }
+
+        BossLogEntry boss = BossLogEntry.getBossEntryByName(bossName);
+        if (boss == null) {
+            return true;
+        }
+        if (countPlayerEntries(cid, boss) >= boss.entries) {
+            return false;
+        }
+
+        insertPlayerEntry(cid, boss);
+        return true;
+    }
+
     public static boolean attemptBoss(int cid, int channel, Expedition exped, boolean log) {
         if (!YamlConfig.config.server.USE_ENABLE_DAILY_EXPEDITIONS) {
             return true;
