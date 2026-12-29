@@ -19,139 +19,123 @@
     You should have received a copy of the GNU Affero General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-var status;
-var stage;
 
-function clearStage(stage, eim) {
-    eim.setProperty("stage" + stage + "clear", "true");
-    eim.showClearEffect(true);
+/**
+ * The gatekeeper's test at the gate of Sharenian: 4, 5 and then 6 of the 20 statues light up, to be struck in that order.
+ */
 
-    eim.giveEventPlayersStageReward(stage);
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
+
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
 }
 
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else {
+        var next = then;
+        pages = null;
+        if (next) {
+            next();
+        } else {
+            cm.dispose();
+        }
+    }
+}
+
+const intro = ["To the fearless ones that dare enter Sharenian, I'm the gateskeeper that protects this castle. I shall put you all through tests to see if you're worthy of entering the premise.",
+    "These statues are all my other selves. I'll be teleporting from one statue to another. Follow my path closely, and remember the order."];
+
+var eim;
+
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    eim = cm.getEventInstance();
+    var lights = eim.getProperty("statues"), order = eim.getProperty("statueOrder"), struck = eim.getProperty("statueStruck");
+
+    if (eim.getProperty("statuegateopen") != null) {
+        tell("You have passed the test. Your guild is worthy of entering the castle.");
+    } else if (!cm.isEventLeader()) {
+        tell(intro.concat("The brave one that registered your Guild for the Guild Quest shall now talk to me."));
+    } else if (lights == null) {
+        tell(intro.concat(say(4)), () => show(4));
+    } else if (order == null || order == "") {
+        tell(say(lights), () => show(parseInt(lights)));
+    } else if (struck == null || struck == "") {
+        tell("Talk to me AFTER striking the statues.");
+    } else if (struck == order) {
+        passed(parseInt(lights));
+    } else {
+        eim.setProperty("statues", "4");
+        eim.setProperty("statueOrder", "");
+        eim.dropMessage(6, "You have failed the Gateskeeper Test.");
+        tell("Incorrect. If you desire for another chance, then talk to me.");
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
     } else {
-        if (mode == 0 && status == 0) {
-            cm.dispose();
-            return;
-        }
-        if (mode == 1) {
-            status++;
-        } else {
-            status--;
-        }
-
-        var eim = cm.getPlayer().getEventInstance();
-        if (eim == null) {
-            cm.warp(990001100);
-        } else {
-            if (eim.getProperty("stage1clear") == "true") {
-                cm.sendOk("Excellent work. You may proceed to the next stage.");
-                cm.dispose();
-                return;
-            }
-
-            if (cm.isEventLeader()) {
-                if (status == 0) {
-                    if (eim.getProperty("stage1status") == null || eim.getProperty("stage1status") === "waiting") {
-                        if (eim.getProperty("stage1phase") == null) {
-                            stage = 1;
-                            eim.setProperty("stage1phase", stage);
-                        } else {
-                            stage = parseInt(eim.getProperty("stage1phase"));
-                        }
-
-                        var reactors = getReactors();
-                        var combo = makeCombo(reactors);
-                        cm.mapMessage(5, "Please wait while the combination is revealed.");
-                        var delay = 5000;
-                        for (var i = 0; i < combo.length; i++) {
-                            cm.getPlayer().getMap().getReactorByOid(combo[i]).delayedHitReactor(cm.getClient(), delay + 3500 * i);
-                        }
-                        eim.setProperty("stage1status", "display");
-                        eim.setProperty("stage1combo", "");
-
-                        if (stage == 1) {
-                            cm.sendOk("In this challenge, I shall show a pattern on the statues around me. When I give the word, repeat the pattern to me to proceed.");
-                        } else {
-                            cm.sendOk("I shall now present a more difficult puzzle for you. Good luck.");
-                        }
-                        cm.dispose();
-                    } else if (eim.getProperty("stage1status") === "active") {
-                        stage = parseInt(eim.getProperty("stage1phase"));
-
-                        if (eim.getProperty("stage1combo") === eim.getProperty("stage1guess")) {
-                            if (stage == 3) {
-                                cm.getPlayer().getMap().getReactorByName("statuegate").forceHitReactor(1);
-                                clearStage(1, eim);
-                                cm.getGuild().gainGP(15);
-
-                                cm.sendOk("Excellent work. You may proceed to the next stage.");
-                            } else {
-                                cm.sendOk("Very good. You still have more to complete, however. Talk to me again when you're ready.");
-                                eim.setProperty("stage1phase", stage + 1);
-                                cm.mapMessage(5, "You have completed part " + stage + " of the Gatekeeper Test.");
-                            }
-
-                        } else {
-                            eim.showWrongEffect();
-                            cm.sendOk("You have failed this test.");
-                            cm.mapMessage(5, "You have failed the Gatekeeper Test.");
-                            eim.setProperty("stage1phase", "1");
-                        }
-                        eim.setProperty("stage1status", "waiting");
-                        cm.dispose();
-                    } else {
-                        cm.sendOk("The statues are working on the pattern. Please wait.");
-                        cm.dispose();
-                    }
-                }
-            } else {
-                cm.sendOk("I need the leader of this instance to speak with me, nobody else.");
-                cm.dispose();
-            }
-        }
+        told(mode);
     }
 }
 
-//method for getting the statue reactors on the map by oid
-function getReactors() {
-    var reactors = [];
-
-    var iter = cm.getPlayer().getMap().getReactors().iterator();
-    while (iter.hasNext()) {
-        var mo = iter.next();
-        if (mo.getName() !== "statuegate") {
-            reactors.push(mo.getObjectId());
-        }
-    }
-
-    return reactors;
+function say(lights) {
+    return lights + " statues shall light up. Remember them, and strike them in order. Then, and only then, you shall talk to me.";
 }
 
-function makeCombo(reactors) {
-    var combo = [];
-    while (combo.length < (stage + 3)) {
-        var chosenReactor = reactors[Math.floor(Math.random() * reactors.length)];
-        var repeat = false;
-        if (combo.length > 0) {
-            for (var i = 0; i < combo.length; i++) {
-                if (combo[i] == chosenReactor) {
-                    repeat = true;
-                    break;
-                }
-            }
-        }
-        if (!repeat) {
-            combo.push(chosenReactor);
-        }
+// The statues are named 1 to 20; each lights up once, one after another
+function show(lights) {
+    var statues = [], order = [];
+    for (var i = 1; i <= 20; i++) {
+        statues.push(i);
     }
-    return combo;
+    for (var i = 0; i < lights; i++) {
+        order.push(statues.splice(Math.floor(Math.random() * statues.length), 1)[0]);
+        eim.hitReactorLater(990000300, "" + order[i], 0, (i + 1) * 1000);
+    }
+
+    eim.setProperty("statues", "" + lights);
+    eim.setProperty("statueOrder", order.join(","));
+    eim.setProperty("statuesLitAt", "" + (Date.now() + lights * 1000));
+    eim.setProperty("statueStruck", "");
+    cm.dispose();
+}
+
+function passed(lights) {
+    if (lights < 6) {
+        eim.setProperty("statues", "" + (lights + 1));
+        eim.setProperty("statueOrder", "");
+        eim.dropMessage(6, "You have passed the " + (lights == 4 ? "1st" : "2nd") + " stage of the Gateskeeper Test.");
+        tell("You must be the wise one. That was the correct answer! Next stage.");
+        return;
+    }
+
+    eim.setProperty("statuegateopen", "yes");
+    eim.dropMessage(6, "You have passed all stages of the Gateskeeper Test.");
+    cm.getMap().getReactorByName("statuegate").forceHitReactor(1);
+    eim.showClearEffect(cm.getMapId());
+    tell("Brilliant! I will open the door to the next stage.");
 }

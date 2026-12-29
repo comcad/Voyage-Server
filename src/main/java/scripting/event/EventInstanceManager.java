@@ -733,6 +733,17 @@ public class EventInstanceManager {
         }
     }
 
+    /** Sets off a map object of this event after a while, to the moment: what schedule() does can be a second or more late. */
+    public void hitReactorLater(int mapId, String name, int state, long delay) {
+        TimerManager.getInstance().schedule(() -> {
+            MapleMap map = getInstanceMap(mapId);
+            Reactor reactor = map != null ? map.getReactorByName(name) : null;
+            if (reactor != null) {
+                reactor.forceHitReactor((byte) state);
+            }
+        }, delay);
+    }
+
     public String getName() {
         return name;
     }
