@@ -20,17 +20,23 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-    Stage 1: Gatekeeper door - Guild Quest
-    @Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the gate of Sharenian.
+ */
+
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("statuegate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000301, 0);
-        return true;
-    } else {
-        pi.getPlayer().dropMessage(5, "The gate is closed.");
+    if (pi.getMap().getReactorByName("statuegate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
         return false;
     }
+    if (pi.haveItem(1032033)) {
+        pi.playerMessage(5, "The power of the Protector Rock does not feel right for some reason. You may only possess one of those, not many.");
+        return false;
+    }
+
+    pi.getEventInstance().invokeScriptFunction("gainGuildPoints", pi.getEventInstance(), pi.getPlayer(), "statuegate", 15);
+    pi.playPortalSound();
+    pi.warp(990000301, "st00");
+    return true;
 }

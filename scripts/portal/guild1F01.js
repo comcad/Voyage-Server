@@ -20,16 +20,15 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Warp to Sharen III's Grave - Guild Quest
-Give guild points if holding appropriate item and not gained already
-Save location to return.
-
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: from the waterway to Sharen III's grave; guild1F00 leads back to where one came from.
+ */
 
 function enter(pi) {
-    pi.getEventInstance().gridInsert(pi.getPlayer(), 0);
+    var eim = pi.getEventInstance();
+    eim.invokeScriptFunction("gainGuildPoints", eim, pi.getPlayer(), "grave1", 5);
+    eim.gridInsert(pi.getPlayer(), 0);
     pi.playPortalSound();
     pi.warp(990000700, "st00");
     return true;

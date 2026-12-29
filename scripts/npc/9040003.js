@@ -20,60 +20,74 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
+/**
  * @Author TheRamon
  * @Author Ronan
- * 
- * Sharen III's Soul, Sharenian: Sharen III's Grave (990000700)
- * 
- * Guild Quest - end of stage 4
+ * Sharen III's soul, at his grave.
  */
 
-function clearStage(stage, eim) {
-    eim.setProperty("stage" + stage + "clear", "true");
-    eim.showClearEffect(true);
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-    eim.giveEventPlayersStageReward(stage);
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
 }
 
-var status = 0;
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
+        cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else {
+        var next = then;
+        pages = null;
+        if (next) {
+            next();
+        } else {
+            cm.dispose();
+        }
+    }
+}
 
 function start() {
-    status = -1;
-    action(1, 0, 0);
+    var eim = cm.getEventInstance();
+
+    if (eim.getProperty("ghostgateopen") != null) {
+        tell("You are almost there, where the throne is, but the entrance to the throne is firmly shut with Ergoth's evil force blocking the way. \r\nTo break this, it'll require the #rforming of the holy powers#k...");
+    } else if (!cm.isEventLeader()) {
+        tell(["After what I thought would be an eternal sleep, I have finally found someone that will save Sharenian.", "The leader of your Guild should talk to me."]);
+    } else {
+        tell("After what I thought would be an eternal sleep, I have finally found someone that will save Sharenian. This old man will now pave the way for you to continue the quest.", function () {
+            eim.setProperty("ghostgateopen", "yes");
+            cm.getMap().getReactorByName("ghostgate").forceHitReactor(1);
+            eim.showClearEffect(cm.getMapId());
+            cm.dispose();
+        });
+    }
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
     } else {
-        if (mode == 1) {
-            status++;
-        } else {
-            cm.dispose();
-        }
-
-        var eim = cm.getPlayer().getEventInstance();
-
-        if (eim.getProperty("stage4clear") != null && eim.getProperty("stage4clear") === "true") {
-            cm.sendOk("After what I thought would be an immortal sleep, I have finally found someone that will save Sharenian. I can truly rest in peace now.");
-            cm.dispose();
-            return;
-        }
-
-        if (status == 0) {
-            if (cm.isEventLeader()) {
-                cm.sendNext("After what I thought would be an immortal sleep, I have finally found someone that will save Sharenian. This old man will now pave the way for you to finish the quest.");
-
-                clearStage(4, eim);
-                cm.getGuild().gainGP(30);
-                cm.getPlayer().getMap().getReactorByName("ghostgate").forceHitReactor(1);
-
-                cm.dispose();
-            } else {
-                cm.sendOk("I need the leader of your party to speak with me, nobody else.");
-                cm.dispose();
-            }
-        }
+        told(mode);
     }
 }

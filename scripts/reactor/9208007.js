@@ -19,25 +19,12 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/*
-Stage 2: Spear destinations - Guild Quest
-
-@Author Lerk
-@Author Ronan
-*/
+/**
+ * @Author Lerk
+ * @Author Ronan
+ * Guild Quest: the place for a Longinus Spear.
+ */
 
 function act() {
-    var react = rm.getPlayer().getEventInstance().getMapInstance(990000400).getReactorByName("speargate");
-    react.forceHitReactor(react.getState() + 1);
-
-    if (react.getState() == 4) {
-        var eim = rm.getPlayer().getEventInstance();
-
-        var maps = [990000400, 990000410, 990000420, 990000430, 990000431, 990000440];
-        for (var i = 0; i < maps.length; i++) {
-            eim.showClearEffect(false, maps[i]);
-        }
-
-        rm.getGuild().gainGP(20);
-    }
+    rm.getEventInstance().invokeScriptFunction("placeSpear", rm.getEventInstance());
 }

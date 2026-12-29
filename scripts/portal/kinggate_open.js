@@ -20,22 +20,18 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Stage 5: Door before Ergoth - Guild Quest
-
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the door to Ergoth's throne.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("kinggate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000900, 1);
-        if (pi.getPlayer().getEventInstance().getProperty("boss") != null && pi.getPlayer().getEventInstance().getProperty("boss") === "true") {
-            pi.changeMusic("Bgm10/Eregos");
-        }
-        return true;
-    } else {
-        pi.playerMessage(5, "This door is closed.");
+    if (pi.getMap().getReactorByName("kinggate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
         return false;
     }
+
+    pi.playPortalSound();
+    pi.warp(990000900, "st00");
+    return true;
 }

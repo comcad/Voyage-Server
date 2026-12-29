@@ -20,18 +20,19 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Stage 3: Exit Door - Guild Quest
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the secret door at the fountain.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("watergate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000600, 1);
-        return true;
-    } else {
-        pi.getPlayer().dropMessage(5, "This way forward is not open yet.");
+    if (pi.getMap().getReactorByName("watergate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
+        return false;
     }
-    return false;
+
+    pi.getEventInstance().invokeScriptFunction("gainGuildPoints", pi.getEventInstance(), pi.getPlayer(), "watergate", 25);
+    pi.playPortalSound();
+    pi.warp(990000600, "st00");
+    return true;
 }

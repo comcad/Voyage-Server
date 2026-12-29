@@ -19,17 +19,18 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/*
-    Stage 2: Key door - Guild Quest
-    @Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the door a key opens.
+ */
+
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("stonegate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000430, 0);
-        return true;
-    } else {
-        pi.getPlayer().dropMessage(5, "The door is still blocked.");
+    if (pi.getMap().getReactorByName("stonegate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
         return false;
     }
+
+    pi.playPortalSound();
+    pi.warp(990000430, "out00");
+    return true;
 }

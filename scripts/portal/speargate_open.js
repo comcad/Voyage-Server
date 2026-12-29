@@ -20,18 +20,19 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-    Stage 2: Exit Door - Guild Quest
-    @Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the door the four Longinus Spears open.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("speargate").getState() == 4) {
-        pi.playPortalSound();
-        pi.warp(990000401, 0);
-        return true;
-    } else {
-        pi.getPlayer().dropMessage(5, "This way forward is not open yet.");
+    if (pi.getMap().getReactorByName("speargate").getState() < 4) {
+        pi.playerMessage(5, "The entrance is closed.");
         return false;
     }
+
+    pi.getEventInstance().invokeScriptFunction("gainGuildPoints", pi.getEventInstance(), pi.getPlayer(), "speargate", 20);
+    pi.playPortalSound();
+    pi.warp(990000401, "st00");
+    return true;
 }

@@ -19,15 +19,13 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/* 
+/**
  * @Author Lerk
- * 
- * spawn for Sharen III's Soul, Sharenian: Sharen III's Grave (990000700)
- * 
- * Guild Quest - end of stage 4
+ * Guild Quest: Sharen III's remains, dressed again.
  */
 
 function act() {
-    rm.mapMessage(5, "A bright flash of light, then someone familiar appears in front of the blocked gate.");
-    rm.spawnNpc(9040003);
+    rm.mapMessage(6, "Everything went out of focus for a second, and then a faint presence appeared from afar.");
+    const Point = Java.type('java.awt.Point');
+    rm.spawnNpc(9040003, new Point(1438, 170));
 }

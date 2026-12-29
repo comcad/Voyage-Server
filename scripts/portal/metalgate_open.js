@@ -20,18 +20,18 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Stage 2: Door guard by Dark Muscle Golems - Guild Quest
-
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the door the metal key opens.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("metalgate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000431, 0);
-        return true;
+    if (pi.getMap().getReactorByName("metalgate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
+        return false;
     }
-    pi.playerMessage(5, "This way forward is not open yet.");
-    return false;
+
+    pi.playPortalSound();
+    pi.warp(990000431, "out00");
+    return true;
 }

@@ -1,224 +1,179 @@
-/* @Author Lerk
+/**
+ * @Author Lerk
  * @Author Ronan
- *
- * Guardian Statue - Sharenian: Fountain of the Wiseman (990000500)
- * 
- * Guild Quest Stage 3
+ * The vassals' offering at the Fountain of the Wiseman: four statues, each wants one of four gifts.
  */
 
-function clearStage(stage, eim) {
-    eim.setProperty("stage" + stage + "clear", "true");
-    eim.showClearEffect(true);
+// Several pages in a row, then what follows them (nothing when the talk is ended early)
+var pages, page, then;
 
-    eim.giveEventPlayersStageReward(stage);
+function tell(lines, next) {
+    pages = [].concat(lines);
+    page = 0;
+    then = next;
+    turn();
 }
 
-function start() {
-    if (cm.getPlayer().getMap().getReactorByName("watergate").getState() > 0) {
-        cm.sendOk("Excellent work. You may proceed to the next stage.");
+function turn() {
+    var last = page == pages.length - 1 && !then;
+    if (last && page == 0) {
+        cm.sendOk(pages[page]);
         cm.dispose();
+    } else if (last) {
+        cm.sendPrev(pages[page]);
+    } else if (page > 0) {
+        cm.sendNextPrev(pages[page]);
+    } else {
+        cm.sendNext(pages[page]);
+    }
+}
+
+function told(mode) {
+    page += mode == 1 ? 1 : -1;
+    if (page < 0) {
+        cm.dispose();
+    } else if (page < pages.length) {
+        turn();
+    } else {
+        var next = then;
+        pages = null;
+        if (next) {
+            next();
+        } else {
+            cm.dispose();
+        }
+    }
+}
+
+const intro = ["The four statues you see in front of the fountain are the old vassals of the Sharenian. These vassals possessed priceless treasures bestowed by the king while they were alive. If you put those royal gifts as offerings, then they'll open the secret door that'll reveal the path to the inside of the castle..",
+    "These are the items you'll need as offerings:\r\n#v4001027# #t4001027#\r\n#v4001028# #t4001028#\r\n#v4001029# #t4001029#\r\n#v4001030# #t4001030#\r\n. However, there's no way to find out who wants what, and some of the items may be downright foreign, so discard the unnecessary ones.",
+    "Lay down the offering in front of the statue, and then ask if it's the right one. Please beware that these vassals will not be pleased if you make too many mistakes here. You have 7 chances to make this right!"];
+
+var eim;
+
+function start() {
+    eim = cm.getEventInstance();
+
+    if (eim.getProperty("watergateopen") != null) {
+        tell("The vassals are thankful that you have found the royal gift. Here's hoping everything turns out well for you...");
+    } else if (!cm.isEventLeader()) {
+        tell(intro.concat("Now, please start the Guild Quest with your Guild leader."));
+    } else if (eim.getProperty("vassals") == null || eim.getProperty("vassals") == "") {
+        var wanted = "";
+        for (var i = 0; i < 4; i++) {
+            wanted += Math.floor(Math.random() * 4);
+        }
+        eim.setProperty("vassals", wanted);
+        eim.setProperty("vassalTries", "0");
+        tell(intro);
+    } else {
+        judge();
+    }
+}
+
+function action(mode, type, selection) {
+    if (mode == -1) {
+        cm.dispose();
+    } else {
+        told(mode);
+    }
+}
+
+// What lies in front of each vassal: "0" to "3" for the four gifts, or null when it's not one gift for each
+function offerings() {
+    var laid = [[], [], [], []], items = cm.getMap().getItems();
+
+    for (var i = 0; i < items.size(); i++) {
+        var drop = items.get(i);
+        if (drop.getItem() == null) {
+            continue;
+        }
+        var gift = drop.getItem().getItemId() - 4001027;
+        for (var a = 0; a < 4 && gift >= 0 && gift < 4; a++) {
+            if (cm.getMap().getArea(a).contains(drop.getPosition()) && laid[a].indexOf(gift) < 0) {
+                laid[a].push(gift);
+            }
+        }
+    }
+
+    for (var a = 0; a < 4; a++) {
+        if (laid[a].length > 1) {
+            tell("Only one offering per statue.");
+            return null;
+        } else if (laid[a].length == 0) {
+            tell("Either you have not dropped the offering, or this item is bestowed by the king.");
+            return null;
+        }
+    }
+    return laid.map(gifts => gifts[0]);
+}
+
+function judge() {
+    var laid = offerings();
+    if (laid == null) {
         return;
     }
 
-    var eim = cm.getPlayer().getEventInstance();
-    if (eim == null) {
-        cm.warp(990001100);
-    } else {
-        if (cm.isEventLeader()) {
-            var currentCombo = eim.getProperty("stage3combo");
-            if (currentCombo == null || currentCombo === "reset") {
-                var newCombo = makeCombo();
-                eim.setProperty("stage3combo", newCombo);
-                //cm.playerMessage("Debug: " + newCombo);
-                eim.setProperty("stage3attempt", "1");
-                cm.sendOk("This fountain guards the secret passage to the throne room. Offer items in the area to the vassals to proceed. The vassals shall tell you whether your offerings are accepted, and if not, which vassals are displeased. You have seven attempts. Good luck.");
-            } else {
-                var attempt = parseInt(eim.getProperty("stage3attempt"));
-                var combo = parseInt(currentCombo);
-                var guess = getGroundItems();
-                if (guess != null) {
-                    if (combo == guess) {
-                        cm.getPlayer().getMap().getReactorByName("watergate").forceHitReactor(1);
-                        clearStage(3, eim);
-                        cm.getGuild().gainGP(25);
+    var tries = parseInt(eim.getProperty("vassalTries")) + 1;
+    eim.setProperty("vassalTries", "" + tries);
 
-                        removeGroundItems();
-                        cm.sendOk("Excellent work. You may proceed to the next stage.");
-                    } else {
-                        if (attempt < 7) {
-                            var comboItems = [0, 0, 0, 0];
-                            var guessItems = [0, 0, 0, 0];
-
-                            var correct = 0, incorrect, unknown = 0;
-                            for (var i = 0; i < 4; i++) {
-                                var guessIdx = Math.floor(guess / Math.pow(10, i)) % 10;
-                                var comboIdx = Math.floor(combo / Math.pow(10, i)) % 10;
-
-                                if (guessIdx == comboIdx) {
-                                    correct++;
-                                } else {
-                                    (guessItems[guessIdx])++;
-                                    (comboItems[comboIdx])++;
-                                }
-                            }
-
-                            for (var i = 0; i < 4; i++) {
-                                var diff = guessItems[i] - comboItems[i];
-                                if (diff > 0) {
-                                    unknown += diff;
-                                }
-                            }
-
-                            incorrect = 4 - correct - unknown;
-
-                            var string = "";
-                            //cm.playerMessage("Results - Correct: " + results[0] + " | Incorrect: " + results[1] + " | Unknown: " + results[2]);
-                            if (correct != 0) {
-                                if (correct == 1) {
-                                    string += "1 vassal is pleased with their offering.\r\n";
-                                } else {
-                                    string += correct + " vassals are pleased with their offerings.\r\n";
-                                }
-                            }
-                            if (incorrect != 0) {
-                                if (incorrect == 1) {
-                                    string += "1 vassal has received an incorrect offering.\r\n";
-                                } else {
-                                    string += incorrect + " vassals have received incorrect offerings.\r\n";
-                                }
-                            }
-                            if (unknown != 0) {
-                                if (unknown == 1) {
-                                    string += "1 vassal has received an unknown offering.\r\n";
-                                } else {
-                                    string += unknown + " vassals have received unknown offerings.\r\n";
-                                }
-                            }
-                            string += "This is your ";
-                            switch (attempt) {
-                                case 1:
-                                    string += "1st";
-                                    break;
-                                case 2:
-                                    string += "2nd";
-                                    break;
-                                case 3:
-                                    string += "3rd";
-                                    break;
-                                default:
-                                    string += attempt + "th";
-                                    break;
-                            }
-                            string += " attempt.";
-
-                            //spawn one black and one myst knight
-                            spawnMob(9300036, -350, 150, cm.getPlayer().getMap());
-                            spawnMob(9300037, 400, 150, cm.getPlayer().getMap());
-
-                            cm.sendOk(string);
-                            eim.setProperty("stage3attempt", attempt + 1);
-                        } else {
-                            //reset the combo and mass spawn monsters
-                            eim.setProperty("stage3combo", "reset");
-                            cm.sendOk("You have failed the test. Please compose yourselves and try again later.");
-
-                            for (var i = 0; i < 6; i++) {
-                                //keep getting new monsters, lest we spawn the same monster five times o.o!
-                                spawnMob(9300036, randX(), 150, cm.getPlayer().getMap());
-                                spawnMob(9300037, randX(), 150, cm.getPlayer().getMap());
-                            }
-                        }
-
-                        eim.showWrongEffect();
-                    }
-                } else {
-                    cm.sendOk("Please make sure your attempt is properly set in front of the vassals and talk to me again.");
-                }
-            }
-        } else {
-            cm.sendOk("Please have your leader speak to me.");
-        }
-    }
-
-    cm.dispose();
-}
-
-function action(mode, type, selection) {}
-
-function makeCombo() {
-    var combo = 0;
-
+    // the right gift for this vassal, a gift another one wants, or a gift nobody (else) wants
+    var wanted = eim.getProperty("vassals").split("").map(Number), left = [], right = 0, wrong = 0;
     for (var i = 0; i < 4; i++) {
-        combo += (Math.floor(Math.random() * 4) * Math.pow(10, i));
-    }
-
-    return combo;
-}
-
-function getRawItems() {
-    var mapItems = cm.getPlayer().getMap().getItems();
-    var rawItems = [];
-
-    var iter = mapItems.iterator();
-    while (iter.hasNext()) {
-        var item = iter.next();
-        var id = item.getItem().getItemId();
-        if (id < 4001027 || id > 4001030) {
-
+        if (wanted[i] == laid[i]) {
+            right++;
         } else {
-            rawItems.push(item);
+            left.push(laid[i]);
         }
     }
-
-    return rawItems;
-}
-
-//check the items on ground and convert into an applicable string; null if items aren't proper
-function getGroundItems() {
-    var itemInArea = [-1, -1, -1, -1];
-
-    var rawItems = getRawItems();
-    if (rawItems.length != 4) {
-        return null;
-    }
-
-    for (var j = 0; j < rawItems.length; j++) {
-        var item = rawItems[j];
-        var id = item.getItem().getItemId();
-
-        //check item location
-        for (var i = 0; i < 4; i++) {
-            if (cm.getPlayer().getMap().getArea(i).contains(item.getPosition())) {
-                itemInArea[i] = id - 4001027;
-                break;
-            }
+    for (var i = 0; i < 4; i++) {
+        if (wanted[i] != laid[i] && left.indexOf(wanted[i]) >= 0) {
+            left.splice(left.indexOf(wanted[i]), 1);
+            wrong++;
         }
     }
+    var unknown = 4 - right - wrong;
 
-    //guaranteed four items that are part of the stage 3 item set by this point, check to see if each area has an item
-    if (itemInArea[0] == -1 || itemInArea[1] == -1 || itemInArea[2] == -1 || itemInArea[3] == -1) {
-        return null;
+    if (right == 4) {
+        tell(["All the vassals agree that this is the right offering.", "The vassals are most pleased with regaining the items bestowed to them by the king. They will open the secret door for you. Here's hoping everything turns out well for you."], function () {
+            eim.setProperty("watergateopen", "yes");
+            eim.dropMessage(6, "You have passed the vassal's offering. The secret door is now open.");
+            cm.getMap().getReactorByName("watergate").forceHitReactor(1);
+            eim.showClearEffect(cm.getMapId());
+            cm.dispose();
+        });
+        return;
     }
 
-    return ((itemInArea[0] * 1000) + (itemInArea[1] * 100) + (itemInArea[2] * 10) + itemInArea[3]);
-}
-
-function removeGroundItems() {
-    var map = cm.getMap();
-    var rawItems = getRawItems();
-    for (var j = 0; j < rawItems.length; j++) {
-        map.makeDisappearItemFromMap(rawItems[j]);
+    if (tries >= 7) {
+        eim.setProperty("vassals", "");
+        eim.dropMessage(6, unknown == 4 ? "Failure to find out the correct offering of the vassals have resulted in monsters being summoned here."
+            : "Failure to place the offering of the vassals the right way have resulted in monsters being summoned here.");
+        [-184, -116, -48, 36, 142, 205, 270].forEach((x, i) => cm.spawnMonster(9300036 + i % 2, x, 140));
+        tell("You have enraged the vassals by bringing strange offerings to the table! The Dark Knights shall be swiftly summoned by them, so be careful!");
+        return;
     }
-}
 
-//for mass spawn
-function randX() {
-    return -350 + Math.floor(Math.random() * 750);
-}
+    var said = [];
+    if (unknown == 4) {
+        said.push("No vassal knows of this offering.");
+    } else {
+        if (right > 0) {
+            said.push(right + " agreed that the offering is correct.");
+        }
+        if (wrong > 0) {
+            said.push(wrong + " have declared the offering incorrect.");
+        }
+        if (unknown > 0) {
+            said.push(unknown + (right > 0 ? " have said it's an unknown offering." : " have even said it's an unknown offering."));
+        }
+    }
+    said.push("You have tried this " + tries + " time(s).");
+    if (tries == 6) {
+        said.push("You have one chance left. Be careful!");
+    }
 
-function spawnMob(id, x, y, map) {
-    const LifeFactory = Java.type('server.life.LifeFactory');
-    const Point = Java.type('java.awt.Point');
-    var mob = LifeFactory.getMonster(id);
-    map.spawnMonsterOnGroundBelow(mob, new Point(x, y));
+    cm.spawnMonster(9300036, -476, 140);
+    cm.spawnMonster(9300037, 552, 140);
+    tell(said.join("\r\n"));
 }

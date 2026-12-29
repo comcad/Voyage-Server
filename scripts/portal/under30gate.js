@@ -19,21 +19,18 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/*
-Warp to Sharen III's Grave - Guild Quest
-Give guild points if holding appropriate item and not gained already
-Save location to return.
-
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the hole in the waterway for those up to level 30.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getLevel() <= 30) {
-        pi.playPortalSound();
-        pi.warp(990000640, 1);
-        return true;
-    } else {
-        pi.getPlayer().dropMessage(5, "You cannot proceed past this point.");
+    if (pi.getPlayer().getLevel() > 30) {
+        pi.playerMessage(5, "A powerful wall of force that cannot be seen is blocking the entrance.");
         return false;
     }
+
+    pi.playPortalSound();
+    pi.warp(990000640, "out00");
+    return true;
 }

@@ -20,19 +20,19 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Sharen III's Grave Exit - Guild Quest
-
-@Author Lerk
-*/
+/**
+ * @Author Lerk
+ * Guild Quest: the way on from Sharen III's grave.
+ */
 
 function enter(pi) {
-    if (pi.getPlayer().getMap().getReactorByName("ghostgate").getState() == 1) {
-        pi.playPortalSound();
-        pi.warp(990000800, 0);
-        return true;
-    } else {
-        pi.playerMessage(5, "This way forward is not open yet.");
+    if (pi.getMap().getReactorByName("ghostgate").getState() < 1) {
+        pi.playerMessage(5, "The entrance is closed.");
         return false;
     }
+
+    pi.getEventInstance().invokeScriptFunction("gainGuildPoints", pi.getEventInstance(), pi.getPlayer(), "ghostgate", 10);
+    pi.playPortalSound();
+    pi.warp(990000800, "st00");
+    return true;
 }

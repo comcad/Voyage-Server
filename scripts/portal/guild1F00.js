@@ -20,17 +20,15 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/*
-Return from Sharen III's Grave - Guild Quest
-
-@Author Ronan
-*/
+/**
+ * @Author Ronan
+ * Guild Quest: from Sharen III's grave back to the room one came from.
+ */
 
 function enter(pi) {
-    var backPortals = [6, 8, 9, 11];
-    var idx = pi.getEventInstance().gridCheck(pi.getPlayer());
-
+    const rooms = [990000611, 990000620, 990000631, 990000641];
+    var from = pi.getEventInstance().gridCheck(pi.getPlayer());
     pi.playPortalSound();
-    pi.warp(990000600, backPortals[idx]);
+    pi.warp(rooms[from < 0 ? 3 : from], "st00");
     return true;
 }
