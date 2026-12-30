@@ -3468,11 +3468,17 @@ public class MapleMap {
                             Client by = c;
                             Character dropper = c.getPlayer();
                             if (dropper == null || !dropper.isLoggedinWorld() || dropper.getMap() != MapleMap.this) {
-                                List<Character> here = getAllPlayers();
-                                if (here.isEmpty()) {
+                                by = null;
+                                for (Character chr : getAllPlayers()) {
+                                    // (one on the way out can still be listed)
+                                    if (chr.getClient() != null && chr.isLoggedinWorld()) {
+                                        by = chr.getClient();
+                                        break;
+                                    }
+                                }
+                                if (by == null) {
                                     return;
                                 }
-                                by = here.get(0).getClient();
                             }
                             reactor.setItemEvent(event);
 
