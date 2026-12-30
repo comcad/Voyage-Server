@@ -1374,7 +1374,10 @@ public class Character extends AbstractCharacterObject {
             dropMessage(5, banishInfo.msg());
         }
 
-        MapleMap map_ = getWarpMap(mapid);
+        MapleMap map_ = getWarpMap(banishInfo.map());
+        if (map_ == null) {   // (it names no map, or one that isn't there)
+            return;
+        }
         Portal portal_ = map_.getPortal(banishInfo.portal());
         changeMap(map_, portal_ != null ? portal_ : map_.getRandomPlayerSpawnpoint());
     }

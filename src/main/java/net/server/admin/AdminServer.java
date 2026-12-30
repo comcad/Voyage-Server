@@ -153,6 +153,11 @@ public final class AdminServer {
                 BotApi.handle(ex, route, method);
                 return;
             }
+            // what the game has of its own, for the editor: its own key, reading only
+            if (route.startsWith("/gamedata/")) {
+                GameDataApi.handle(ex, route, method);
+                return;
+            }
             if (route.equals("/session")) {
                 json(ex, 200, Map.of("in", signedIn(ex), "password", true));
                 return;
@@ -710,7 +715,7 @@ public final class AdminServer {
         return (Map<String, Object>) parsed;
     }
 
-    private static String query(HttpExchange ex, String key) {
+    static String query(HttpExchange ex, String key) {
         String q = ex.getRequestURI().getRawQuery();
         if (q == null) {
             return null;
@@ -724,7 +729,7 @@ public final class AdminServer {
         return null;
     }
 
-    private static long number(String s) {
+    static long number(String s) {
         try {
             return s == null ? 0 : Long.parseLong(s);
         } catch (NumberFormatException e) {
