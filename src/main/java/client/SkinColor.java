@@ -21,33 +21,36 @@
 */
 package client;
 
-public enum SkinColor {
-    LIGHT(0),
-    TANNED(1),
-    DARK(2),
-    PALE(3),
-    BLUE(4),
-    GREEN(5),
-    WHITE(9),
-    PINK(10),
-    BROWN(11);
+import server.BeautyParlour;
 
-    final int id;
+/** A character's skin: one of the game's, or one of the customs folder's (20 to 99, made in Voyage-Editor). */
+public record SkinColor(int id) {
+    public static final SkinColor LIGHT = new SkinColor(0);
+    public static final SkinColor TANNED = new SkinColor(1);
+    public static final SkinColor DARK = new SkinColor(2);
+    public static final SkinColor PALE = new SkinColor(3);
+    public static final SkinColor BLUE = new SkinColor(4);
+    public static final SkinColor GREEN = new SkinColor(5);
+    public static final SkinColor WHITE = new SkinColor(9);
+    public static final SkinColor PINK = new SkinColor(10);
+    public static final SkinColor BROWN = new SkinColor(11);
 
-    SkinColor(int id) {
-        this.id = id;
-    }
+    private static final SkinColor[] GAME = {LIGHT, TANNED, DARK, PALE, BLUE, GREEN, WHITE, PINK, BROWN};
 
     public int getId() {
         return id;
     }
 
+    /**
+     * The skin of this number, or null when there is none. One of the customs folder's is given whether or not it is
+     * there now: a character keeps the number of one that was taken out, and is drawn with the first skin meanwhile.
+     */
     public static SkinColor getById(int id) {
-        for (SkinColor l : SkinColor.values()) {
-            if (l.getId() == id) {
+        for (SkinColor l : GAME) {
+            if (l.id == id) {
                 return l;
             }
         }
-        return null;
+        return BeautyParlour.isOwnSkin(id) ? new SkinColor(id) : null;
     }
 }

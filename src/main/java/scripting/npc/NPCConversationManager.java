@@ -548,6 +548,10 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
         if (itemExists(itemid)) {
             return itemid;
         }
+        int own = BeautyParlour.eyesOf(getPlayer(), itemid);
+        if (own != 0) {
+            return own;
+        }
 
         int baseid;
         if (itemid < 30000) {

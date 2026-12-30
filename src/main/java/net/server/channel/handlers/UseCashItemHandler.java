@@ -54,6 +54,7 @@ import net.packet.out.SendNoteSuccessPacket;
 import net.server.Server;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import server.BeautyParlour;
 import server.ItemInformationProvider;
 import server.Shop;
 import server.ShopFactory;
@@ -116,6 +117,10 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
 
         if (toUse.getQuantity() < 1) {
             c.sendPacket(PacketCreator.enableActions());
+            return;
+        }
+
+        if (BeautyParlour.useCoupon(c, itemId)) {
             return;
         }
 

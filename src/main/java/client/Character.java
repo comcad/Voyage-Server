@@ -269,6 +269,7 @@ public class Character extends AbstractCharacterObject {
     private PlayerShop playerShop = null;
     private Shop shop = null;
     private server.AdminShop.Visit adminShop = null;
+    private server.BeautyParlour.Visit beautyVisit = null;
     private SkinColor skinColor = SkinColor.LIGHT;
     private Storage storage = null;
     private Trade trade = null;
@@ -5579,6 +5580,15 @@ public class Character extends AbstractCharacterObject {
     public void closeNpcShop() {
         setShop(null);
         adminShop = null;
+    }
+
+    /** The beauty parlour the player is at, or the coupon they are using. */
+    public server.BeautyParlour.Visit getBeautyVisit() {
+        return beautyVisit;
+    }
+
+    public void setBeautyVisit(server.BeautyParlour.Visit visit) {
+        beautyVisit = visit;
     }
 
     /** The NPC's shop (AdminShop) the player is at, or was at last on this map. */

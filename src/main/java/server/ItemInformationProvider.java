@@ -1373,6 +1373,9 @@ public class ItemInformationProvider {
             Data pet = getStringData(itemId);
             return pet != null ? DataTool.getString("name", pet, null) : null;
         }
+        if (itemId < 40000 && BeautyParlour.isOwn(itemId)) {   // (these come and go while the server runs)
+            return BeautyParlour.nameOf(itemId);
+        }
         if (nameCache.containsKey(itemId)) {
             return nameCache.get(itemId);
         }

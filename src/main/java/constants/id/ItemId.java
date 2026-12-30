@@ -1,5 +1,7 @@
 package constants.id;
 
+import server.BeautyParlour;
+
 import java.util.stream.IntStream;
 
 public class ItemId {
@@ -317,7 +319,7 @@ public class ItemId {
     private static final int FACE_EXPRESSION_MAX = 5160014;
 
     public static boolean isFaceExpression(int itemId) {
-        return itemId >= FACE_EXPRESSION_MIN && itemId <= FACE_EXPRESSION_MAX;
+        return itemId >= FACE_EXPRESSION_MIN && itemId <= FACE_EXPRESSION_MAX || BeautyParlour.isExpression(itemId);
     }
 
     // New Year card
