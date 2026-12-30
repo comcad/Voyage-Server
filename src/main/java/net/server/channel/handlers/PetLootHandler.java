@@ -56,12 +56,12 @@ public final class PetLootHandler extends AbstractPacketHandler {
         try {
             MapItem mapitem = (MapItem) ob;
             if (mapitem.getMeso() > 0) {
-                if (!chr.isEquippedMesoMagnet() || !PetEquips.toolWorks(chr, petIndex, ItemId.MESO_MAGNET)) {
+                if (!(chr.isEquippedMesoMagnet() && PetEquips.toolWorks(chr, petIndex, ItemId.MESO_MAGNET)) && !PetEquips.can(chr, petIndex, "pickupMeso")) {
                     c.sendPacket(PacketCreator.enableActions());
                     return;
                 }
 
-                if (chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) {
+                if ((chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) || PetEquips.can(chr, "ignorePickup")) {
                     final Set<Integer> petIgnore = chr.getExcludedItems();
                     if (!petIgnore.isEmpty() && petIgnore.contains(Integer.MAX_VALUE)) {
                         c.sendPacket(PacketCreator.enableActions());
@@ -69,12 +69,12 @@ public final class PetLootHandler extends AbstractPacketHandler {
                     }
                 }
             } else {
-                if (!chr.isEquippedItemPouch() || !PetEquips.toolWorks(chr, petIndex, ItemId.ITEM_POUCH)) {
+                if (!(chr.isEquippedItemPouch() && PetEquips.toolWorks(chr, petIndex, ItemId.ITEM_POUCH)) && !PetEquips.can(chr, petIndex, "pickupItem")) {
                     c.sendPacket(PacketCreator.enableActions());
                     return;
                 }
 
-                if (chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) {
+                if ((chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) || PetEquips.can(chr, "ignorePickup")) {
                     final Set<Integer> petIgnore = chr.getExcludedItems();
                     if (!petIgnore.isEmpty() && petIgnore.contains(mapitem.getItem().getItemId())) {
                         c.sendPacket(PacketCreator.enableActions());
