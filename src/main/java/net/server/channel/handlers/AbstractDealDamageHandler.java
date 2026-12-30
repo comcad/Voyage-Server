@@ -273,8 +273,8 @@ public abstract class AbstractDealDamageHandler extends AbstractPacketHandler {
                         distanceToDetect += 250000;
                     } else if (attack.skill == Shadower.BOOMERANG_STEP) {
                         distanceToDetect += 60000;
-                    } else if (attack.skill % 10000000 == Beginner.BAMBOO_RAIN) {
-                        distanceToDetect += 1090000;   // it reaches 1000 to each side and 300 up
+                    } else if (attack.skill % 10000000 == Beginner.BAMBOO_RAIN || Pyramid.isRage(attack.skill)) {
+                        distanceToDetect += 1090000;   // they reach 1000 to each side and 300 up
                     }
 
                     if (distance > distanceToDetect) {
