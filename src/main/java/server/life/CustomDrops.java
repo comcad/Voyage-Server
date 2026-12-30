@@ -19,45 +19,65 @@ import java.util.List;
  * (an empty list: nothing); one that isn't keeps the database's. Each entry is { item (0: mesos), chance (out of
  * 1000000), min, max, quest (0: any time; else only while that quest is under way) }. The file is read again when it
  * changes, so a published change takes effect with the drops reloaded (!reloaddrops) as well as after a restart.
+ * server/reactor-drops.json is the same for reactors: what the script made for one drops (rm.dropOwn()).
  */
 public final class CustomDrops {
     private static final Logger log = LoggerFactory.getLogger(CustomDrops.class);
-    private static long readAt = Long.MIN_VALUE;
-    private static Data drops;
+    private static final Sheet MONSTERS = new Sheet("mob-drops.json"), REACTORS = new Sheet("reactor-drops.json");
 
     private CustomDrops() {
     }
 
-    private static Path file() {
-        Path customs = DataProviderFactory.customsFolder();
-        return customs != null ? customs.resolve("server").resolve("mob-drops.json") : null;
+    /** One of the files, read again when it changes. */
+    private static final class Sheet {
+        private final String name;
+        private long readAt = Long.MIN_VALUE;
+        private Data drops;
+
+        private Sheet(String name) {
+            this.name = name;
+        }
+
+        private synchronized Data of(int id) {
+            Path customs = DataProviderFactory.customsFolder();
+            Path file = customs != null ? customs.resolve("server").resolve(name) : null;
+            if (file == null || !Files.exists(file)) {
+                drops = null;
+                readAt = Long.MIN_VALUE;
+                return null;
+            }
+            try {
+                long at = Files.getLastModifiedTime(file).toMillis();
+                if (at != readAt) {
+                    drops = JsonData.read(file, name);
+                    readAt = at;
+                }
+            } catch (IOException | RuntimeException e) {
+                log.warn("The customs folder's drops ({}) can't be read", file, e);
+                drops = null;
+                readAt = Long.MIN_VALUE;
+                return null;
+            }
+            return drops != null ? drops.getChildByPath(String.valueOf(id)) : null;
+        }
     }
 
     /** The drops the customs folder gives monster `mobId`, or null when it says nothing of it. */
-    public static synchronized List<MonsterDropEntry> of(int mobId) {
-        Path file = file();
-        if (file == null || !Files.exists(file)) {
-            drops = null;
-            return null;
-        }
-        try {
-            long at = Files.getLastModifiedTime(file).toMillis();
-            if (at != readAt) {
-                drops = JsonData.read(file, "mob-drops.json");
-                readAt = at;
-            }
-        } catch (IOException | RuntimeException e) {
-            log.warn("The customs folder's monster drops ({}) can't be read: the database's are used", file, e);
-            drops = null;
-            readAt = Long.MIN_VALUE;
-            return null;
-        }
-        Data mob = drops != null ? drops.getChildByPath(String.valueOf(mobId)) : null;
-        if (mob == null) {
+    public static List<MonsterDropEntry> of(int mobId) {
+        return entries(MONSTERS.of(mobId));
+    }
+
+    /** The drops the customs folder gives reactor `reactorId`, or null when it says nothing of it. */
+    public static List<MonsterDropEntry> ofReactor(int reactorId) {
+        return entries(REACTORS.of(reactorId));
+    }
+
+    private static List<MonsterDropEntry> entries(Data list) {
+        if (list == null) {
             return null;
         }
         List<MonsterDropEntry> out = new LinkedList<>();
-        for (Data d : mob.getChildren()) {
+        for (Data d : list.getChildren()) {
             int item = DataTool.getInt("item", d, 0), chance = DataTool.getInt("chance", d, 0);
             int min = Math.max(1, DataTool.getInt("min", d, 1)), max = Math.max(min, DataTool.getInt("max", d, min));
             int quest = DataTool.getInt("quest", d, 0);

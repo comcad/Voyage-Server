@@ -30,8 +30,10 @@ import constants.inventory.ItemConstants;
 import scripting.AbstractPlayerInteraction;
 import server.ItemInformationProvider;
 import server.TimerManager;
+import server.life.CustomDrops;
 import server.life.LifeFactory;
 import server.life.Monster;
+import server.life.MonsterDropEntry;
 import server.maps.MapMonitor;
 import server.maps.MapleMap;
 import server.maps.Reactor;
@@ -229,9 +231,35 @@ public class ReactorActionManager extends AbstractPlayerInteraction {
         List<int[]> drops = new ArrayList<>();
         for (int i = 0; i + 2 < contents.length; i += 3) {
             if (Math.random() * 1000000 < contents[i + 2]) {
-                drops.add(new int[]{contents[i], contents[i + 1]});
+                drops.add(new int[]{contents[i], contents[i + 1], -1});
             }
         }
+        dropAll(chr, drops);
+    }
+
+    /**
+     * Drops what the customs folder gives this reactor (server/reactor-drops.json), one after another: every entry is
+     * tried for itself, more often by the drop rate of whoever set it off, as a monster's are.
+     */
+    public void dropOwn() {
+        Character chr = c.getPlayer();
+        List<MonsterDropEntry> own = CustomDrops.ofReactor(reactor.getId());
+        if (chr == null || own == null) {
+            return;
+        }
+
+        List<int[]> drops = new ArrayList<>();
+        for (MonsterDropEntry d : own) {
+            if (Math.random() * 1000000 < (double) d.chance * chr.getDropRate()) {
+                int quantity = d.Minimum + (int) (Math.random() * ((long) d.Maximum - d.Minimum + 1));
+                drops.add(new int[]{d.itemId, quantity, d.questid > 0 ? d.questid : -1});
+            }
+        }
+        dropAll(chr, drops);
+    }
+
+    /** Drops each of these, from the left to the right: { the item (0: mesos), how many, the quest it is for (-1: none) }. */
+    private void dropAll(Character chr, List<int[]> drops) {
         Collections.shuffle(drops);
 
         MapleMap map = reactor.getMap();
@@ -244,10 +272,20 @@ public class ReactorActionManager extends AbstractPlayerInteraction {
             } else {
                 boolean equip = ItemConstants.getInventoryType(drop[0]) == InventoryType.EQUIP;
                 Item item = equip ? ii.randomizeStats((Equip) ii.getEquipById(drop[0])) : new Item(drop[0], (short) 0, (short) drop[1]);
-                map.dropFromReactor(chr, reactor, item, new Point(dropPos), (short) -1, delay);
+                map.dropFromReactor(chr, reactor, item, new Point(dropPos), (short) drop[2], delay);
             }
             dropPos.x += 25;
             delay += 200;
+        }
+    }
+
+    /**
+     * Somebody stepped into it (or out of it): it goes on when that is what its state waits for. Out counts once
+     * nobody is left in it.
+     */
+    public void step(boolean inside) {
+        if (reactor.getReactorType() == (inside ? 6 : 7) && (inside || reactor.countTouching() == 0)) {
+            reactor.hitReactor(c);
         }
     }
 

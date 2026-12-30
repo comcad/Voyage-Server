@@ -76,7 +76,9 @@ public class Reactor extends AbstractMapObject {
         return inside ? touching.add(chrId) : touching.remove(chrId);
     }
 
+    /** How many stand in it: whoever left the map (or the game) while in it doesn't any more. */
     public int countTouching() {
+        touching.removeIf(chrId -> map == null || map.getCharacterById(chrId) == null);
         return touching.size();
     }
 
@@ -386,6 +388,7 @@ public class Reactor extends AbstractMapObject {
         this.lockReactor();
         try {
             this.resetReactorActions(0);
+            touching.clear();   // (it is a new one to the players: whoever stands in it says so again)
             this.setAlive(true);
         } finally {
             this.unlockReactor();
