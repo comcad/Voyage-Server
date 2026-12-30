@@ -51,6 +51,11 @@ public abstract class AbstractAnimatedMapObject extends AbstractMapObject implem
         return Math.abs(stance) % 2 == 1;
     }
 
+    /** The foothold it is said to stand on when it is put where it is again (0: in the air). */
+    protected int getIdleFloor() {
+        return 0;
+    }
+
     public InPacket getIdleMovement() {
         final byte[] idleMovementBytes = IDLE_MOVEMENT_PACKET.getBytes();
         byte[] movementData = Arrays.copyOf(idleMovementBytes, idleMovementBytes.length);
@@ -61,6 +66,9 @@ public abstract class AbstractAnimatedMapObject extends AbstractMapObject implem
         movementData[3] = (byte) (x >> 8 & 0xFF);
         movementData[4] = (byte) (y & 0xFF); //y
         movementData[5] = (byte) (y >> 8 & 0xFF);
+        int floor = getIdleFloor();
+        movementData[10] = (byte) (floor & 0xFF); //fh
+        movementData[11] = (byte) (floor >> 8 & 0xFF);
         movementData[12] = (byte) (getStance() & 0xFF);
         return new ByteBufInPacket(Unpooled.wrappedBuffer(movementData));
     }

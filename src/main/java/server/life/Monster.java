@@ -111,6 +111,7 @@ public class Monster extends AbstractLoadedLife {
     private final List<Integer> stolenItems = new ArrayList<>(5);
     private int team;
     private int parentMobOid = 0;
+    private final AtomicInteger moveLift = new AtomicInteger();
     private int spawnEffect = 0;
     private final HashMap<Integer, AtomicLong> takenDamage = new HashMap<>();
     private volatile boolean hpHeld = false;
@@ -1453,6 +1454,16 @@ public class Monster extends AbstractLoadedLife {
         service.registerMobStatus(map.getId(), effect, cancelTask, duration);
     }
 
+    @Override
+    protected int getIdleFloor() {
+        return getFh();
+    }
+
+    /** How far above the place its controller gave it is kept since its last move. */
+    public void setMoveLift(int lift) {
+        moveLift.set(lift);
+    }
+
     public void refreshMobPosition() {
         resetMobPosition(getPosition());
     }
@@ -1460,7 +1471,9 @@ public class Monster extends AbstractLoadedLife {
     public void resetMobPosition(Point newPoint) {
         aggroRemoveController();
 
-        setPosition(newPoint);
+        // back where its controller had it: said to be higher, it would rise a little each time, and the parts of a boss
+        // would no longer fit together
+        setPosition(new Point(newPoint.x, newPoint.y + moveLift.getAndSet(0)));
         map.broadcastMessage(PacketCreator.moveMonster(this.getObjectId(), false, -1, 0, 0, 0, this.getPosition(), this.getIdleMovement(), AbstractAnimatedMapObject.IDLE_MOVEMENT_PACKET_LENGTH));
         map.moveMonster(this, this.getPosition());
 
