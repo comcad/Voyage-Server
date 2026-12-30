@@ -50,16 +50,7 @@ public final class PetAutoPotHandler extends AbstractPacketHandler {
             return;
         }
 
-        if (hp) {
-            float estimatedHp = ((float) chr.getHp()) / chr.getMaxHp();
-            chr.setAutopotHpAlert(estimatedHp + 0.05f);
-        }
-
-        if (mp) {
-            float estimatedMp = ((float) chr.getMp()) / chr.getMaxMp();
-            chr.setAutopotMpAlert(estimatedMp + 0.05f);
-        }
-
+        // one potion for each time the client asks: it knows the level the player set, and asks again when it is still under it
         PetAutopotProcessor.runAutopotAction(c, slot, itemId);
     }
 
