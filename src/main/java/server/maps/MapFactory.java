@@ -300,7 +300,8 @@ public class MapFactory {
         if (mapData.getChildByPath("reactor") != null) {
             for (Data reactor : mapData.getChildByPath("reactor")) {
                 String id = DataTool.getString(reactor.getChildByPath("id"));
-                if (id != null) {
+                // (one of your own can have been taken out since: the map loads without it)
+                if (id != null && ReactorFactory.hasReactor(Integer.parseInt(id))) {
                     Reactor newReactor = loadReactor(reactor, id, (byte) DataTool.getInt(reactor.getChildByPath("f"), 0));
                     map.spawnReactor(newReactor);
                 }

@@ -93,6 +93,16 @@ public class ReactorFactory {
         return stats;
     }
 
+    /** Whether the game data has this reactor, and the one it borrows its states from. */
+    public static boolean hasReactor(int rid) {
+        Data reactorData = data.getData(StringUtil.getLeftPaddedStr(rid + ".img", '0', 11));
+        if (reactorData == null) {
+            return false;
+        }
+        int link = DataTool.getIntConvert("info/link", reactorData, 0);
+        return link == 0 || data.hasData(StringUtil.getLeftPaddedStr(link + ".img", '0', 11));
+    }
+
     public static ReactorStats getReactor(int rid) {
         ReactorStats stats = reactorStats.get(rid);
         if (stats == null) {
