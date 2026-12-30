@@ -2668,8 +2668,13 @@ public class MapleMap {
 
         // the NPCs it ran go to another player here (or to nobody)
         for (MapObject o : getMapObjects()) {
-            if (o instanceof NPC npc && npc.getController() == chr) {
-                npc.setController(null);
+            if (o instanceof NPC npc) {
+                synchronized (npc) {
+                    if (npc.getController() != chr) {
+                        continue;
+                    }
+                    npc.setController(null);
+                }
                 giveNpcController(npc);
             }
         }
@@ -2932,24 +2937,26 @@ public class MapleMap {
      * while nobody is here; the next to arrive takes it, see NPC.sendSpawnData).
      */
     public void giveNpcController(NPC npc) {
-        final Character ctrl = npc.getController();
-        if (ctrl != null && ctrl.getMap() == this && ctrl.isLoggedinWorld()) {
-            return;
-        }
-        Character next = null;
         chrRLock.lock();
         try {
-            for (Character c : characters) {
-                // (a player on the way out can still be listed after its connection is gone: it can't run the NPCs)
-                if (c.getClient() == null || !c.isLoggedinWorld()) {
-                    continue;
+            synchronized (npc) {   // (or one arriving at the same moment would run it too)
+                final Character ctrl = npc.getController();
+                if (ctrl != null && ctrl.getMap() == this && ctrl.isLoggedinWorld()) {
+                    return;
                 }
-                next = c;
-                break;
-            }
-            npc.setController(next);
-            if (next != null) {   // (while it can't leave: on another map it would show this NPC there)
-                next.sendPacket(PacketCreator.spawnNPCRequestController(npc, true));
+                Character next = null;
+                for (Character c : characters) {
+                    // (a player on the way out can still be listed after its connection is gone: it can't run the NPCs)
+                    if (c.getClient() == null || !c.isLoggedinWorld()) {
+                        continue;
+                    }
+                    next = c;
+                    break;
+                }
+                npc.setController(next);
+                if (next != null) {   // (while it can't leave: on another map it would show this NPC there)
+                    next.sendPacket(PacketCreator.spawnNPCRequestController(npc, true));
+                }
             }
         } finally {
             chrRLock.unlock();

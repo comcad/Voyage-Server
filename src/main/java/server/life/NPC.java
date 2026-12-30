@@ -62,13 +62,16 @@ public class NPC extends AbstractLoadedLife {
     @Override
     public void sendSpawnData(Client client) {
         client.sendPacket(PacketCreator.spawnNPC(this));
-        final Character chr = client.getPlayer(), ctrl = getController();
-        if (chr == null || ctrl == chr) {
-            return;
-        }
-        if (ctrl == null || ctrl.getMap() != chr.getMap() || !ctrl.isLoggedinWorld()) {
-            setController(chr);
-            client.sendPacket(PacketCreator.spawnNPCRequestController(this, true));
+        final Character chr = client.getPlayer();
+        synchronized (this) {   // (or two arriving at the same moment would both run it)
+            final Character ctrl = getController();
+            if (chr == null || ctrl == chr) {
+                return;
+            }
+            if (ctrl == null || ctrl.getMap() != chr.getMap() || !ctrl.isLoggedinWorld()) {
+                setController(chr);
+                client.sendPacket(PacketCreator.spawnNPCRequestController(this, true));
+            }
         }
     }
 
