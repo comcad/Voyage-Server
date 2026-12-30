@@ -591,6 +591,12 @@ public class StatEffect implements Cloneable {
                 case Evan.INVINCIBLE_BARRIER:
                     statups.add(new Pair<>(BuffStat.DIVINE_BODY, 1));
                     break;
+                case Beginner.POWER_EXPLOSION:
+                case Noblesse.POWER_EXPLOSION:
+                case Legend.POWER_EXPLOSION:
+                case Evan.POWER_EXPLOSION:
+                    statups.add(new Pair<>(BuffStat.BERSERK_FURY, x));   // the % of your damage you do
+                    break;
                 case Fighter.POWER_GUARD:
                 case Page.POWER_GUARD:
                     statups.add(new Pair<>(BuffStat.POWERGUARD, x));
@@ -764,9 +770,6 @@ public class StatEffect implements Cloneable {
                 case NightWalker.CLAW_BOOSTER:
                 case ThunderBreaker.KNUCKLER_BOOSTER:
                 case Evan.MAGIC_BOOSTER:
-                case Beginner.POWER_EXPLOSION:
-                case Noblesse.POWER_EXPLOSION:
-                case Legend.POWER_EXPLOSION:
                     statups.add(new Pair<>(BuffStat.BOOSTER, x));
                     break;
                 case Hero.MAPLE_WARRIOR:
@@ -1433,6 +1436,8 @@ public class StatEffect implements Cloneable {
             } else if (isAriantShield()) {
                 List<Pair<BuffStat, Integer>> stat = Collections.singletonList(new Pair<>(BuffStat.AURA, 1));
                 mbuff = PacketCreator.giveForeignBuff(applyto.getId(), stat);
+            } else if (skill && (sourceid % 10000000 == Beginner.INVINCIBLE_BARRIER || sourceid % 10000000 == Beginner.POWER_EXPLOSION)) {
+                mbuff = PacketCreator.giveForeignBuff(applyto.getId(), localstatups);   // the Dojo's: shown on others as well
             }
 
             if (buff != null) {

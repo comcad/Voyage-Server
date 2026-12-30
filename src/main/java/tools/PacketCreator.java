@@ -1898,7 +1898,8 @@ public class PacketCreator {
         p.writeInt(0);   // bits 96-127
         p.writeInt(0x01FC0000 | (windWalk ? 0x4 : 0));   // bits 64-95: the two-state ones (82-88), Wind Walk (66)
         Integer morph = chr.getBuffedValue(BuffStat.MORPH), ghost = chr.getBuffedValue(BuffStat.GHOST_MORPH);
-        p.writeInt((morph != null ? 2 : 0) | (ghost != null ? 0x20000 : 0));   // bits 32-63: Morph (33), Ghost (49)
+        int dojo = (chr.getBuffedValue(BuffStat.BERSERK_FURY) != null ? 0x8000000 : 0) | (chr.getBuffedValue(BuffStat.DIVINE_BODY) != null ? 0x10000000 : 0);
+        p.writeInt((morph != null ? 2 : 0) | (ghost != null ? 0x20000 : 0) | dojo);   // bits 32-63: Morph (33), Ghost (49), the Dojo's (59, 60)
         long buffmask = 0;
         Integer combo = null;
         if (shown && chr.getBuffedValue(BuffStat.DARKSIGHT) != null) {

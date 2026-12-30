@@ -273,6 +273,8 @@ public abstract class AbstractDealDamageHandler extends AbstractPacketHandler {
                         distanceToDetect += 250000;
                     } else if (attack.skill == Shadower.BOOMERANG_STEP) {
                         distanceToDetect += 60000;
+                    } else if (attack.skill % 10000000 == Beginner.BAMBOO_RAIN) {
+                        distanceToDetect += 1090000;   // it reaches 1000 to each side and 300 up
                     }
 
                     if (distance > distanceToDetect) {
@@ -774,6 +776,11 @@ public abstract class AbstractDealDamageHandler extends AbstractPacketHandler {
 
             canCrit = true;
             calcDmgMax *= 1.4;
+        }
+
+        Integer dojoPower = chr.getBuffedValue(BuffStat.BERSERK_FURY);
+        if (dojoPower != null) {
+            calcDmgMax = calcDmgMax * dojoPower / 100;
         }
 
         boolean shadowPartner = chr.getBuffEffect(BuffStat.SHADOWPARTNER) != null;
