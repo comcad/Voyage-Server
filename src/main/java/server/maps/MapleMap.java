@@ -2461,6 +2461,14 @@ public class MapleMap {
             }
         }
 
+        // (before the others are told: one arriving meanwhile finds them here, or is among those told)
+        objectWLock.lock();
+        try {
+            this.mapobjects.put(chr.getObjectId(), chr);
+        } finally {
+            objectWLock.unlock();
+        }
+
         if (chr.isHidden()) {
             broadcastGMSpawnPlayerMapObjectMessage(chr, chr, true);
             chr.sendPacket(PacketCreator.getGMEffect(0x10, (byte) 1));
@@ -2482,12 +2490,6 @@ public class MapleMap {
         if (specialEquip()) {
             chr.sendPacket(PacketCreator.coconutScore(0, 0));
             chr.sendPacket(PacketCreator.showForcedEquip(chr.getTeam()));
-        }
-        objectWLock.lock();
-        try {
-            this.mapobjects.put(chr.getObjectId(), chr);
-        } finally {
-            objectWLock.unlock();
         }
 
         if (chr.getPlayerShop() != null) {
@@ -2966,6 +2968,9 @@ public class MapleMap {
         }
 
         for (MapObject o : objects) {
+            if (o == chr) {
+                continue;
+            }
             if (isNonRangedType(o.getType())) {
                 o.sendSpawnData(c);
             } else if (o.getType() == MapObjectType.SUMMON) {
