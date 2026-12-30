@@ -138,6 +138,9 @@ public class PacketCreator {
     private final static long PERMANENT = 150841440000000000L; // 00 C0 9B 90 7D E5 17 02
 
     public static long getTime(long utcTimestamp) {
+        if (utcTimestamp == Long.MAX_VALUE) {
+            return ZERO_TIME;   // a pet that lives for ever: no date at all (one far ahead means it is a doll)
+        }
         if (utcTimestamp < 0 && utcTimestamp >= -3) {
             if (utcTimestamp == -1) {
                 return DEFAULT_TIME;    //high number ll

@@ -220,6 +220,10 @@ public class CashShop {
                 }
             }
 
+            if (petid > -1 && period < 0) {
+                item.setExpiration(Long.MAX_VALUE);   // a pet without an end would be a doll from the start: as the pets that live for ever
+            }
+
             // a Cash Shop item may be traded once, in a cash trade (pets aside, and anything shared across the account)
             if (petid == -1 && !ItemInformationProvider.getInstance().isAccountRestricted(itemId)) {
                 KarmaManipulator.setKarmaFlag(item);

@@ -22,6 +22,7 @@
 package constants.inventory;
 
 import client.inventory.InventoryType;
+import client.inventory.PetDataFactory;
 import config.YamlConfig;
 import constants.id.ItemId;
 
@@ -113,7 +114,7 @@ public final class ItemConstants {
     }
 
     public static boolean isPermanentItem(int itemId) {
-        return permanentItemids.contains(itemId);
+        return permanentItemids.contains(itemId) || isPet(itemId) && PetDataFactory.isPermanent(itemId);
     }
 
     public static boolean isNewYearCardEtc(int itemId) {

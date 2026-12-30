@@ -29,48 +29,78 @@ import provider.wz.WZFiles;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 /**
+ * What the server needs of a pet's own file (Item/Pet/<number>.img): its commands, its hunger and whether it lives for
+ * ever. One of the customs folder is read again when its file has changed, so a pet published (or taken out) there
+ * needs no restart.
+ *
  * @author Danny (Leifde)
  */
 public class PetDataFactory {
     private static final DataProvider dataRoot = DataProviderFactory.getDataProvider(WZFiles.ITEM);
-    private static final Map<String, PetCommand> petCommands = new HashMap<>();
-    private static final Map<Integer, Integer> petHunger = new HashMap<>();
+    private static final Map<Integer, PetData> pets = new ConcurrentHashMap<>();
 
-    public static PetCommand getPetCommand(int petId, int skillId) {
-        PetCommand ret = petCommands.get(petId + "" + skillId);
-        if (ret != null) {
-            return ret;
-        }
-        synchronized (petCommands) {
-            ret = petCommands.get(petId + "" + skillId);
-            if (ret == null) {
-                Data skillData = dataRoot.getData("Pet/" + petId + ".img");
-                int prob = 0;
-                int inc = 0;
-                if (skillData != null) {
-                    prob = DataTool.getInt("interact/" + skillId + "/prob", skillData, 0);
-                    inc = DataTool.getInt("interact/" + skillId + "/inc", skillData, 0);
-                }
-                ret = new PetCommand(petId, skillId, prob, inc);
-                petCommands.put(petId + "" + skillId, ret);
-            }
-            return ret;
-        }
+    /** state: which state of the customs folder's file this was read from; there: whether there is such a pet. */
+    private record PetData(String state, boolean there, int hunger, boolean permanent, int life, Map<Integer, PetCommand> commands) {
     }
 
-    public static int getHunger(int petId) {
-        Integer ret = petHunger.get(petId);
-        if (ret != null) {
-            return ret;
+    private static PetData getPet(int petId) {
+        String state = DataProviderFactory.customState("Item/Pet/" + petId + ".img");
+        PetData known = pets.get(petId);
+        if (known == null || !known.state.equals(state)) {
+            known = read(petId, state);
+            pets.put(petId, known);
         }
-        synchronized (petHunger) {
-            ret = petHunger.get(petId);
-            if (ret == null) {
-                ret = DataTool.getInt(dataRoot.getData("Pet/" + petId + ".img").getChildByPath("info/hungry"), 1);
+        return known;
+    }
+
+    private static PetData read(int petId, String state) {
+        Data data = dataRoot.getData("Pet/" + petId + ".img");
+        if (data == null) {
+            return new PetData(state, false, 0, false, 0, Map.of());
+        }
+        Map<Integer, PetCommand> commands = new HashMap<>();
+        Data interact = data.getChildByPath("interact");
+        if (interact != null) {
+            for (Data command : interact.getChildren()) {
+                try {
+                    int skillId = Integer.parseInt(command.getName());
+                    commands.put(skillId, new PetCommand(petId, skillId, DataTool.getInt("prob", command, 0), DataTool.getInt("inc", command, 0)));
+                } catch (NumberFormatException e) {
+                    // not a command
+                }
             }
-            return ret;
         }
+        return new PetData(state, true, DataTool.getInt("info/hungry", data, 1), DataTool.getInt("info/permanent", data, 0) == 1,
+                DataTool.getInt("info/life", data, 90), commands);
+    }
+
+    /** Whether the assets or the customs folder have such a pet now. */
+    public static boolean isThere(int petId) {
+        return getPet(petId).there;
+    }
+
+    public static PetCommand getPetCommand(int petId, int skillId) {
+        PetCommand command = getPet(petId).commands.get(skillId);
+        return command != null ? command : new PetCommand(petId, skillId, 0, 0);
+    }
+
+    /** How much of its fullness it loses at a time; none for a pet that has been taken out of the customs folder. */
+    public static int getHunger(int petId) {
+        return getPet(petId).hunger;
+    }
+
+    /** When one handed out now turns back into a doll: after the days its own data gives it (info/life). */
+    public static long expirationFromNow(int petId) {
+        PetData pet = getPet(petId);
+        return System.currentTimeMillis() + TimeUnit.DAYS.toMillis(pet.life > 0 ? pet.life : 90);   // (one for ever: see Item.setExpiration)
+    }
+
+    /** Whether it never turns back into a doll (info/permanent). */
+    public static boolean isPermanent(int petId) {
+        return getPet(petId).permanent;
     }
 }

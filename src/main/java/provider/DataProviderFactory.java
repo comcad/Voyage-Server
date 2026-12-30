@@ -26,6 +26,7 @@ import provider.json.JsonWZFile;
 import provider.wz.WZFiles;
 import provider.wz.XMLWZFile;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -64,6 +65,20 @@ public class DataProviderFactory {
     /** The customs folder inside the assets folder, or null when the game data comes from the wz folder. */
     public static Path customsFolder() {
         return ASSETS != null ? ASSETS.resolve("customs") : null;
+    }
+
+    /** Which state the customs folder's `img` ("Item/Pet/5000200.img") is in: another text whenever it has changed, "" when it has none. */
+    public static String customState(String img) {
+        Path customs = customsFolder();
+        if (customs == null) {
+            return "";
+        }
+        Path file = customs.resolve(img + ".json");
+        try {
+            return Files.exists(file) ? Files.getLastModifiedTime(file).toMillis() + ":" + Files.size(file) : "";
+        } catch (IOException e) {
+            return "";   // taken out just now
+        }
     }
 
     public static DataProvider getDataProvider(WZFiles in) {

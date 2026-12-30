@@ -31,6 +31,7 @@ import client.inventory.InventoryType;
 import client.inventory.Item;
 import client.inventory.ModifyInventory;
 import client.inventory.Pet;
+import client.inventory.PetDataFactory;
 import client.newyear.NewYearCardRecord;
 import config.YamlConfig;
 import constants.id.ItemId;
@@ -89,6 +90,15 @@ public class InventoryManipulator {
 
     private static boolean addByIdInternal(Client c, Character chr, InventoryType type, Inventory inv, int itemId, short quantity, String owner, int petid, short flag, long expiration) {
         ItemInformationProvider ii = ItemInformationProvider.getInstance();
+        if (ItemConstants.isPet(itemId)) {
+            if (petid == -1) {   // (a quest's reward)
+                petid = Pet.createPet(itemId);
+            }
+            quantity = 1;
+            if (expiration == -1) {   // (without an end it would be a doll from the start: an NPC's shop, a quest)
+                expiration = PetDataFactory.expirationFromNow(itemId);
+            }
+        }
         if (!type.equals(InventoryType.EQUIP)) {
             short slotMax = ii.getSlotMax(c, itemId);
             List<Item> existing = inv.listById(itemId);
@@ -210,6 +220,13 @@ public class InventoryManipulator {
             return false;
         }
         short quantity = item.getQuantity();
+        if (petId == -1 && ItemConstants.isPet(itemid)) {   // (a monster's drop)
+            petId = Pet.createPet(itemid);
+            quantity = 1;
+            if (item.getExpiration() == -1) {
+                item.setExpiration(PetDataFactory.expirationFromNow(itemid));
+            }
+        }
 
         if (!type.equals(InventoryType.EQUIP)) {
             short slotMax = ii.getSlotMax(c, itemid);
