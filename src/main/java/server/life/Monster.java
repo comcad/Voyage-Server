@@ -2035,15 +2035,16 @@ public class Monster extends AbstractLoadedLife {
             this.setController(null);
             this.setControllerHasAggro(false);
             this.setControllerKnowsAboutAggro(false);
+
+            // (told in the order it changes hands, or two players could be left running it, or none)
+            if (chrController != null) { // this can/should only happen when a hidden gm attacks the monster
+                if (!this.isFake()) {
+                    chrController.sendPacket(PacketCreator.stopControllingMonster(this.getObjectId()));
+                }
+                chrController.stopControllingMonster(this);
+            }
         } finally {
             aggroUpdateLock.unlock();
-        }
-
-        if (chrController != null) { // this can/should only happen when a hidden gm attacks the monster
-            if (!this.isFake()) {
-                chrController.sendPacket(PacketCreator.stopControllingMonster(this.getObjectId()));
-            }
-            chrController.stopControllingMonster(this);
         }
 
         return new Pair<>(chrController, hadAggro);
@@ -2082,13 +2083,14 @@ public class Monster extends AbstractLoadedLife {
                 this.setControllerHasAggro(immediateAggro);
                 this.setControllerKnowsAboutAggro(false);
                 this.setControllerHasPuppet(false);
+
+                aggroMonsterControl(newController.getClient(), this, immediateAggro);
+                newController.controlMonster(this);
             } finally {
                 aggroUpdateLock.unlock();
             }
 
             this.aggroUpdatePuppetVisibility();
-            aggroMonsterControl(newController.getClient(), this, immediateAggro);
-            newController.controlMonster(this);
         }
     }
 
