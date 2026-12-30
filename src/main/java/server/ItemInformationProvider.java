@@ -72,6 +72,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -117,6 +118,7 @@ public class ItemInformationProvider {
     protected Map<Integer, Integer> monsterBookID = new HashMap<>();
     protected Map<Integer, Boolean> untradeableCache = new HashMap<>();
     protected Map<Integer, Boolean> onEquipUntradeableCache = new HashMap<>();
+    protected Map<Integer, Optional<Set<Integer>>> petsForCache = new ConcurrentHashMap<>();
     protected Map<Integer, ScriptedItem> scriptedItemCache = new HashMap<>();
     protected Map<Integer, Boolean> karmaCache = new HashMap<>();
     protected Map<Integer, Integer> triggerItemCache = new HashMap<>();
@@ -1607,6 +1609,26 @@ public class ItemInformationProvider {
 
     public int getCardMobId(int id) {
         return monsterBookID.get(id);
+    }
+
+    /** The pets a pet equip is for (info/forPets), or null when it is for every one. */
+    public Set<Integer> getPetsFor(int itemId) {
+        if (itemId / 10000 < 180 || itemId / 10000 > 183) {
+            return null;
+        }
+        return petsForCache.computeIfAbsent(itemId, id -> {
+            final Data item = getItemData(id), list = item == null ? null : item.getChildByPath("info/forPets");
+            if (list == null) {
+                return Optional.empty();
+            }
+            final Set<Integer> pets = new HashSet<>();
+            for (Data pet : list.getChildren()) {
+                if (pet.getName().matches("\\d{7}")) {
+                    pets.add(Integer.parseInt(pet.getName()));
+                }
+            }
+            return Optional.of(Set.copyOf(pets));
+        }).orElse(null);
     }
 
     public boolean isUntradeableOnEquip(int itemId) {

@@ -32,6 +32,7 @@ import client.inventory.Item;
 import client.inventory.ModifyInventory;
 import client.inventory.Pet;
 import client.inventory.PetDataFactory;
+import client.inventory.PetEquips;
 import client.newyear.NewYearCardRecord;
 import config.YamlConfig;
 import constants.id.ItemId;
@@ -559,7 +560,7 @@ public class InventoryManipulator {
         Inventory eqpdInv = chr.getInventory(InventoryType.EQUIPPED);
 
         Equip source = (Equip) eqpInv.getItem(src);
-        if (source == null || !ii.canWearEquipment(chr, source, dst)) {
+        if (source == null || !PetEquips.fits(chr, source.getItemId(), dst) || !ii.canWearEquipment(chr, source, dst)) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         } else if ((ItemId.isExplorerMount(source.getItemId()) && chr.isCygnus()) ||

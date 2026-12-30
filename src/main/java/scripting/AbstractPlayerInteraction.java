@@ -579,6 +579,7 @@ public class AbstractPlayerInteraction {
             }
             
             getPlayer().addPet(evolved);
+            getPlayer().petsChanged();
             
             getPlayer().getMap().broadcastMessage(c.getPlayer(), PacketCreator.showPet(c.getPlayer(), evolved, false, false), true);
             c.sendPacket(PacketCreator.petStatUpdate(c.getPlayer()));

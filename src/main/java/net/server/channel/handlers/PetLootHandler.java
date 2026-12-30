@@ -24,6 +24,8 @@ package net.server.channel.handlers;
 import client.Character;
 import client.Client;
 import client.inventory.Pet;
+import client.inventory.PetEquips;
+import constants.id.ItemId;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
 import server.maps.MapItem;
@@ -54,12 +56,12 @@ public final class PetLootHandler extends AbstractPacketHandler {
         try {
             MapItem mapitem = (MapItem) ob;
             if (mapitem.getMeso() > 0) {
-                if (!chr.isEquippedMesoMagnet()) {
+                if (!chr.isEquippedMesoMagnet() || !PetEquips.toolWorks(chr, petIndex, ItemId.MESO_MAGNET)) {
                     c.sendPacket(PacketCreator.enableActions());
                     return;
                 }
 
-                if (chr.isEquippedPetItemIgnore()) {
+                if (chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) {
                     final Set<Integer> petIgnore = chr.getExcludedItems();
                     if (!petIgnore.isEmpty() && petIgnore.contains(Integer.MAX_VALUE)) {
                         c.sendPacket(PacketCreator.enableActions());
@@ -67,12 +69,12 @@ public final class PetLootHandler extends AbstractPacketHandler {
                     }
                 }
             } else {
-                if (!chr.isEquippedItemPouch()) {
+                if (!chr.isEquippedItemPouch() || !PetEquips.toolWorks(chr, petIndex, ItemId.ITEM_POUCH)) {
                     c.sendPacket(PacketCreator.enableActions());
                     return;
                 }
 
-                if (chr.isEquippedPetItemIgnore()) {
+                if (chr.isEquippedPetItemIgnore() && PetEquips.toolWorks(chr, ItemId.ITEM_IGNORE)) {
                     final Set<Integer> petIgnore = chr.getExcludedItems();
                     if (!petIgnore.isEmpty() && petIgnore.contains(mapitem.getItem().getItemId())) {
                         c.sendPacket(PacketCreator.enableActions());

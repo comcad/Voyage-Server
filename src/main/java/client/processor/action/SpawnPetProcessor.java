@@ -86,6 +86,7 @@ public class SpawnPetProcessor {
                     pet.setSummoned(true);
                     pet.saveToDb();
                     chr.addPet(pet);
+                    chr.petsChanged();
                     chr.getMap().broadcastMessage(c.getPlayer(), PacketCreator.showPet(c.getPlayer(), pet, false, false), true);
                     c.sendPacket(PacketCreator.petStatUpdate(c.getPlayer()));
                     c.sendPacket(PacketCreator.enableActions());

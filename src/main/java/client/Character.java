@@ -32,6 +32,7 @@ import client.inventory.Item;
 import client.inventory.ItemFactory;
 import client.inventory.ModifyInventory;
 import client.inventory.Pet;
+import client.inventory.PetEquips;
 import client.inventory.PetDataFactory;
 import client.inventory.WeaponType;
 import client.inventory.manipulator.CashIdGenerator;
@@ -727,6 +728,14 @@ public class Character extends AbstractCharacterObject {
             }
         } finally {
             petLock.unlock();
+        }
+    }
+
+    /** Another pet stands where one was: what is worn there and is only for some pets may now add something, or no longer. */
+    public void petsChanged() {
+        if (PetEquips.anyListed(this)) {
+            equipchanged = true;
+            updateLocalStats();
         }
     }
 
@@ -7687,6 +7696,9 @@ public class Character extends AbstractCharacterObject {
 
             for (Item item : getInventory(InventoryType.EQUIPPED)) {
                 Equip equip = (Equip) item;
+                if (!PetEquips.fits(this, equip.getItemId(), equip.getPosition())) {
+                    continue;
+                }
                 equipmaxhp += equip.getHp();
                 equipmaxmp += equip.getMp();
                 equipdex += equip.getDex();
@@ -9541,6 +9553,7 @@ public class Character extends AbstractCharacterObject {
         getMap().broadcastMessage(this, PacketCreator.showPet(this, pet, true, hunger), true);
 
         removePet(pet, shift_left);
+        petsChanged();
         commitExcludedItems();
 
         sendPacket(PacketCreator.petStatUpdate(this));

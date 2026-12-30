@@ -23,6 +23,8 @@ package net.server.channel.handlers;
 
 import client.Character;
 import client.Client;
+import tools.PacketCreator;
+import client.inventory.PetEquips;
 import client.processor.action.PetAutopotProcessor;
 import net.AbstractPacketHandler;
 import net.packet.InPacket;
@@ -41,12 +43,19 @@ public final class PetAutoPotHandler extends AbstractPacketHandler {
 
         Character chr = c.getPlayer();
         StatEffect stat = ItemInformationProvider.getInstance().getItemEffect(itemId);
-        if (stat.getHp() > 0 || stat.getHpRate() > 0.0) {
+        // (a pouch that isn't for the first pet does nothing)
+        final boolean hp = stat.getHp() > 0 || stat.getHpRate() > 0.0, mp = stat.getMp() > 0 || stat.getMpRate() > 0.0;
+        if ((hp || mp) && !(hp && PetEquips.worksIn(chr, PetEquips.HP_POUCH_SLOT)) && !(mp && PetEquips.worksIn(chr, PetEquips.MP_POUCH_SLOT))) {
+            c.sendPacket(PacketCreator.enableActions());
+            return;
+        }
+
+        if (hp) {
             float estimatedHp = ((float) chr.getHp()) / chr.getMaxHp();
             chr.setAutopotHpAlert(estimatedHp + 0.05f);
         }
 
-        if (stat.getMp() > 0 || stat.getMpRate() > 0.0) {
+        if (mp) {
             float estimatedMp = ((float) chr.getMp()) / chr.getMaxMp();
             chr.setAutopotMpAlert(estimatedMp + 0.05f);
         }

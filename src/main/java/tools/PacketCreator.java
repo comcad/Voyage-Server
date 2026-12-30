@@ -43,6 +43,7 @@ import client.inventory.Item;
 import client.inventory.ItemFactory;
 import client.inventory.ModifyInventory;
 import client.inventory.Pet;
+import client.inventory.PetEquips;
 import client.keybind.KeyBinding;
 import client.keybind.QuickslotBinding;
 import client.newyear.NewYearCardRecord;
@@ -4720,7 +4721,7 @@ public class PacketCreator {
 
     private static boolean petRingWorn(Character chr, Pet pet, short[] slots) {
         final int i = chr == null ? -1 : chr.getPetIndex(pet);
-        return i >= 0 && i < slots.length && chr.getInventory(InventoryType.EQUIPPED).getItem(slots[i]) != null;
+        return i >= 0 && i < slots.length && chr.getInventory(InventoryType.EQUIPPED).getItem(slots[i]) != null && PetEquips.worksIn(chr, slots[i]);
     }
 
     private static void addPetInfo(final OutPacket p, Character chr, Pet pet, boolean showpet) {
