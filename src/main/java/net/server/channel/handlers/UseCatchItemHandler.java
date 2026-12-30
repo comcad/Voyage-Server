@@ -72,7 +72,7 @@ public final class UseCatchItemHandler extends AbstractPacketHandler {
                 break;
             case ItemId.POUCH:
                 if (mob.getId() == MobId.GHOST) {
-                    if ((abm.getLastSpam(10) + 1000) < currentServerTime()) {
+                    if (!abm.tooSoon(10, 1000)) {
                         if (mob.getHp() < ((mob.getMaxHp() / 10) * 4)) {
                             chr.getMap().broadcastMessage(PacketCreator.catchMonster(monsterid, itemId, (byte) 1));
                             killMonster(mob);
@@ -88,7 +88,7 @@ public final class UseCatchItemHandler extends AbstractPacketHandler {
                 break;
             case ItemId.ARPQ_ELEMENT_ROCK:
                 if (mob.getId() == MobId.ARPQ_SCORPION) {
-                    if ((abm.getLastSpam(10) + 800) < currentServerTime()) {
+                    if (!abm.tooSoon(10, 800)) {
                         if (mob.getHp() < ((mob.getMaxHp() / 10) * 4)) {
                             if (chr.canHold(ItemId.ARPQ_SPIRIT_JEWEL, 1)) {
                                 if (Math.random() < 0.5) { // 50% chance
@@ -179,7 +179,7 @@ public final class UseCatchItemHandler extends AbstractPacketHandler {
                 break;
             case ItemId.FISH_NET:
                 if (mob.getId() == MobId.P_JUNIOR) {
-                    if ((abm.getLastSpam(10) + 3000) < currentServerTime()) {
+                    if (!abm.tooSoon(10, 3000)) {
                         abm.spam(10);
                         chr.getMap().broadcastMessage(PacketCreator.catchMonster(monsterid, itemId, (byte) 1));
                         killMonster(mob);
@@ -202,7 +202,7 @@ public final class UseCatchItemHandler extends AbstractPacketHandler {
                     int timeCatch = ii.getUseDelay(itemId);
                     int mobHp = ii.getMobHP(itemId);
 
-                    if (timeCatch != 0 && (abm.getLastSpam(10) + timeCatch) < currentServerTime()) {
+                    if (timeCatch != 0 && !abm.tooSoon(10, timeCatch)) {
                         if (mobHp != 0 && mob.getHp() < ((mob.getMaxHp() / 100) * mobHp)) {
                             chr.getMap().broadcastMessage(PacketCreator.catchMonster(monsterid, itemId, (byte) 1));
                             killMonster(mob);

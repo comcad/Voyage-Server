@@ -40,7 +40,7 @@ public final class PetFoodHandler extends AbstractPacketHandler {
     public final void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
         AutobanManager abm = chr.getAutobanManager();
-        if (abm.getLastSpam(2) + 500 > currentServerTime()) {
+        if (abm.tooSoon(2, 500)) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }

@@ -45,14 +45,14 @@ public final class SnowballHandler extends AbstractPacketHandler {
         if (snowball == null || othersnowball == null || snowball.getSnowmanHP() == 0) {
             return;
         }
-        if ((currentServerTime() - chr.getLastSnowballAttack()) < 500) {
+        if (System.currentTimeMillis() - chr.getLastSnowballAttack() < 500) {
             return;
         }
         if (chr.getTeam() != (what % 2)) {
             return;
         }
 
-        chr.setLastSnowballAttack(currentServerTime());
+        chr.setLastSnowballAttack(System.currentTimeMillis());
         int damage = 0;
         if (what < 2 && othersnowball.getSnowmanHP() > 0) {
             damage = 10;

@@ -39,7 +39,7 @@ public final class GeneralChatHandler extends AbstractPacketHandler {
     public void handlePacket(InPacket p, Client c) {
         String s = p.readString();
         Character chr = c.getPlayer();
-        if (chr.getAutobanManager().getLastSpam(7) + 200 > currentServerTime()) {
+        if (chr.getAutobanManager().tooSoon(7, 200)) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }

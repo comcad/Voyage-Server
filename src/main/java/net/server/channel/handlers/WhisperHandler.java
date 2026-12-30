@@ -99,7 +99,7 @@ public final class WhisperHandler extends AbstractPacketHandler {
     }
 
     private void handleWhisper(String message, Character user, Character target) {
-        if (user.getAutobanManager().getLastSpam(7) + 200 > currentServerTime()) {
+        if (user.getAutobanManager().tooSoon(7, 200)) {
             return;
         }
         user.getAutobanManager().spam(7);

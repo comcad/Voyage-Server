@@ -86,7 +86,15 @@ public class AutobanManager {
 
     //Don't use the same type for more than 1 thing
     public void spam(int type) {
-        this.spam[type] = Server.getInstance().getCurrentTime();
+        this.spam[type] = System.currentTimeMillis();
+    }
+
+    /**
+     * Whether what spam(type) marked last was less than this many milliseconds ago. In real time: the server's own clock
+     * goes on in steps longer than most of these limits, and what a player did just after one would be lost.
+     */
+    public boolean tooSoon(int type, long limit) {
+        return System.currentTimeMillis() - this.spam[type] < limit;
     }
 
     public void spam(int type, int timestamp) {
