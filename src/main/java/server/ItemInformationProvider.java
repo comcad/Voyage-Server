@@ -31,6 +31,7 @@ import client.inventory.Equip;
 import client.inventory.Inventory;
 import client.inventory.InventoryType;
 import client.inventory.Item;
+import client.inventory.PetDataFactory;
 import client.inventory.WeaponType;
 import config.YamlConfig;
 import constants.id.ItemId;
@@ -139,7 +140,7 @@ public class ItemInformationProvider {
     protected Map<Integer, Integer> makerCatalystCache = new HashMap<>();
     protected Map<Integer, Map<String, Integer>> skillUpgradeCache = new HashMap<>();
     protected Map<Integer, Data> skillUpgradeInfoCache = new HashMap<>();
-    protected Map<Integer, Pair<Integer, Set<Integer>>> cashPetFoodCache = new HashMap<>();
+    protected Map<Integer, Pair<Integer, Set<Integer>>> cashPetFoodCache = new ConcurrentHashMap<>();
     protected Map<Integer, QuestConsItem> questItemConsCache = new HashMap<>();
 
     private ItemInformationProvider() {
@@ -210,6 +211,21 @@ public class ItemInformationProvider {
         return itemPairs;
     }
 
+    private String petStringState = DataProviderFactory.customState("String/Pet.img");
+
+    /** The pets' names, read again when the customs folder's have changed. */
+    private synchronized Data petStrings() {
+        String state = DataProviderFactory.customState("String/Pet.img");
+        if (!state.equals(petStringState)) {
+            Data now = stringData.getData("Pet.img");
+            if (now != null) {
+                petStringData = now;
+                petStringState = state;
+            }
+        }
+        return petStringData;
+    }
+
     private Data getStringData(int itemId) {
         String cat = "null";
         Data theData;
@@ -268,7 +284,7 @@ public class ItemInformationProvider {
         } else if (itemId >= 3000000 && itemId < 4000000) {
             theData = insStringData;
         } else if (ItemConstants.isPet(itemId)) {
-            theData = petStringData;
+            theData = petStrings();
         } else {
             return null;
         }
@@ -296,6 +312,9 @@ public class ItemInformationProvider {
     }
 
     private Data getItemData(int itemId) {
+        if (ItemConstants.isPet(itemId)) {
+            return itemData.getData("Pet/" + itemId + ".img");   // (also one that came into the customs folder since the start)
+        }
         Data ret = null;
         String idStr = "0" + itemId;
         DataDirectoryEntry root = itemData.getRoot();
@@ -328,6 +347,9 @@ public class ItemInformationProvider {
 
     /** Whether there is such an item in the assets (or the customs folder), as far as the server has seen them. */
     public boolean isKnownItem(int itemId) {
+        if (ItemConstants.isPet(itemId)) {
+            return PetDataFactory.isThere(itemId);   // (as it is now: one can be published, or taken out, at any time)
+        }
         if (knownItems.contains(itemId)) {
             return true;
         }
@@ -1347,6 +1369,10 @@ public class ItemInformationProvider {
     }
 
     public String getName(int itemId) {
+        if (ItemConstants.isPet(itemId)) {
+            Data pet = getStringData(itemId);
+            return pet != null ? DataTool.getString("name", pet, null) : null;
+        }
         if (nameCache.containsKey(itemId)) {
             return nameCache.get(itemId);
         }
@@ -1504,7 +1530,14 @@ public class ItemInformationProvider {
         return ret;
     }
 
+    private volatile String cashPetFoodState = "";
+
     public Pair<Integer, Boolean> canPetConsume(Integer petId, Integer itemId) {
+        String state = DataProviderFactory.customState("Item/Cash/0524.img");
+        if (!state.equals(cashPetFoodState)) {
+            cashPetFoodCache.clear();   // (which pets eat what is changed there with a pet of the editor's)
+            cashPetFoodState = state;
+        }
         Pair<Integer, Set<Integer>> foodData = cashPetFoodCache.get(itemId);
 
         if (foodData == null) {
