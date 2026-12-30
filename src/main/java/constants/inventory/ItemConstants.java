@@ -233,6 +233,6 @@ public final class ItemConstants {
     }
 
     public static boolean isHair(int itemId) {
-        return itemId >= 30000 && itemId < 40000;
+        return itemId >= 30000 && itemId < 50000;
     }
 }
