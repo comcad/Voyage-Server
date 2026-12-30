@@ -45,7 +45,7 @@ public class DataTool {
     }
 
     public static String getString(String path, Data data, String def) {
-        return getString(data.getChildByPath(path), def);
+        return getString(data == null ? null : data.getChildByPath(path), def);
     }
 
     public static double getDouble(Data data) {
@@ -122,11 +122,11 @@ public class DataTool {
     }
 
     public static int getInt(String path, Data data, int def) {
-        return getInt(data.getChildByPath(path), def);
+        return getInt(data == null ? null : data.getChildByPath(path), def);
     }
 
     public static int getIntConvert(String path, Data data, int def) {
-        Data d = data.getChildByPath(path);
+        Data d = data == null ? null : data.getChildByPath(path);
         if (d == null) {
             return def;
         }
