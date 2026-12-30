@@ -268,7 +268,7 @@ public class MobSkill {
     private void applyHealEffect(boolean skill, Monster monster) {
         if (lt != null && rb != null && skill) {
             List<MapObject> objects = getObjectsInRange(monster, MapObjectType.MONSTER);
-            final int hps = (getX() / 1000) * (int) (950 + 1050 * Math.random());
+            final int hps = (int) (getX() / 1000d * (950 + 1050 * Math.random()));   // (some heal 500 or 700)
             for (MapObject mons : objects) {
                 ((Monster) mons).heal(hps, getY());
             }
