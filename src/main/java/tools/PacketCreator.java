@@ -4794,9 +4794,10 @@ public class PacketCreator {
         return p;
     }
 
-    /** Whether the pet at this place has its Quote Ring on. */
+    /** Whether the pet at this place has its Quote Ring on, and that is for it. */
     public static boolean petQuoteRing(Character chr, int index) {
-        return index >= 0 && index < PET_QUOTE_SLOTS.length && chr.getInventory(InventoryType.EQUIPPED).getItem(PET_QUOTE_SLOTS[index]) != null;
+        return index >= 0 && index < PET_QUOTE_SLOTS.length && chr.getInventory(InventoryType.EQUIPPED).getItem(PET_QUOTE_SLOTS[index]) != null
+                && PetEquips.worksIn(chr, PET_QUOTE_SLOTS[index]);
     }
 
     public static Packet petFoodResponse(int cid, byte index, boolean success, boolean balloonType) {
