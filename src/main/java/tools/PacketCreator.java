@@ -4428,6 +4428,14 @@ public class PacketCreator {
         return p;
     }
 
+    /** Whose hits show which item's numbers (0: the game's own). Only sent of someone who has, or had, an item's on. */
+    public static Packet hitNumbers(int characterid, int itemid) {
+        final OutPacket p = OutPacket.create(SendOpcode.HIT_NUMBERS);
+        p.writeInt(characterid);
+        p.writeInt(itemid);
+        return p;
+    }
+
     public static Packet itemEffect(int characterid, int itemid) {
         final OutPacket p = OutPacket.create(SendOpcode.SHOW_ITEM_EFFECT);
         p.writeInt(characterid);

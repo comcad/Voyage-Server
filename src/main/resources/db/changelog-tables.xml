@@ -117,4 +117,8 @@
         <sqlFile path="db/tables/028-save-indexes.sql"/>
     </changeSet>
 
+    <changeSet id="310" author="voyage">
+        <sqlFile path="db/tables/310-hit-numbers.sql"/>
+    </changeSet>
+
 </databaseChangeLog>

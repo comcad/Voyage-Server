@@ -211,6 +211,7 @@ public class Character extends AbstractCharacterObject {
     private int mapid;
     private int currentPage, currentType = 0, currentTab = 1;
     private int itemEffect;
+    private int hitNumbers;     // the item whose numbers are on (HitNumbers), 0 for the game's own
     private int guildid, guildRank, allianceRank;
     private int messengerposition = 4;
     private int slots = 0;
@@ -5147,6 +5148,20 @@ public class Character extends AbstractCharacterObject {
         return inventory[type.ordinal()];
     }
 
+    /** The item whose numbers show on what this character hits, 0 for the game's own. */
+    public int getHitNumbers() {
+        int on = hitNumbers;
+        return on != 0 && HitNumbers.has(this, on) ? on : 0;
+    }
+
+    int getHitNumbersSet() {
+        return hitNumbers;
+    }
+
+    void setHitNumbers(int itemId) {
+        hitNumbers = itemId;
+    }
+
     public int getItemEffect() {
         return itemEffect;
     }
@@ -6997,6 +7012,7 @@ public class Character extends AbstractCharacterObject {
                     ret.ariantPoints = rs.getInt("ariantPoints");
                     ret.dojoPoints = rs.getInt("dojoPoints");
                     ret.dojoStage = rs.getInt("lastDojoStage");
+                    ret.hitNumbers = rs.getInt("hitnumbers");
                     ret.dataString = rs.getString("dataString");
                     ret.mgc = new GuildCharacter(ret);
                     int buddyCapacity = rs.getInt("buddyCapacity");
@@ -9841,6 +9857,10 @@ public class Character extends AbstractCharacterObject {
     public void sendSpawnData(Client client) {
         if (!this.isHidden() || client.getPlayer().gmLevel() > 1) {
             client.sendPacket(PacketCreator.spawnPlayerMapObject(client, this, false));
+            int numbers = getHitNumbers();
+            if (numbers != 0) {
+                client.sendPacket(PacketCreator.hitNumbers(id, numbers));
+            }
 
             if (buffEffects.containsKey(getJobMapChair(job))) { // mustn't effLock, chrLock sendSpawnData
                 client.sendPacket(PacketCreator.giveForeignChairSkillEffect(id));

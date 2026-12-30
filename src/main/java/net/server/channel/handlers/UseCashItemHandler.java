@@ -23,6 +23,7 @@ package net.server.channel.handlers;
 
 import client.Character;
 import client.Client;
+import client.HitNumbers;
 import client.Skill;
 import client.SkillFactory;
 import client.SkillMacro;
@@ -89,6 +90,13 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
     public void handlePacket(InPacket p, Client c) {
         final Character player = c.getPlayer();
 
+        short position = p.readShort();
+        int itemId = p.readInt();
+        if (HitNumbers.isHitNumbers(itemId)) {   // put on and taken off as clothes are: no wait between two
+            HitNumbers.use(c, player.getInventory(InventoryType.CASH).getItem(position), itemId);
+            return;
+        }
+
         long timeNow = currentServerTime();
         if (timeNow - player.getLastUsedCashItem() < 3000) {
             player.dropMessage(1, "You have used a cash item recently. Wait a moment, then try again.");
@@ -98,8 +106,6 @@ public final class UseCashItemHandler extends AbstractPacketHandler {
         player.setLastUsedCashItem(timeNow);
 
         ItemInformationProvider ii = ItemInformationProvider.getInstance();
-        short position = p.readShort();
-        int itemId = p.readInt();
         int itemType = itemId / 10000;
 
         Inventory cashInv = player.getInventory(InventoryType.CASH);

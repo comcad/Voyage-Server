@@ -2855,6 +2855,7 @@ public class MapleMap {
     }
 
     private void broadcastSpawnPlayerMapObjectMessage(Character source, Character player, boolean enteringField, boolean gmBroadcast) {
+        int hitNumbers = player.getHitNumbers();
         chrRLock.lock();
         try {
             if (gmBroadcast) {
@@ -2862,6 +2863,9 @@ public class MapleMap {
                     if (chr.isGM()) {
                         if (chr != source) {
                             chr.sendPacket(PacketCreator.spawnPlayerMapObject(chr.getClient(), player, enteringField));
+                            if (hitNumbers != 0) {
+                                chr.sendPacket(PacketCreator.hitNumbers(player.getId(), hitNumbers));
+                            }
                         }
                     }
                 }
@@ -2869,6 +2873,9 @@ public class MapleMap {
                 for (Character chr : characters) {
                     if (chr != source) {
                         chr.sendPacket(PacketCreator.spawnPlayerMapObject(chr.getClient(), player, enteringField));
+                        if (hitNumbers != 0) {
+                            chr.sendPacket(PacketCreator.hitNumbers(player.getId(), hitNumbers));
+                        }
                     }
                 }
             }

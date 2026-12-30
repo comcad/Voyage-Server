@@ -24,6 +24,7 @@ package client.inventory.manipulator;
 import client.BuffStat;
 import client.Character;
 import client.Client;
+import client.HitNumbers;
 import client.PartyQuestRecord;
 import client.inventory.Equip;
 import client.inventory.Inventory;
@@ -471,6 +472,9 @@ public class InventoryManipulator {
                     announceModifyInventory(c, item, fromDrop, allowZero);
                 }
             }
+            if (type == InventoryType.CASH) {
+                HitNumbers.itemGone(chr, item.getItemId());
+            }
         }
     }
 
@@ -856,6 +860,8 @@ public class InventoryManipulator {
             }
         } else if (itemId == ItemId.ARPQ_SPIRIT_JEWEL) {
             chr.updateAriantScore(quantityNow);
+        } else {
+            HitNumbers.itemGone(chr, itemId);
         }
     }
 

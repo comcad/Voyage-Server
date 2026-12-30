@@ -30,6 +30,7 @@ import client.CustomJobs;
 import client.Disease;
 import client.Family;
 import client.FamilyEntry;
+import client.HitNumbers;
 import client.Mount;
 import client.SkillFactory;
 import client.inventory.Equip;
@@ -361,6 +362,11 @@ public final class PlayerLoggedinHandler extends AbstractPacketHandler {
             }
 
             c.sendPacket(PacketCreator.updateGender(player));
+            HitNumbers.check(player);
+            int hitNumbers = player.getHitNumbers();
+            if (hitNumbers != 0) {
+                c.sendPacket(PacketCreator.hitNumbers(player.getId(), hitNumbers));
+            }
             if (YamlConfig.config.server.USE_HOLIDAY_PQ) {
                 c.sendPacket(PacketCreator.openQuests(Quest.HOLIDAY_PQ));
             }
