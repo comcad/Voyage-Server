@@ -1872,6 +1872,10 @@ public class ItemInformationProvider {
         }
         for (Item item : items) {
             Equip equip = (Equip) item;
+            Map<String, Integer> stats = getEquipStats(equip.getItemId());
+            if (stats == null) {
+                continue;   // it isn't there any more (one of the customs folder, taken out again): kept, but not worn
+            }
             int reqLevel = getEquipLevelReq(equip.getItemId());
             if (highfivestamp) {
                 reqLevel -= 5;
@@ -1887,18 +1891,18 @@ public class ItemInformationProvider {
              }*/
             if (reqLevel > chr.getLevel()) {
                 continue;
-            } else if (getEquipStats(equip.getItemId()).get("reqDEX") > tdex) {
+            } else if (stats.get("reqDEX") > tdex) {
                 continue;
-            } else if (getEquipStats(equip.getItemId()).get("reqSTR") > tstr) {
+            } else if (stats.get("reqSTR") > tstr) {
                 continue;
-            } else if (getEquipStats(equip.getItemId()).get("reqLUK") > tluk) {
+            } else if (stats.get("reqLUK") > tluk) {
                 continue;
-            } else if (getEquipStats(equip.getItemId()).get("reqINT") > tint) {
+            } else if (stats.get("reqINT") > tint) {
                 continue;
             }
-            int reqPOP = getEquipStats(equip.getItemId()).get("reqPOP");
+            int reqPOP = stats.get("reqPOP");
             if (reqPOP > 0) {
-                if (getEquipStats(equip.getItemId()).get("reqPOP") > fame) {
+                if (stats.get("reqPOP") > fame) {
                     continue;
                 }
             }
@@ -1914,6 +1918,12 @@ public class ItemInformationProvider {
 
         if (ItemId.isWeddingRing(id) && chr.hasJustMarried()) {
             chr.dropMessage(5, "The Wedding Ring cannot be equipped on this map.");  // will dc everyone due to doubled couple effect
+            return false;
+        }
+
+        Map<String, Integer> stats = getEquipStats(id);
+        if (stats == null) {   // it isn't there any more: it can't be put on
+            equip.wear(false);
             return false;
         }
 
@@ -1955,18 +1965,18 @@ public class ItemInformationProvider {
         //Removed job check. Shouldn't really be needed.
         if (reqLevel > chr.getLevel()) {
             i++;
-        } else if (getEquipStats(equip.getItemId()).get("reqDEX") > chr.getTotalDex()) {
+        } else if (stats.get("reqDEX") > chr.getTotalDex()) {
             i++;
-        } else if (getEquipStats(equip.getItemId()).get("reqSTR") > chr.getTotalStr()) {
+        } else if (stats.get("reqSTR") > chr.getTotalStr()) {
             i++;
-        } else if (getEquipStats(equip.getItemId()).get("reqLUK") > chr.getTotalLuk()) {
+        } else if (stats.get("reqLUK") > chr.getTotalLuk()) {
             i++;
-        } else if (getEquipStats(equip.getItemId()).get("reqINT") > chr.getTotalInt()) {
+        } else if (stats.get("reqINT") > chr.getTotalInt()) {
             i++;
         }
-        int reqPOP = getEquipStats(equip.getItemId()).get("reqPOP");
+        int reqPOP = stats.get("reqPOP");
         if (reqPOP > 0) {
-            if (getEquipStats(equip.getItemId()).get("reqPOP") > chr.getFame()) {
+            if (stats.get("reqPOP") > chr.getFame()) {
                 i++;
             }
         }
