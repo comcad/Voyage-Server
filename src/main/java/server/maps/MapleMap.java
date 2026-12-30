@@ -2945,12 +2945,12 @@ public class MapleMap {
                 next = c;
                 break;
             }
+            npc.setController(next);
+            if (next != null) {   // (while it can't leave: on another map it would show this NPC there)
+                next.sendPacket(PacketCreator.spawnNPCRequestController(npc, true));
+            }
         } finally {
             chrRLock.unlock();
-        }
-        npc.setController(next);
-        if (next != null) {
-            next.sendPacket(PacketCreator.spawnNPCRequestController(npc, true));
         }
     }
 

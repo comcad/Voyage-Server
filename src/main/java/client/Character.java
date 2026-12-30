@@ -1762,9 +1762,10 @@ public class Character extends AbstractCharacterObject {
         Trade.cancelTrade(this, Trade.TradeResult.UNSUCCESSFUL_ANOTHER_MAP);
         this.closePlayerInteractions();
 
-        sendPacket(warpPacket);
+        // off the old map first: what is still sent to those on it (an NPC to run, say) would be put on the new one
         final MapleMap from = map;
         map.removePlayer(this);
+        sendPacket(warpPacket);
         if (client.getChannelServer().getPlayerStorage().getCharacterById(getId()) != null) {
             map = to;
             if (MapId.isDojoFloor(from.getId()) && !MapId.isDojoFloor(to.getId())) {     // out of the Dojo: the next one may use its floors
