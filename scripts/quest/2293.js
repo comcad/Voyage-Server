@@ -20,78 +20,60 @@
 	Description: 	The Last Song
 */
 
+// The Spirit of Rock leaves this for each player as he dies (event/RockSpirit.js): the three samples' numbers, then which
+// of the three he played (1 to 3). The samples already listened to are added behind it.
+const lines = ["Awkwardly familiar...", "Was it this?", "You heard that?"];
 var status = -1;
+var songs;
 
 function start(mode, type, selection) {
-    if (mode == -1 || (mode == 0 && status == 0)) {
+    if (mode != 1) {
         qm.dispose();
         return;
-    } else if (mode == 0) {
-        status--;
-    } else {
-        status++;
     }
+    status++;
 
     if (status == 0) {
+        songs = qm.getQuestProgress(2293);
+        if (songs.length < 4) {
+            qm.sendOk("If you can't remember the last song, the only thing left to do is to destroy #rSpirit of Rock#k again.");
+            qm.dispose();
+            return;
+        }
         qm.sendNext("Do you remember the last song that the Spirit of Rock played? I can think of a few songs that he may be imitating, so listen carefully and tell me which song it is. #bYou only get one chance,#k so please choose wisely.");
-        qm.forceStartQuest();
     } else if (status == 1) {
+        var menu = "Here, I'll give you some samples. Please listen to them and choose one. I'll play each of them #bonly once#k, so please listen carefully before making your choice.\r\n#b";
+        for (var i = 1; i <= 3; i++) {
+            if (songs.indexOf(i, 4) < 0) {
+                menu += "\r\n#L" + i + "# Listen to song No. " + i + "#l";
+            }
+        }
+        qm.sendSimple(menu + "\r\n\r\n#e#L4# Enter the correct song.#l");
+    } else if (status == 2) {
+        if (selection == 4) {
+            qm.sendGetNumber("Now, please tell me the answer. You only get #bone chance#k, so please choose wisely. Please enter #b1, 2, or 3#k in the window below.\r\n", 1, 1, 3);
+        } else if (selection >= 1 && selection <= 3 && songs.indexOf(selection, 4) < 0) {
+            songs += selection;
+            remember(songs);
+            qm.playSound("quest2288/" + songs.charAt(selection - 1));
+            qm.sendNext(lines[selection - 1]);
+            status = 0;
+        } else {
+            qm.dispose();
+        }
+    } else {
+        if (selection == songs.charAt(3)) {
+            qm.forceCompleteQuest();
+            qm.gainExp(32500);
+            qm.sendOk("So that was the song he was playing... Well, it wasn't my song after all, but I'm glad I can know that now with certainty. Thank you so much.");
+        } else {
+            remember("");   // he has to be destroyed again
+            qm.sendOk("This isn't the song.");
+        }
         qm.dispose();
     }
 }
 
-function end(mode, type, selection) {
-    if (mode == -1 || (mode == 0 && status == 0)) {
-        qm.dispose();
-        return;
-    } else if (mode == 0) {
-        status--;
-    } else {
-        status++;
-    }
-
-    // TODO: there are 10 different riffs; quest2288/0 through quest2288/9.
-    // One of the riffs should play randomly upon the death of Spirit of Rock, but there is currently no system in place to achieve that in a reasonable way.
-    // Spirit of Rock (4300013) spawns an invisible mob on death (Spirit of Rock's Soul, 4300017) which was likely used in some clever way in GMS.
-    // The map (103040430) has two scripts which could be useful: onFirstUserEnter=Depart_Boss_F_Enter and onUserEnter=Depart_BossEnter
-    // Currently, the best hypothesis is that one of the map scripts registers some form of "mob spawn" action/script that runs once the invisible mob spawns.
-    // The script would randomly pick one of the 10 riffs and then register it with all chrs on the map (to later be used by this quest 2293) and play it.
-    if (status == 0) {
-        qm.sendSimple("Here, I'll give you some samples. Please listen to them and choose one. Please listen carefully before making your choice.\r\n\
-            \t#b#L1# Listen to song No. 1#l \r\n\
-            \t#L2# Listen to Song No. 2#l \r\n\
-            \t#L3# Listen to Song No. 3#l \r\n\
-            \r\n\
-            \t#e#L4# Enter the correct song.#l");
-    } else if (status == 1) {
-        if (selection == 1) {
-            qm.playSound("Party1/Failed");
-            qm.sendNext("Awkwardly familiar...");
-            status = -1;
-        } else if (selection == 2) {
-            qm.playSound("Coconut/Failed");
-            qm.sendNext("Was it this?");
-            status = -1;
-        } else if (selection == 3) {
-            qm.playSound("quest2288/6");
-            qm.sendNext("You heard that?");
-            status = -1;
-        } else if (selection == 4) {
-            qm.sendGetNumber("Now, please tell me the answer. You only get #bone chance#k, so please choose wisely. Please enter #b1, 2, or 3#k in the window below.\r\n", 1, 1, 3);
-        }
-    } else if (status == 2) {
-        if (selection == 1) {
-            qm.sendOk("Obviously you don't enjoy music.");
-        } else if (selection == 2) {
-            qm.sendOk("I suppose you could get #b#eone#n#k more chance.");
-        } else if (selection == 3) {
-            qm.sendOk("So that was the song he was playing... Well, it wasn't my song after all, but I'm glad I can know that now with certainty. Thank you so much.");
-            qm.forceCompleteQuest();
-            qm.gainExp(32500);
-        } else {
-            qm.dispose();
-        }
-    } else if (status == 3) {
-        qm.dispose();
-    }
+function remember(what) {
+    qm.getPlayer().getQuest(2293).setProgress(0, what);
 }

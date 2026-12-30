@@ -121,7 +121,36 @@ function dispose() {}
 
 function clearPQ(eim) {}
 
-function monsterKilled(mob, eim) {}
+// The Spirit of Rock plays one of ten songs as he dies. Maestro Rho has three samples for each player and asks which of
+// them it was (quest/2293.js).
+function monsterKilled(mob, eim) {
+    if (mob.getId() != 4300013) {
+        return;
+    }
+
+    const PacketCreator = Java.type('tools.PacketCreator');
+    var song = Math.floor(Math.random() * 10);
+    mob.getMap().broadcastMessage(PacketCreator.environmentChange("quest2288/" + song, 4));
+
+    var players = eim.getPlayers();
+    for (var i = 0; i < players.size(); i++) {
+        var player = players.get(i);
+        player.sendPacket(PacketCreator.earnTitleMessage("Remember the song that is playing now!!!"));
+
+        if (player.getQuestStatus(2293) != 2) {
+            var samples = [];
+            while (samples.length < 2) {
+                var other = Math.floor(Math.random() * 10);
+                if (other != song && samples.indexOf(other) < 0) {
+                    samples.push(other);
+                }
+            }
+            var place = Math.floor(Math.random() * 3);
+            samples.splice(place, 0, song);
+            player.getQuest(2293).setProgress(0, samples.join("") + (place + 1));
+        }
+    }
+}
 
 function allMonstersDead(eim) {}
 

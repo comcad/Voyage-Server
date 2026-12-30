@@ -46,7 +46,8 @@ function action(mode, type, selection) {
     }
     if (status == 0) {
         if (selection == 0) {
-            if (cm.isQuestStarted(2286) || cm.isQuestStarted(2287) || cm.isQuestStarted(2288)) {
+            // also whoever forgot the Spirit of Rock's last song and has to hear him again
+            if (cm.isQuestStarted(2286) || cm.isQuestStarted(2287) || cm.isQuestStarted(2288) || (cm.isQuestCompleted(2288) && !cm.isQuestCompleted(2293))) {
                 var em = cm.getEventManager("RockSpirit");
                 if (!em.startInstance(cm.getPlayer())) {
                     cm.sendOk("Uh... It looks like the rooms ahead are a bit crowded right now. Please wait around here for a bit, ok?");
