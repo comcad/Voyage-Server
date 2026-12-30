@@ -175,6 +175,10 @@ public class MonsterAggroCoordinator {
             }
         }
 
+        if (sortedAggro == null) {      // someone else's blow is just making the lists, or the monster just fell
+            return;
+        }
+
         PlayerAggroEntry aggroEntry = mobAggro.get(cid);
         if (aggroEntry == null) {
             aggroEntry = new PlayerAggroEntry(cid);
