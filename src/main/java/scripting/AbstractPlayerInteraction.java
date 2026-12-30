@@ -1158,7 +1158,7 @@ public class AbstractPlayerInteraction {
 
         long curTime = System.currentTimeMillis();
         for (Item it : getPlayer().getInventory(InventoryType.CASH).list()) {
-            if (ItemConstants.isPet(it.getItemId()) && it.getExpiration() < curTime) {
+            if (ItemConstants.isPet(it.getItemId()) && it.getExpiration() < curTime && PetDataFactory.canRevive(it.getItemId())) {
                 Pet pet = it.getPet();
                 if (pet != null) {
                     list.add(pet);

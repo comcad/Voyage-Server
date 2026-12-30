@@ -28,6 +28,11 @@ var dList;
 
 function start() {
     status = -1;
+    if (!cm.haveItem(5180000, 1)) {
+        cm.dispose();
+        return;
+    }
+
     dList = cm.getDriedPets();
     if (dList.size() == 0) {
         cm.playerMessage(5, "You currently do not own a pet that needs to be treated with Water of Life.");
@@ -73,9 +78,9 @@ function action(mode, type, selection) {
 
             cm.sendSimple(talkStr + listStr);
         } else if (status == 2) {
-            var sPet = dList.get(selection);
+            var sPet = selection >= 0 && selection < dList.size() ? dList.get(selection) : null;
 
-            if (sPet != null) {
+            if (sPet != null && cm.haveItem(5180000, 1)) {
                 cm.sendNext("Your doll has now reawaken as your pet! However, my magic isn't perfect, so I can't promise an eternal life for your pet... Please take care of that pet before the Water of Life dries. Well then, good bye...");
 
                 const InventoryType = Java.type('client.inventory.InventoryType');

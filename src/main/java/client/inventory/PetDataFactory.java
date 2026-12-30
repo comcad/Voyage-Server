@@ -47,7 +47,7 @@ public class PetDataFactory {
     private static final Map<Integer, PetData> pets = new ConcurrentHashMap<>();
 
     /** state: which state of the customs folder's file this was read from; there: whether there is such a pet. */
-    private record PetData(String state, boolean there, int hunger, boolean permanent, int life, Map<Integer, PetCommand> commands, Evolution evolution) {
+    private record PetData(String state, boolean there, int hunger, boolean permanent, boolean noRevive, int life, Map<Integer, PetCommand> commands, Evolution evolution) {
     }
 
     private static PetData getPet(int petId) {
@@ -63,7 +63,7 @@ public class PetDataFactory {
     private static PetData read(int petId, String state) {
         Data data = dataRoot.getData("Pet/" + petId + ".img");
         if (data == null) {
-            return new PetData(state, false, 0, false, 0, Map.of(), null);
+            return new PetData(state, false, 0, false, false, 0, Map.of(), null);
         }
         Map<Integer, PetCommand> commands = new HashMap<>();
         Data interact = data.getChildByPath("interact");
@@ -77,7 +77,7 @@ public class PetDataFactory {
                 }
             }
         }
-        return new PetData(state, true, DataTool.getInt("info/hungry", data, 1), DataTool.getInt("info/permanent", data, 0) == 1,
+        return new PetData(state, true, DataTool.getInt("info/hungry", data, 1), DataTool.getInt("info/permanent", data, 0) == 1, DataTool.getInt("info/noRevive", data, 0) == 1,
                 DataTool.getInt("info/life", data, 90), commands, readEvolution(data));
     }
 
@@ -125,6 +125,12 @@ public class PetDataFactory {
             }
         }
         return -1;
+    }
+
+    /** Whether the Water of Life brings it back once it is a doll (info/noRevive: it doesn't, as with the Snail). */
+    public static boolean canRevive(int petId) {
+        PetData pet = getPet(petId);
+        return pet.there && !pet.noRevive;
     }
 
     /** Whether the assets or the customs folder have such a pet now. */
