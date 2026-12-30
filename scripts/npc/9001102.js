@@ -45,6 +45,7 @@ function action(m, t, s) {
             } else if (status == 2) {
                 cm.sendNext("Thank you so much. Please rescue Gaga! Grandpa from the moon will help you.");
             } else if (status == 3) {
+                cm.getPlayer().saveLocation("EVENT");
                 cm.warp(922240200, 0);
                 cm.dispose();
             }
