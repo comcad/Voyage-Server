@@ -4685,8 +4685,9 @@ public class Character extends AbstractCharacterObject {
     }
 
     public List<Ring> getCrushRings() {
-        Collections.sort(crushRings);
-        return crushRings;
+        List<Ring> rings = new ArrayList<>(crushRings);   // (a copy: two players can be shown this one at the same moment)
+        Collections.sort(rings);
+        return rings;
     }
 
     public int getCurrentCI() {
@@ -5032,8 +5033,9 @@ public class Character extends AbstractCharacterObject {
     }
 
     public List<Ring> getFriendshipRings() {
-        Collections.sort(friendshipRings);
-        return friendshipRings;
+        List<Ring> rings = new ArrayList<>(friendshipRings);   // (a copy: two players can be shown this one at the same moment)
+        Collections.sort(rings);
+        return rings;
     }
 
     public int getGender() {
