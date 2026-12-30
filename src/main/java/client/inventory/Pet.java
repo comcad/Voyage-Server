@@ -125,12 +125,18 @@ public class Pet extends Item {
         }
     }
 
+    /** What a new pet is called: its item's name, of which a pet's has room for 13 letters (one made in the editor may be longer). */
+    private static String firstName(int itemid) {
+        String name = ItemInformationProvider.getInstance().getName(itemid);
+        return name == null || name.length() <= 13 ? name : name.substring(0, 13).trim();
+    }
+
     public static int createPet(int itemid) {
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("INSERT INTO pets (petid, name, level, closeness, fullness, summoned, flag) VALUES (?, ?, 1, 0, 100, 0, 0)")) {
             int ret = CashIdGenerator.generateCashId();
             ps.setInt(1, ret);
-            ps.setString(2, ItemInformationProvider.getInstance().getName(itemid));
+            ps.setString(2, firstName(itemid));
             ps.executeUpdate();
             return ret;
         } catch (SQLException e) {
@@ -144,7 +150,7 @@ public class Pet extends Item {
              PreparedStatement ps = con.prepareStatement("INSERT INTO pets (petid, name, level, closeness, fullness, summoned, flag) VALUES (?, ?, ?, ?, ?, 0, 0)")) {
             int ret = CashIdGenerator.generateCashId();
             ps.setInt(1, ret);
-            ps.setString(2, ItemInformationProvider.getInstance().getName(itemid));
+            ps.setString(2, firstName(itemid));
             ps.setByte(3, level);
             ps.setInt(4, tameness);
             ps.setInt(5, fullness);
