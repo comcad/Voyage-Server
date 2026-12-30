@@ -43,9 +43,9 @@ public final class PetAutoPotHandler extends AbstractPacketHandler {
 
         Character chr = c.getPlayer();
         StatEffect stat = ItemInformationProvider.getInstance().getItemEffect(itemId);
-        // (a pouch that isn't for the first pet does nothing)
         final boolean hp = stat.getHp() > 0 || stat.getHpRate() > 0.0, mp = stat.getMp() > 0 || stat.getMpRate() > 0.0;
-        if ((hp || mp) && !(hp && PetEquips.worksIn(chr, PetEquips.HP_POUCH_SLOT)) && !(mp && PetEquips.worksIn(chr, PetEquips.MP_POUCH_SLOT))) {
+        // only the first pet gives potions, and only with a pouch (or a tool that does the same) that is for it
+        if (!(hp && PetEquips.can(chr, 0, "consumeHP")) && !(mp && PetEquips.can(chr, 0, "consumeMP"))) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }

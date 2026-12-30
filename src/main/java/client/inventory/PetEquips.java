@@ -83,6 +83,34 @@ public final class PetEquips {
         return false;
     }
 
+    /** Whether the pet in this place wears a tool, for it, that lets it do something (a tool made in the editor may do several). */
+    public static boolean can(Character chr, int place, String ability) {
+        if (place < 0 || place >= SLOTS.length || chr.getPet(place) == null) {
+            return false;
+        }
+        for (short slot : SLOTS[place]) {
+            if (does(chr, slot, ability)) {
+                return true;
+            }
+        }
+        return place == 0 && (does(chr, HP_POUCH_SLOT, ability) || does(chr, MP_POUCH_SLOT, ability));
+    }
+
+    private static boolean does(Character chr, short slot, String ability) {
+        final Item item = chr.getInventory(InventoryType.EQUIPPED).getItem(slot);
+        return item != null && ItemInformationProvider.getInstance().getPetAbilities(item.getItemId()).contains(ability) && fits(chr, item.getItemId(), slot);
+    }
+
+    /** The same for any of the pets that are out. */
+    public static boolean can(Character chr, String ability) {
+        for (int i = 0; i < SLOTS.length; i++) {
+            if (can(chr, i, ability)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether anything with a list is worn: what it adds then depends on which pets are out. */
     public static boolean anyListed(Character chr) {
         final ItemInformationProvider ii = ItemInformationProvider.getInstance();

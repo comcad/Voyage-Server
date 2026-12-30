@@ -119,6 +119,7 @@ public class ItemInformationProvider {
     protected Map<Integer, Boolean> untradeableCache = new HashMap<>();
     protected Map<Integer, Boolean> onEquipUntradeableCache = new HashMap<>();
     protected Map<Integer, Optional<Set<Integer>>> petsForCache = new ConcurrentHashMap<>();
+    protected Map<Integer, Set<String>> petAbilitiesCache = new ConcurrentHashMap<>();
     protected Map<Integer, ScriptedItem> scriptedItemCache = new HashMap<>();
     protected Map<Integer, Boolean> karmaCache = new HashMap<>();
     protected Map<Integer, Integer> triggerItemCache = new HashMap<>();
@@ -1609,6 +1610,23 @@ public class ItemInformationProvider {
 
     public int getCardMobId(int id) {
         return monsterBookID.get(id);
+    }
+
+    /** What a pet tool lets its pet do, by its own settings (info/pickupMeso and the like); nothing for what is no tool. */
+    public Set<String> getPetAbilities(int itemId) {
+        if (itemId / 10000 != 181) {
+            return Set.of();
+        }
+        return petAbilitiesCache.computeIfAbsent(itemId, id -> {
+            final Data item = getItemData(id);
+            final Set<String> can = new HashSet<>();
+            for (String ability : new String[]{"pickupMeso", "pickupItem", "ignorePickup", "consumeHP", "consumeMP"}) {
+                if (item != null && DataTool.getIntConvert("info/" + ability, item, 0) > 0) {
+                    can.add(ability);
+                }
+            }
+            return Set.copyOf(can);
+        });
     }
 
     /** The pets a pet equip is for (info/forPets), or null when it is for every one. */
