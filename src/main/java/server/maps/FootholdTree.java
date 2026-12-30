@@ -156,6 +156,23 @@ public class FootholdTree {
         return findWallR(p1, p2);
     }
 
+    public Foothold find(int id) {
+        for (Foothold fh : footholds) {
+            if (fh.getId() == id) {
+                return fh;
+            }
+        }
+        if (nw != null) {
+            for (FootholdTree part : new FootholdTree[]{nw, ne, sw, se}) {
+                Foothold fh = part.find(id);
+                if (fh != null) {
+                    return fh;
+                }
+            }
+        }
+        return null;
+    }
+
     public Foothold findBelow(Point p) {
         List<Foothold> relevants = getRelevants(p);
         List<Foothold> xMatches = new LinkedList<>();

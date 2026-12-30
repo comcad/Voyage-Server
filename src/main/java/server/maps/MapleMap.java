@@ -3087,6 +3087,18 @@ public class MapleMap {
         return aggroMonitor;
     }
 
+    // Fields of the Monster Carnival name a foothold elsewhere on the map for some of their monsters, even in the other
+    // team's half, and that is where the monster would stand: those get the one that is under them.
+    private int floorOf(Monster monster) {
+        Point pos = monster.getPosition();
+        Foothold named = footholds.find(monster.getFh());
+        if (named == null || (named.getX1() <= pos.x && pos.x <= named.getX2())) {
+            return monster.getFh();
+        }
+        Foothold below = footholds.findBelow(pos);
+        return below == null ? monster.getFh() : below.getId();
+    }
+
     /**
      * it's threadsafe, gtfo :D
      *
@@ -3095,6 +3107,7 @@ public class MapleMap {
      */
     public void addMonsterSpawn(Monster monster, int mobTime, int team) {
         Point newpos = calcPointBelow(monster.getPosition());
+        monster.setFh(floorOf(monster));
         newpos.y -= 1;
         SpawnPoint sp = new SpawnPoint(monster, newpos, !monster.isMobile(), mobTime, mobInterval, team);
         monsterSpawn.add(sp);
@@ -3105,6 +3118,7 @@ public class MapleMap {
 
     public void addAllMonsterSpawn(Monster monster, int mobTime, int team) {
         Point newpos = calcPointBelow(monster.getPosition());
+        monster.setFh(floorOf(monster));
         newpos.y -= 1;
         SpawnPoint sp = new SpawnPoint(monster, newpos, !monster.isMobile(), mobTime, mobInterval, team);
         allMonsterSpawn.add(sp);
