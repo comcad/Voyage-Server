@@ -673,6 +673,15 @@ public class InventoryManipulator {
         mods.add(new ModifyInventory(2, source, src));
         c.sendPacket(PacketCreator.modifyInventory(true, mods));
         chr.equipChanged();
+        petTagChanged(chr, dst);
+    }
+
+    /** Whoever looks on is told of a pet's name tag when its Pet Label Ring is put on or taken off. */
+    private static void petTagChanged(Character chr, short slot) {
+        final Pet pet = PacketCreator.petOfLabelSlot(chr, slot);
+        if (pet != null) {
+            chr.getMap().broadcastMessage(chr, PacketCreator.changePetName(chr, pet, pet.getName()), false);
+        }
     }
 
     public static void unequip(Client c, short src, short dst) {
@@ -717,6 +726,7 @@ public class InventoryManipulator {
         }
         c.sendPacket(PacketCreator.modifyInventory(true, Collections.singletonList(new ModifyInventory(2, source, src))));
         chr.equipChanged();
+        petTagChanged(chr, src);
     }
 
     private static boolean isDisappearingItemDrop(Item it) {

@@ -320,7 +320,7 @@ public class PacketCreator {
         Map<Short, Integer> myEquip = new LinkedHashMap<>();
         Map<Short, Integer> maskedEquip = new LinkedHashMap<>();
         for (Item item : ii) {
-            short pos = (byte) (item.getPosition() * -1);
+            short pos = (short) -item.getPosition();   // (not a byte: what the second and third pet wear is past 127)
             if (pos < 100 && myEquip.get(pos) == null) {
                 myEquip.put(pos, item.getItemId());
             } else if (pos > 100 && pos != 111) { // don't ask. o.o
@@ -4708,6 +4708,16 @@ public class PacketCreator {
     /** Pet Label Ring (1822000) and Pet Quote Ring (1832000) slots, by the pet's place: its name tag and chat balloon. */
     private static final short[] PET_LABEL_SLOTS = {-121, -131, -139}, PET_QUOTE_SLOTS = {-129, -132, -140};
 
+    /** The pet out in the place a Pet Label Ring slot belongs to, or null. */
+    public static Pet petOfLabelSlot(Character chr, short slot) {
+        for (int i = 0; i < PET_LABEL_SLOTS.length; i++) {
+            if (PET_LABEL_SLOTS[i] == slot) {
+                return chr.getPet(i);
+            }
+        }
+        return null;
+    }
+
     private static boolean petRingWorn(Character chr, Pet pet, short[] slots) {
         final int i = chr == null ? -1 : chr.getPetIndex(pet);
         return i >= 0 && i < slots.length && chr.getInventory(InventoryType.EQUIPPED).getItem(slots[i]) != null;
@@ -4817,12 +4827,13 @@ public class PacketCreator {
         return p;
     }
 
-    public static Packet changePetName(Character chr, String newname, int slot) {
+    /** A pet's name and whether it is on a name tag (its Pet Label Ring), as the client reads them. */
+    public static Packet changePetName(Character chr, Pet pet, String name) {
         OutPacket p = OutPacket.create(SendOpcode.PET_NAMECHANGE);
         p.writeInt(chr.getId());
-        p.writeByte(0);
-        p.writeString(newname);
-        p.writeByte(0);
+        p.writeByte(chr.getPetIndex(pet));
+        p.writeString(name);
+        p.writeBool(petRingWorn(chr, pet, PET_LABEL_SLOTS));
         return p;
     }
 
