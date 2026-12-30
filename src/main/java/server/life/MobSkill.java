@@ -64,9 +64,11 @@ public class MobSkill {
     private final Point rb;
     private final int limit;
     private final List<Integer> toSummon;
+    private final List<MobSkillId> also;
 
     private MobSkill(MobSkillType type, int level, int mpCon, int spawnEffect, int hp, int x, int y, int count,
-                     long duration, long cooltime, float prop, Point lt, Point rb, int limit, List<Integer> toSummon) {
+                     long duration, long cooltime, float prop, Point lt, Point rb, int limit, List<Integer> toSummon,
+                     List<MobSkillId> also) {
         this.id = new MobSkillId(type, level);
         this.mpCon = mpCon;
         this.spawnEffect = spawnEffect;
@@ -81,6 +83,7 @@ public class MobSkill {
         this.rb = rb;
         this.limit = limit;
         this.toSummon = toSummon;
+        this.also = also;
     }
 
     static class Builder {
@@ -99,6 +102,7 @@ public class MobSkill {
         private Point rb;
         private int limit;
         private List<Integer> toSummon;
+        private List<MobSkillId> also = Collections.emptyList();
 
         public Builder(MobSkillType type, int level) {
             this.type = type;
@@ -170,9 +174,14 @@ public class MobSkill {
             return this;
         }
 
+        public Builder also(List<MobSkillId> also) {
+            this.also = Collections.unmodifiableList(also);
+            return this;
+        }
+
         public MobSkill build() {
             return new MobSkill(type, level, mpCon, spawnEffect, hp, x, y, count, duration, cooltime, prop, lt, rb,
-                    limit, toSummon);
+                    limit, toSummon, also);
         }
     }
 
@@ -193,6 +202,17 @@ public class MobSkill {
 
     // TODO: avoid output argument banishPlayersOutput
     public void applyEffect(Character player, Monster monster, boolean skill, List<Character> banishPlayersOutput) {
+        applyOwnEffect(player, monster, skill, banishPlayersOutput);
+        // (each by its own chance and reach; what those bring along themselves is left out, or two could call each other)
+        for (MobSkillId other : also) {
+            if (!other.equals(id)) {
+                MobSkillFactory.getMobSkill(other.type(), other.level())
+                        .ifPresent(s -> s.applyOwnEffect(player, monster, skill, banishPlayersOutput));
+            }
+        }
+    }
+
+    private void applyOwnEffect(Character player, Monster monster, boolean skill, List<Character> banishPlayersOutput) {
         // See if the MobSkill is successful before doing anything
         if (!makeChanceResult()) {
             return;
@@ -287,18 +307,22 @@ public class MobSkill {
 
     private void applyBanishEffect(boolean skill, Monster monster, Character player,
                                    List<Character> banishPlayersOutput) {
-        if (lt != null && rb != null && skill) {
-            banishPlayersOutput.addAll(getPlayersInRange(monster));
-        } else {
-            banishPlayersOutput.add(player);
+        if (monster.getBanish() == null) {   // (it has nowhere to send them)
+            return;
+        }
+        List<Character> banished = lt != null && rb != null && skill ? getPlayersInRange(monster) : Collections.singletonList(player);
+        if (banishPlayersOutput != null) {
+            banishPlayersOutput.addAll(banished);
+        } else {   // (it came some time after the cast, along with another skill)
+            banished.forEach(chr -> chr.changeMapBanish(monster.getBanish()));
         }
     }
 
     private void spawnMonsterMist(Monster monster) {
         Rectangle mistArea = calculateBoundingBox(monster.getPosition());
         var mist = new Mist(mistArea, monster, this);
-        int mistDuration = x * 100;
-        monster.getMap().spawnMist(mist, mistDuration, false, false, false);
+        // (its x is what it costs who stands in it, which their client counts)
+        monster.getMap().spawnMist(mist, (int) duration, false, false, false);
     }
 
     private void summonMonsters(Monster monster) {

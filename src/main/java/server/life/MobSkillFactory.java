@@ -91,6 +91,13 @@ public class MobSkillFactory {
                 }
                 toSummon.add(DataTool.getInt(skillData.getChildByPath(String.valueOf(i)), 0));
             }
+            // others it does as well (one made in the editor)
+            List<MobSkillId> also = new ArrayList<>();
+            Data alsoData = skillData.getChildByPath("also");
+            for (int i = 0; alsoData != null && alsoData.getChildByPath(String.valueOf(i)) != null; i++) {
+                int otherLevel = DataTool.getInt(i + "/level", alsoData, 0);
+                MobSkillType.from(DataTool.getInt(i + "/skill", alsoData, 0)).ifPresent(t -> also.add(new MobSkillId(t, otherLevel)));
+            }
             int effect = DataTool.getInt("summonEffect", skillData, 0);
             int hp = DataTool.getInt("hp", skillData, 100);
             int x = DataTool.getInt("x", skillData, 1);
@@ -123,6 +130,7 @@ public class MobSkillFactory {
                     .count(count)
                     .prop(prop)
                     .limit(limit)
+                    .also(also)
                     .lt(lt)
                     .rb(rb)
                     .build();

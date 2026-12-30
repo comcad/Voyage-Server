@@ -202,7 +202,13 @@ public class LifeFactory {
             while (monsterSkillInfoData.getChildByPath(Integer.toString(i)) != null) {
                 int skillId = DataTool.getInt(i + "/skill", monsterSkillInfoData, 0);
                 int skillLv = DataTool.getInt(i + "/level", monsterSkillInfoData, 0);
-                MobSkillType type = MobSkillType.from(skillId).orElseThrow();
+                MobSkillType type = MobSkillType.from(skillId).orElse(null);
+                if (type == null || MobSkillFactory.getMobSkill(type, skillLv).isEmpty()) {
+                    // (one made in the editor and taken out again: the monster is there without it)
+                    log.warn("Monster {} has skill {} of level {}, which doesn't exist", mid, skillId, skillLv);
+                    i++;
+                    continue;
+                }
                 skills.add(new MobSkillId(type, skillLv));
 
                 Data monsterSkillData = monsterData.getChildByPath("skill" + (i + 1));

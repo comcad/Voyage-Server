@@ -231,7 +231,7 @@ public final class TakeDamageHandler extends AbstractPacketHandler {
                     damage *= (cBarrier.getX() / 1000.0);
                 }
             }
-            if (damagefrom != -3 && damagefrom != -4) {
+            if (damagefrom != -3) {
                 int achilles = 0;
                 Skill achilles1 = null;
                 int jobid = chr.getJob().getId();
@@ -246,7 +246,7 @@ public final class TakeDamageHandler extends AbstractPacketHandler {
                 Skill highDef = SkillFactory.getSkill(Aran.HIGH_DEFENSE);
                 int hdLevel = chr.getSkillLevel(highDef);
                 if (highDef != null && hdLevel > 0) {
-                    damage *= Math.ceil(highDef.getEffect(hdLevel).getX() / 1000.0);
+                    damage *= highDef.getEffect(hdLevel).getX() / 1000.0;
                 }
             }
             Integer mesoguard = chr.getBuffedValue(BuffStat.MESOGUARD);
