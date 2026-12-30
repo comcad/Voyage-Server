@@ -719,6 +719,9 @@ public class EventInstanceManager {
         try {
             if (ess != null) {
                 Runnable r = () -> {
+                    if (isEventDisposed()) {    // (it was already on its way when the event ended)
+                        return;
+                    }
                     try {
                         invokeScriptFunction(methodName, EventInstanceManager.this);
                     } catch (ScriptException | NoSuchMethodException ex) {
