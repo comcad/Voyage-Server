@@ -95,7 +95,12 @@ public final class NPCTalkHandler extends AbstractPacketHandler {
     private static boolean hasUsual(NPC npc) {
         int id = npc.getId();
         return AdminShop.of(id) != null || AdminShop.hasOwnScript(id) || Files.exists(Path.of("scripts", "npc", id + ".js")) || npc.hasShop()
-                || id >= NpcId.GACHAPON_MIN && id <= NpcId.GACHAPON_MAX;
+                || id >= NpcId.GACHAPON_MIN && id <= NpcId.GACHAPON_MAX || isMapleTv(npc);
+    }
+
+    /** The Maple TV screens share one script, by their name. */
+    private static boolean isMapleTv(NPC npc) {
+        return npc.getName().endsWith("Maple TV");
     }
 
     /** What an NPC does when talked to: its shop, or its script. */
@@ -109,7 +114,7 @@ public final class NPCTalkHandler extends AbstractPacketHandler {
         // Custom handling to reduce the amount of scripts needed.
         if (npc.getId() >= NpcId.GACHAPON_MIN && npc.getId() <= NpcId.GACHAPON_MAX) {
             NPCScriptManager.getInstance().start(c, npc.getId(), "gachapon", null);
-        } else if (npc.getName().endsWith("Maple TV")) {
+        } else if (isMapleTv(npc)) {
             NPCScriptManager.getInstance().start(c, npc.getId(), "mapleTV", null);
         } else {
             boolean hasNpcScript = NPCScriptManager.getInstance().start(c, npc.getId(), oid, null);
