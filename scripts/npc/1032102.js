@@ -75,19 +75,11 @@ function action(mode, type, selection) {
                     cm.sendOk("Something wrong, try again.");
                     cm.dispose();
                 }
-                var rand = 1 + Math.floor(Math.random() * 10);
-                var after = 0;
-                if (rand >= 1 && rand <= 3) {
-                    after = 5000030;
-                } else if (rand >= 4 && rand <= 6) {
-                    after = 5000031;
-                } else if (rand >= 7 && rand <= 9) {
-                    after = 5000032;
-                } else if (rand == 10) {
-                    after = 5000033;
-                } else {
+                var after = cm.evolutionOf(i);   // (by the chances of the pet's own data)
+                if (after == -1) {
                     cm.sendOk("Something wrong. Try again.");
                     cm.dispose();
+                    return;
                 }
 
                 /*if (name.equals(ItemInformationProvider.getInstance().getName(id))) {

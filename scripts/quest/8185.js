@@ -56,32 +56,21 @@ function end(mode, type, selection) {
         } else if (status == 3) {
             qm.sendNextPrev("Alright, here we go...! #rHYAHH!#k");
         } else if (status == 4) {
-            var rand = 1 + Math.floor(Math.random() * 10);
-            var after = 0;
-            var i = 0;
-
-            for (i = 0; i < 3; i++) {
-                if (qm.getPlayer().getPet(i) != null && qm.getPlayer().getPet(i).getItemId() == 5000029) {
-                    var pet = qm.getPlayer().getPet(i);
-                    break;
-                }
-            }
-            if (i == 3) {
+            // (which pet, from which level and into what: the pets' own data says)
+            var i = qm.evolvingPet(8185);
+            if (i == -1) {
                 qm.getPlayer().message("Pet could not be evolved.");
                 qm.dispose();
                 return;
             }
-
-
-            if (rand >= 1 && rand <= 3) {
-                after = 5000030;
-            } else if (rand >= 4 && rand <= 6) {
-                after = 5000031;
-            } else if (rand >= 7 && rand <= 9) {
-                after = 5000032;
-            } else if (rand == 10) {
-                after = 5000033;
-            } else {
+            if (qm.getPlayer().getPet(i).getLevel() < qm.levelToEvolve(i)) {
+                qm.sendOk("It looks like your pet is not grown enough to be evolved yet. Train it a bit more, util it reaches #blevel " + qm.levelToEvolve(i) + "#k.");
+                qm.dispose();
+                return;
+            }
+            var before = qm.getPlayer().getPet(i).getItemId();
+            var after = qm.evolutionOf(i);
+            if (after == -1) {
                 qm.sendOk("Something wrong. Try again.");
                 qm.dispose();
                 return;
@@ -95,10 +84,11 @@ function end(mode, type, selection) {
             qm.gainItem(5380000, -1);
             qm.gainMeso(-10000);
             qm.evolvePet(i, after);
+            qm.completeQuest();
 
             //SpawnPetHandler.evolve(qm.getPlayer().getClient(), 5000029, after);
 
-            qm.sendOk("#bSWEET! IT WORKED!#k Your dragon has grown beautifully! #rYou may find your new pet under your 'CASH' inventory.\r #kIt used to be a #b #i5000029##t5000029##k, and now it's \r a #b#i" + after + "##t" + after + "##k!\r\n\r\n#fUI/UIWindow.img/QuestIcon/4/0#\r\n#v" + after + "# #t" + after + "#");
+            qm.sendOk("#bSWEET! IT WORKED!#k Your dragon has grown beautifully! #rYou may find your new pet under your 'CASH' inventory.\r #kIt used to be a #b #i" + before + "##t" + before + "##k, and now it's \r a #b#i" + after + "##t" + after + "##k!\r\n\r\n#fUI/UIWindow.img/QuestIcon/4/0#\r\n#v" + after + "# #t" + after + "#");
         } else if (status == 5) {
             qm.dispose();
         }

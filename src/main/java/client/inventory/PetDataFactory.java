@@ -27,9 +27,12 @@ import provider.DataProviderFactory;
 import provider.DataTool;
 import provider.wz.WZFiles;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -44,7 +47,7 @@ public class PetDataFactory {
     private static final Map<Integer, PetData> pets = new ConcurrentHashMap<>();
 
     /** state: which state of the customs folder's file this was read from; there: whether there is such a pet. */
-    private record PetData(String state, boolean there, int hunger, boolean permanent, int life, Map<Integer, PetCommand> commands) {
+    private record PetData(String state, boolean there, int hunger, boolean permanent, int life, Map<Integer, PetCommand> commands, Evolution evolution) {
     }
 
     private static PetData getPet(int petId) {
@@ -60,7 +63,7 @@ public class PetDataFactory {
     private static PetData read(int petId, String state) {
         Data data = dataRoot.getData("Pet/" + petId + ".img");
         if (data == null) {
-            return new PetData(state, false, 0, false, 0, Map.of());
+            return new PetData(state, false, 0, false, 0, Map.of(), null);
         }
         Map<Integer, PetCommand> commands = new HashMap<>();
         Data interact = data.getChildByPath("interact");
@@ -75,7 +78,53 @@ public class PetDataFactory {
             }
         }
         return new PetData(state, true, DataTool.getInt("info/hungry", data, 1), DataTool.getInt("info/permanent", data, 0) == 1,
-                DataTool.getInt("info/life", data, 90), commands);
+                DataTool.getInt("info/life", data, 90), commands, readEvolution(data));
+    }
+
+    /**
+     * What a pet turns into (info/evol...): from which level, with which item (0: it hatches by itself when it is called
+     * out), and into which pets, each with its share of the chances.
+     */
+    public record Evolution(int level, int item, int[] into, int[] chances) {
+    }
+
+    private static Evolution readEvolution(Data data) {
+        if (DataTool.getInt("info/evol", data, 0) != 1) {
+            return null;
+        }
+        List<int[]> into = new ArrayList<>();
+        for (int i = 1; i <= DataTool.getInt("info/evolNo", data, 0); i++) {
+            int id = DataTool.getInt("info/evol" + i, data, 0), chance = DataTool.getInt("info/evolProb" + i, data, 0);
+            if (id > 0 && chance > 0) {
+                into.add(new int[]{id, chance});
+            }
+        }
+        return into.isEmpty() ? null : new Evolution(DataTool.getInt("info/evolReqPetLvl", data, 0), DataTool.getInt("info/evolReqItemID", data, 0),
+                into.stream().mapToInt(e -> e[0]).toArray(), into.stream().mapToInt(e -> e[1]).toArray());
+    }
+
+    /** What the pet turns into, or null when it doesn't. */
+    public static Evolution getEvolution(int petId) {
+        return getPet(petId).evolution;
+    }
+
+    /** One of the pets it turns into, by their chances; -1 when it turns into none that is there. */
+    public static int pickEvolution(int petId) {
+        Evolution evolution = getEvolution(petId);
+        if (evolution == null) {
+            return -1;
+        }
+        int all = 0;
+        for (int i = 0; i < evolution.into.length; i++) {
+            all += isThere(evolution.into[i]) ? evolution.chances[i] : 0;
+        }
+        int at = all > 0 ? ThreadLocalRandom.current().nextInt(all) : 0;
+        for (int i = 0; i < evolution.into.length; i++) {
+            if (isThere(evolution.into[i]) && (at -= evolution.chances[i]) < 0) {
+                return evolution.into[i];
+            }
+        }
+        return -1;
     }
 
     /** Whether the assets or the customs folder have such a pet now. */

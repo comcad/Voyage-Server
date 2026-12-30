@@ -453,6 +453,11 @@ public class Quest {
         return ireq.getItemAmountNeeded(itemid, false);
     }
 
+    /** Whether it is with this pet out that the quest is handed in (it names the pets it is about). */
+    public boolean isPetToComplete(int petId) {
+        return completeReqs.get(QuestRequirementType.PET) instanceof PetRequirement pets && pets.isOne(petId);
+    }
+
     public int getCompleteItemAmountNeeded(int itemid) {
         AbstractQuestRequirement req = completeReqs.get(QuestRequirementType.ITEM);
         if (req == null) {

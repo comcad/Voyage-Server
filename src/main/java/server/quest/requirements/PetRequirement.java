@@ -52,6 +52,10 @@ public class PetRequirement extends AbstractQuestRequirement {
     }
 
 
+    public boolean isOne(int petId) {
+        return petIDs.contains(petId);
+    }
+
     @Override
     public boolean check(Character chr, Integer npcid) {
         for (Pet pet : chr.getPets()) {

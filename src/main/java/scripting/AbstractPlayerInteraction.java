@@ -520,6 +520,36 @@ public class AbstractPlayerInteraction {
         }
     }
 
+    /**
+     * Which of the pets that are out a quest is about (its pets to be handed in with) and can evolve: its place (0 to 2), or
+     * -1. The first grown enough goes before one that isn't.
+     */
+    public int evolvingPet(int questId) {
+        int found = -1;
+        for (int i = 0; i < 3; i++) {
+            Pet pet = getPlayer().getPet(i);
+            if (pet == null || PetDataFactory.getEvolution(pet.getItemId()) == null || !Quest.getInstance(questId).isPetToComplete(pet.getItemId())) {
+                continue;
+            }
+            if (pet.getLevel() >= levelToEvolve(i)) {
+                return i;
+            }
+            found = found == -1 ? i : found;
+        }
+        return found;
+    }
+
+    /** The level the pet at `slot` evolves from, as its own data has it. */
+    public int levelToEvolve(int slot) {
+        PetDataFactory.Evolution evolution = PetDataFactory.getEvolution(getPlayer().getPet(slot).getItemId());
+        return evolution == null ? 0 : evolution.level();
+    }
+
+    /** What the pet at `slot` evolves into this time, by the chances of its own data; -1: nothing. */
+    public int evolutionOf(int slot) {
+        return PetDataFactory.pickEvolution(getPlayer().getPet(slot).getItemId());
+    }
+
     public Item evolvePet(byte slot, int afterId) {
         Pet evolved = null;
         Pet target;

@@ -24,12 +24,10 @@ import client.Client;
 import client.SkillFactory;
 import client.inventory.InventoryType;
 import client.inventory.Pet;
+import client.inventory.PetDataFactory;
 import client.inventory.manipulator.InventoryManipulator;
 import constants.id.ItemId;
-import provider.DataProvider;
-import provider.DataProviderFactory;
-import provider.DataTool;
-import provider.wz.WZFiles;
+import server.ItemInformationProvider;
 import tools.PacketCreator;
 
 import java.awt.*;
@@ -38,8 +36,6 @@ import java.awt.*;
  * @author RonanLana - just added locking on OdinMS' SpawnPetHandler method body
  */
 public class SpawnPetProcessor {
-    private static final DataProvider dataRoot = DataProviderFactory.getDataProvider(WZFiles.ITEM);
-
     public static void processSpawnPet(Client c, byte slot, boolean lead) {
         if (c.tryacquireClient()) {
             try {
@@ -50,24 +46,28 @@ public class SpawnPetProcessor {
                 }
 
                 int petid = pet.getItemId();
-                if (petid == ItemId.DRAGON_PET || petid == ItemId.ROBO_PET) {
-                    if (chr.haveItem(petid + 1)) {
-                        chr.dropMessage(5, "You can't hatch your " + (petid == ItemId.DRAGON_PET ? "Dragon egg" : "Robo egg") + " if you already have a Baby " + (petid == ItemId.DRAGON_PET ? "Dragon." : "Robo."));
-                        c.sendPacket(PacketCreator.enableActions());
-                        return;
-                    } else {
-                        int evolveid = DataTool.getInt("info/evol1", dataRoot.getData("Pet/" + petid + ".img"));
-                        int petId = Pet.createPet(evolveid);
-                        if (petId == -1) {
+                PetDataFactory.Evolution evolution = PetDataFactory.getEvolution(petid);
+                if (evolution != null && evolution.item() == 0) {   // an egg: called out, it hatches
+                    for (int into : evolution.into()) {
+                        if (chr.haveItem(into)) {
+                            String egg = petid == ItemId.DRAGON_PET ? "Dragon egg" : petid == ItemId.ROBO_PET ? "Robo egg" : ItemInformationProvider.getInstance().getName(petid);
+                            chr.dropMessage(5, "You can't hatch your " + egg + " if you already have a " + ItemInformationProvider.getInstance().getName(into) + ".");
+                            c.sendPacket(PacketCreator.enableActions());
                             return;
                         }
-                        long expiration = chr.getInventory(InventoryType.CASH).getItem(slot).getExpiration();
-                        InventoryManipulator.removeById(c, InventoryType.CASH, petid, (short) 1, false, false);
-                        InventoryManipulator.addById(c, evolveid, (short) 1, null, petId, expiration);
-
+                    }
+                    int evolveid = PetDataFactory.pickEvolution(petid);
+                    int petId = evolveid == -1 ? -1 : Pet.createPet(evolveid);
+                    if (petId == -1) {
                         c.sendPacket(PacketCreator.enableActions());
                         return;
                     }
+                    long expiration = chr.getInventory(InventoryType.CASH).getItem(slot).getExpiration();
+                    InventoryManipulator.removeById(c, InventoryType.CASH, petid, (short) 1, false, false);
+                    InventoryManipulator.addById(c, evolveid, (short) 1, null, petId, expiration);
+
+                    c.sendPacket(PacketCreator.enableActions());
+                    return;
                 }
                 if (chr.getPetIndex(pet) != -1) {
                     chr.unequipPet(pet, true);
