@@ -141,7 +141,6 @@ public class Client extends ChannelInboundHandlerAdapter {
     private final Semaphore actionsSemaphore = new Semaphore(7);
     private final Lock lock = new ReentrantLock(true);
     private final Lock encoderLock = new ReentrantLock(true);
-    private final Lock announcerLock = new ReentrantLock(true);
     // thanks Masterrulax & try2hack for pointing out a bottleneck issue with shared locks, shavit for noticing an opportunity for improvement
     private Calendar tempBanCalendar;
     private int votePoints;
@@ -283,11 +282,11 @@ public class Client extends ChannelInboundHandlerAdapter {
     }
 
     public void closeSession() {
-        ioChannel.close();
+        ioChannel.eventLoop().execute(ioChannel::close);
     }
 
     public void disconnectSession() {
-        ioChannel.disconnect();
+        ioChannel.eventLoop().execute(ioChannel::disconnect);
     }
 
     public Hwid getHwid() {
@@ -1485,13 +1484,12 @@ public class Client extends ChannelInboundHandlerAdapter {
         }
     }
 
+    /**
+     * Packets go out in the order they were sent, whichever thread sent them, and before the connection is closed. Written
+     * at once from this player's own network thread, they would pass those another player's thread sent earlier.
+     */
     public void sendPacket(Packet packet) {
-        announcerLock.lock();
-        try {
-            ioChannel.writeAndFlush(packet);
-        } finally {
-            announcerLock.unlock();
-        }
+        ioChannel.eventLoop().execute(() -> ioChannel.writeAndFlush(packet));
     }
 
     public void announceHint(String msg, int length) {
