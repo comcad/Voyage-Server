@@ -6,10 +6,12 @@ import { h, fill, toast } from './ui.js';
 import { api, whenSignedOut } from './api.js';
 import { serverTab } from './server.js';
 import { playersTab } from './players.js';
+import { databaseTab } from './database.js';
 
 const TABS = [
   { id: 'server', name: 'Server', make: serverTab },
   { id: 'players', name: 'Players', make: playersTab },
+  { id: 'database', name: 'Database', make: databaseTab },
 ];
 const root = document.getElementById('app');
 

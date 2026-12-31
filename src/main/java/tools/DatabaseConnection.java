@@ -14,6 +14,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 
@@ -63,12 +64,29 @@ public class DatabaseConnection {
         return dbUrl;
     }
 
+    /** Whether the login is the environment's (DB_USER and DB_PASS, set in docker-compose.yml) and not the config file's. */
+    private static boolean loginFromEnv() {
+        String user = System.getenv("DB_USER");
+        return user != null && !user.isBlank();
+    }
+
+    /** The user the server is logged in to the database as. */
+    public static String user() {
+        return loginFromEnv() ? System.getenv("DB_USER") : YamlConfig.config.server.DB_USER;
+    }
+
+    /** Where the database is, as the driver writes it. */
+    public static String address() {
+        return getDbUrl();
+    }
+
     private static HikariConfig getConfig() {
         HikariConfig config = new HikariConfig();
 
         config.setJdbcUrl(getDbUrl());
-        config.setUsername(YamlConfig.config.server.DB_USER);
-        config.setPassword(YamlConfig.config.server.DB_PASS);
+        // One without a password is fine
+        config.setUsername(user());
+        config.setPassword(loginFromEnv() ? Objects.requireNonNullElse(System.getenv("DB_PASS"), "") : YamlConfig.config.server.DB_PASS);
 
         final int initFailTimeoutSeconds = YamlConfig.config.server.INIT_CONNECTION_POOL_TIMEOUT;
         config.setInitializationFailTimeout(SECONDS.toMillis(initFailTimeoutSeconds));

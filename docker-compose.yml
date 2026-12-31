@@ -28,6 +28,11 @@ services:
       - ./database/docker-db-data:/var/lib/mysql
     environment:
       ASSETS_PATH: /opt/server/assets
+      # The database's username and password. Change them here (best before the first start), then `docker compose up -d`:
+      # the login is made, or gets its new password, when the container starts. The game server and the admin page's
+      # Database tab use it. Write a $ as $$.
+      DB_USER: "voyage"
+      DB_PASS: "voyage"
       # The database is in this container. This overrides the host in config.yaml's DB_URL_FORMAT.
       DB_HOST: 127.0.0.1
       ADMIN_PORT: "8585"
@@ -36,4 +41,3 @@ services:
       BOT_API_KEY: ${VOYAGE_BOT_API_KEY:-}
       # Made on the first start, when the database folder is empty.
       MYSQL_DATABASE: voyage
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"

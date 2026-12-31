@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * The settings file (config.yaml) as the admin page shows and changes it: the worlds, and every other setting under
@@ -29,6 +31,8 @@ final class AdminSettings {
     }
 
     private static final Pattern SECRET = Pattern.compile("(^|_)(PASS|PASSWORD|SECRET|TOKEN|API_KEY)(_|$)", Pattern.CASE_INSENSITIVE);
+    /** Settings an environment variable of the same name wins over (docker-compose.yml). */
+    private static final Set<String> FROM_ENV = Set.of("DB_HOST", "DB_USER", "DB_PASS", "ADMIN_PORT", "ADMIN_PASSWORD", "ADMIN_HOST", "ASSETS_PATH", "BOT_API_KEY");
     private static final Pattern ENTRY = Pattern.compile("^(\\s*(?:- )?)([A-Za-z_0-9]+):(\\s*)(.*)$");
     private static final Pattern WORLD_HEAD = Pattern.compile("^\\s*#\\s*Properties for (.+?)\\s+\\d+\\s*$");
     /** A world's settings, by the kind of value each holds. */
@@ -216,6 +220,7 @@ final class AdminSettings {
                 option.put("set", !unquote(e.raw()).isEmpty());
             }
             option.put("note", note(e.comment()));
+            option.put("env", FROM_ENV.contains(e.key()) && !Objects.requireNonNullElse(System.getenv(e.key().equals("DB_PASS") ? "DB_USER" : e.key()), "").isBlank());
             option.put("line", i);
             ((List<Map<String, Object>>) group.get("options")).add(option);
             if (e.raw().isEmpty()) {

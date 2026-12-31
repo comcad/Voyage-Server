@@ -310,3 +310,10 @@ th button.sort .arrow { display: inline-block; width: 9px; font-size: 9px; }
 input.ban-reason { width: 100%; }
 /* Kick and Ban stay in view when the list is wider than the window and scrolls sideways */
 th.actions, td.actions { position: sticky; right: 0; background: var(--surface); padding-left: 8px; padding-right: 0; }
+
+/* the database: phpMyAdmin fills what is left of the window */
+.tab.tab-database { max-width: none; height: calc(100vh - 47px); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 10px; padding: 10px 0 0; }
+.tab-database > .card, .tab-database > .error, .tab-database > .error + div { margin: 0 18px; align-self: start; }
+.db-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 0 18px; }
+.db-bar .muted { flex: 1 1 320px; } .db-bar a { color: var(--accent); }
+.db-frame { width: 100%; height: 100%; border: 0; border-top: 1px solid var(--border); background: #fff; }

@@ -51,7 +51,7 @@ import java.util.concurrent.Executors;
  * The server's admin page, on its own port (ADMIN_PORT), behind a password (ADMIN_PASSWORD; the environment
  * variables of the same names win over config.yaml). Without a password it stays off. It shows how the server is
  * doing and who is playing (and kicks, bans and unbans them), sends a notice to everyone, restarts or shuts the server down, changes the worlds and
- * every other setting of config.yaml, and shows the console. The page itself is in the jar (resources/admin).
+ * every other setting of config.yaml, shows the console, and opens the database in phpMyAdmin (DatabaseTab). The page itself is in the jar (resources/admin).
  */
 public final class AdminServer {
     private static final Logger log = LoggerFactory.getLogger(AdminServer.class);
@@ -121,6 +121,10 @@ public final class AdminServer {
             String path = ex.getRequestURI().getPath();
             if (path.startsWith("/api/")) {
                 api(ex, path.substring(4));
+                return;
+            }
+            if (path.startsWith(DatabaseTab.PATH)) {
+                DatabaseTab.handle(ex, signedIn(ex));
                 return;
             }
             String name = path.equals("/") ? "index.html" : path.substring(1);
@@ -199,6 +203,7 @@ public final class AdminServer {
                     }
                     json(ex, 200, Map.of("changed", n, "settings", AdminSettings.read(CONFIG)));
                 }
+                case "GET /database" -> json(ex, 200, DatabaseTab.about());
                 case "GET /log" -> json(ex, 200, AdminLog.after(number(query(ex, "after"))));
                 case "POST /notice" -> notice(ex, body(ex));
                 case "POST /control" -> control(ex, body(ex));
@@ -741,10 +746,10 @@ public final class AdminServer {
         send(ex, status, "application/json; charset=utf-8", Json.write(body).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void send(HttpExchange ex, int status, String type, byte[] body) throws IOException {
+    static void send(HttpExchange ex, int status, String type, byte[] body) throws IOException {
         ex.getResponseHeaders().set("Content-Type", type);
         ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-        ex.getResponseHeaders().set("X-Frame-Options", "DENY");
+        ex.getResponseHeaders().set("X-Frame-Options", "SAMEORIGIN");
         ex.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
         try (OutputStream out = ex.getResponseBody()) {
             out.write(body);

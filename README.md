@@ -58,7 +58,7 @@ Voyage-Client/  Voyage-Server/  Voyage-Editor/  Voyage-Bots/    # each pointed a
 | 🎮 | **Gameplay** | The full v83 game: every class and its skills, quests and party quests, bosses and expeditions, events, shops and trading, parties, guilds and families, the Cash Shop and more |
 | 📦 | **Voyage assets** | Reads each `.img` from its JSON file in the assets folder: no XML `wz` folder to keep beside it |
 | 🗂️ | **Customs** | A file in the assets' `customs` folder is read in place of the assets' own, and a new one is read as well, so what you publish with Voyage-Editor reaches the game server too |
-| 🛡️ | **Admin page** | How the server is doing, who is playing, a notice to everyone, restart and shut down, the worlds and every setting, and the console, in your browser |
+| 🛡️ | **Admin page** | How the server is doing, who is playing, a notice to everyone, restart and shut down, the worlds and every setting, the console, and the database (phpMyAdmin), in your browser |
 | 👑 | **One admin account** | Made on the first start with the password you choose; the repository ships no accounts and no passwords |
 | 🐳 | **One container** | The server and its MySQL database in one Docker container; settings and scripts are mounted, so a change takes a restart, not a rebuild |
 | 🤖 | **Bots** | A bot key for [Voyage-Bots](https://github.com/comcad/Voyage-Bots): it makes bot accounts, logs them in with a one-use token instead of a password, and sets up an offline bot's character; bots are players everywhere else |
@@ -119,7 +119,16 @@ The assets folder is shared: Voyage-Server, Voyage-Client and Voyage-Editor all 
 cp .env.example .env
 ```
 
-Fill in `.env`: `VOYAGE_ASSETS` (where the assets folder is) and `VOYAGE_ADMIN_PASSWORD` (the password of the admin page and of the in-game admin account; make it long). `.env` is gitignored. Everything else is in `config.yaml` (see [Settings](#%EF%B8%8F-settings)).
+Fill in `.env`: `VOYAGE_ASSETS` (where the assets folder is) and `VOYAGE_ADMIN_PASSWORD` (the password of the admin page and of the in-game admin account; make it long). `.env` is gitignored.
+
+The database's username and password are in `docker-compose.yml`, under `environment:`, filled in as `voyage` / `voyage`. Change them there, best before the first start:
+
+```yaml
+      DB_USER: "voyage"
+      DB_PASS: "voyage"
+```
+
+Everything else is in `config.yaml` (see [Settings](#%EF%B8%8F-settings)).
 
 ### 4. Run it
 
@@ -170,10 +179,11 @@ Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers =
 | `.env` | `VOYAGE_ADMIN_PASSWORD` | (none) | The admin page's password, and the admin account's when it is first made; without it the page stays off and no admin account is made |
 | `.env` | `VOYAGE_ADMIN_PORT` | `8585` | The admin page's port on this machine |
 | `.env` | `VOYAGE_BOT_API_KEY` | (none) | The key [Voyage-Bots](https://github.com/comcad/Voyage-Bots) uses on the admin port (give it the same one); without it bot accounts can't log in (`BOT_API_KEY` in `config.yaml` without Docker) |
+| `docker-compose.yml` | `DB_USER`, `DB_PASS` | `voyage`, `voyage` | The database's login, for the game server and the **Database** tab. After a change run `docker compose up -d`: the login is made (or gets its new password) as the container starts, and the one it replaces goes. They win over `config.yaml` |
 | `config.yaml` | `ASSETS_PATH` | `"../voyage-assets"` | The assets folder when running without Docker (the `ASSETS_PATH` environment variable wins) |
 | `config.yaml` | `ADMIN_PORT`, `ADMIN_PASSWORD` | `0`, `""` | The admin page without Docker (the environment variables of the same names win) |
 | `config.yaml` | `WORLDS` | `1` | How many worlds; each world's channels, rates and messages are under `worlds:` |
-| `config.yaml` | `DB_URL_FORMAT`, `DB_HOST`, `DB_USER`, `DB_PASS` | `voyage` on `localhost`, `root` | The database (Docker sets `DB_HOST` to the container's own) |
+| `config.yaml` | `DB_URL_FORMAT`, `DB_HOST`, `DB_USER`, `DB_PASS` | `voyage` on `localhost`, `root` | The database when running without Docker (`docker-compose.yml` sets the host and the login) |
 | `config.yaml` | `ENABLE_PIN`, `ENABLE_PIC` | `false` | Whether players set a PIN and a PIC (deleting a character needs a PIC) |
 | `config.yaml` | `AUTOMATIC_REGISTER` | `true` | Logging in with a name that has no account makes one |
 
@@ -187,6 +197,7 @@ Set `VOYAGE_ADMIN_PASSWORD` and open `http://<this machine>:8585`. Without a pas
 |---|---|
 | **Server** | Online or starting, uptime, who is playing in each world and channel, memory, where the game data comes from; **Restart** and **Shut down**; a notice to everyone in the game; the worlds (channels, rates, messages) and every other setting of `config.yaml`, changed in the file line by line with its comments kept; the console as it is written |
 | **Players** | Every character, online or not: its account, level, job, map, world, channel and when it was last online. Search by character or account name, filter by status, world, job, level and GM, and sort by any column. **Kick** and **Ban** for each (a ban lasts so many minutes, hours or days, or for good, and the player is told for how long), **Unban** for a banned account, and **GM level** (0 to 6, at once for a player in the game). **New account** makes an account for testing |
+| **Database** | [phpMyAdmin](https://www.phpmyadmin.net), in the page: browse and edit every table, run SQL, import and export. It is logged in already, with `DB_USER` and `DB_PASS`, and only opens for somebody signed in on the admin page. Edit a player's rows while the player is logged out: the game saves over them otherwise. It comes with the Docker image; without Docker, use a database program of your own |
 
 Restart ends the server with exit code 75, and the container (or `launch.sh` / `launch.bat`) starts it again; Shut down ends it. Saving settings keeps a copy of the file as it was (`config.yaml.before-admin`).
 
@@ -214,9 +225,9 @@ Voyage-Server/
 ├── scripts/                 # NPC, quest, portal, map, event and item scripts (JavaScript)
 ├── config.yaml              # every setting of the server
 ├── .env.example             # this machine's settings for Docker: copy to .env
-├── Dockerfile               # builds the server and puts it in MySQL's image
-├── docker-compose.yml       # the container: ports, the assets folder, the database's files
-├── docker/start.sh          # starts MySQL, then the server (again after a Restart)
+├── Dockerfile               # builds the server and puts it in MySQL's image, with phpMyAdmin
+├── docker-compose.yml       # the container: ports, the assets folder, the database's login and files
+├── docker/start.sh          # starts MySQL and phpMyAdmin, then the server (again after a Restart)
 ├── launch.sh, launch.bat    # start it without Docker
 ├── database/docker-db-data/ # the database's files: gitignored
 ├── docs/                    # upstream's README (UPSTREAM-README.md) and notes
@@ -271,7 +282,7 @@ On the admin page's **Server** tab (or in `config.yaml`): the number of worlds, 
 
 <br />
 
-`docker exec voyage-server mysqldump -uroot voyage > backup.sql`. Its files are also kept in `database/docker-db-data`.
+On the admin page's **Database** tab: **Export**. Or `docker exec voyage-server mysqldump -uroot voyage > backup.sql`. Its files are also kept in `database/docker-db-data`.
 
 </details>
 
@@ -293,7 +304,7 @@ Questions, feedback, or want to help test? Come hang out on Discord.
 ## 🙏 Credits
 
 - **Cosmic:** [Cosmic](https://github.com/P0nk/Cosmic) by Ponk and its contributors, and the servers it comes from, from OdinMS (2008) to HeavenMS (2019): see [`docs/UPSTREAM-README.md`](docs/UPSTREAM-README.md)
-- **What Voyage changed:** the JSON reader and `ASSETS_PATH` (`provider/json`, `DataProviderFactory`), the admin page and the admin account (`net/server/admin`), one container with MySQL, no `wz` folder (in the history either), and no account with a known password in the database setup
+- **What Voyage changed:** the JSON reader and `ASSETS_PATH` (`provider/json`, `DataProviderFactory`), the admin page and the admin account (`net/server/admin`), one container with MySQL and [phpMyAdmin](https://www.phpmyadmin.net) (GPL-2.0, unchanged), no `wz` folder (in the history either), and no account with a known password in the database setup
 
 ## 📄 License
 

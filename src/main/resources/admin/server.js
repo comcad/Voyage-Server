@@ -136,7 +136,7 @@ export function serverTab(host) {
       g.options.map((o) => h('div', { class: `setting${edits.server.has(o.key) ? ' changed' : ''}` },
         h('div', { class: 'setting-name' }, h('strong', null, words(o.key)), h('code', null, o.key)),
         h('div', { class: 'setting-value' }, o.kind === 'block' ? h('pre', { class: 'muted' }, o.value || '(empty)') : input(o.kind, o.secret ? '' : typed(o), edits.server.get(o.key), setServer(o.key), words(o.key), o.secret)),
-        h('div', { class: 'setting-note muted' }, o.kind === 'block' ? 'A list: change it in the settings file itself.' : o.secret ? `${o.set ? 'Set.' : 'Not set.'} Type a new one to change it. ${o.note || ''}` : o.note || ''))))) : h('p', { class: 'muted' }, 'No setting matches.'));
+        h('div', { class: 'setting-note muted' }, o.env ? 'Set in docker-compose.yml, which wins over what is here.' : o.kind === 'block' ? 'A list: change it in the settings file itself.' : o.secret ? `${o.set ? 'Set.' : 'Not set.'} Type a new one to change it. ${o.note || ''}` : o.note || ''))))) : h('p', { class: 'muted' }, 'No setting matches.'));
   }
   const paintSettings = () => { paintWorlds(); paintGroups(); };
 
