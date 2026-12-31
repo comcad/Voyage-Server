@@ -169,6 +169,16 @@ Make a MySQL 8 database called `voyage` and a user for it, and put them in `conf
 
 Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers = "voyage=<this machine's address>"` (on the same machine: `host.docker.internal` when the client runs in Docker, `127.0.0.1` when it doesn't), and restart it. The client's machine needs to reach this one's ports 8484 and 7575-7577 (and each further world's channels). Open the client and log in as **`admin`** with the password from `.env`: the server made that account on its first start, with the character **Admin** at GM level 6. Players make their own accounts by logging in with a name that has none (`AUTOMATIC_REGISTER`). 🎮
 
+## 📚 Documentation
+
+The guides are in [`docs/`](docs/README.md):
+
+| | |
+|---|---|
+| **Running it** | [Installing](docs/INSTALL.md) · [The admin page](docs/ADMIN-PAGE.md) · [Every setting](docs/SETTINGS.md) · [Chat commands](docs/COMMANDS.md) · [The database](docs/DATABASE.md) · [When something goes wrong](docs/TROUBLESHOOTING.md) |
+| **Making things** | [What you can change, and where](docs/MAKING-THINGS.md) · [The customs folder](docs/CUSTOMS.md) · [Drops, shops and rates](docs/DROPS-SHOPS-RATES.md) · [Scripts](docs/SCRIPTS.md) · [What scripts can call](docs/SCRIPT-FUNCTIONS.md) · [Events, party quests and bosses](docs/EVENTS.md) |
+| **Working on it** | [How it works](docs/HOW-IT-WORKS.md) |
+
 ## ⚙️ Settings
 
 `.env` holds this machine's own settings for Docker; `config.yaml` holds every setting of the server, each with a note beside it. `config.yaml` is mounted into the container: **restart the server after a change** (`docker compose restart`, or Restart on the admin page). The admin page's **Server** tab edits it too.
@@ -234,9 +244,9 @@ Voyage-Server/
 ├── docker/start.sh          # starts MySQL and phpMyAdmin, then the server (again after a Restart)
 ├── launch.sh, launch.bat    # start it without Docker
 ├── database/docker-db-data/ # the database's files: gitignored
-├── docs/                    # upstream's README (UPSTREAM-README.md) and notes
+├── docs/                    # the guides; upstream's README (UPSTREAM-README.md) and notes
 ├── handbook/                # the handbook: items, mobs, maps and more by id
-├── tools/                   # tools for the game data
+├── tools/                   # tools for the game data; reference-docs.mjs writes docs' reference pages from the code
 ├── pom.xml, mvnw            # the build (Maven)
 └── LICENSE                  # AGPL-3.0
 ```
