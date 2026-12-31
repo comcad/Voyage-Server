@@ -3,6 +3,7 @@ package constants.game;
 import client.CustomJobs;
 import client.Disease;
 import client.Job;
+import client.SkillTabs;
 import config.YamlConfig;
 import constants.id.MapId;
 import constants.skills.Aran;
@@ -534,6 +535,10 @@ public class GameConstants {
 
         if (Job.isCustom(jobId) && skillJob == 0) {
             return true;   // a made class starts from the Beginner, whose skills it keeps
+        }
+
+        if (SkillTabs.added(skillJob, jobId)) {
+            return true;   // a job added to its class's Skills window
         }
 
         if (!isInBranchJobTree(skillJob, jobId, 0)) {
