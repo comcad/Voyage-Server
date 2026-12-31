@@ -18,6 +18,7 @@ $cfg['TempDir'] = '/tmp/phpmyadmin';
 $cfg['AllowThirdPartyFraming'] = 'sameorigin';   // (it is shown in the admin page)
 $cfg['TitleDatabase'] = $cfg['TitleServer'] = $cfg['TitleDefault'] = '@VSERVER@ / @DATABASE@';
 $cfg['TitleTable'] = '@VSERVER@ / @TABLE@';
+$cfg['NavigationDisplayLogo'] = false;
 $cfg['VersionCheck'] = false;
 // Light or dark is chosen on the Database tab (database.js), so its own choice of themes is off.
 $cfg['ThemeManager'] = false;
