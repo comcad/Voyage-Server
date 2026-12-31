@@ -24,6 +24,8 @@ package server.maps;
 import config.YamlConfig;
 import constants.id.MapId;
 import constants.id.NpcId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import provider.Data;
 import provider.DataProvider;
 import provider.DataProviderFactory;
@@ -51,6 +53,7 @@ import java.util.List;
 import static java.util.concurrent.TimeUnit.SECONDS;
 
 public class MapFactory {
+    private static final Logger log = LoggerFactory.getLogger(MapFactory.class);
     private static final Data nameData;
     private static final DataProvider mapSource;
 
@@ -60,9 +63,12 @@ public class MapFactory {
     }
 
     private static void loadLifeFromWz(MapleMap map, Data mapData) {
-        for (Data life : mapData.getChildByPath("life")) {
-            life.getName();
-            String id = DataTool.getString(life.getChildByPath("id"));
+        for (Data life : childrenOf(mapData, "life")) {
+            Integer id = idOf(life);
+            if (id == null) {
+                log.warn("Map {}: life {} has no number, so it is left out", map.getId(), life.getName());
+                continue;
+            }
             String type = DataTool.getString(life.getChildByPath("type"));
             int team = DataTool.getInt("team", life, -1);
             int cy = DataTool.getInt(life.getChildByPath("cy"));
@@ -76,7 +82,7 @@ public class MapFactory {
             int hide = DataTool.getInt("hide", life, 0);
             int mobTime = DataTool.getInt("mobTime", life, 0);
 
-            loadLifeRaw(map, Integer.parseInt(id), type, cy, f, fh, rx0, rx1, x, y, hide, mobTime, team);
+            loadLifeRaw(map, id, type, cy, f, fh, rx0, rx1, x, y, hide, mobTime, team);
         }
     }
 
@@ -111,6 +117,10 @@ public class MapFactory {
 
     private static void loadLifeRaw(MapleMap map, int id, String type, int cy, int f, int fh, int rx0, int rx1, int x, int y, int hide, int mobTime, int team) {
         AbstractLoadedLife myLife = loadLife(id, type, cy, f, fh, rx0, rx1, x, y, hide);
+        if (myLife == null) {
+            log.warn("Map {}: there is no {} {}, so it is left out", map.getId(), "m".equals(type) ? "monster" : "NPC", id);
+            return;
+        }
         if (myLife instanceof Monster monster) {
 
             if (mobTime == -1) { //does not respawn, force spawn once
@@ -124,6 +134,18 @@ public class MapFactory {
         } else {
             map.addMapObject(myLife);
         }
+    }
+
+    /** What a part of the map holds; nothing when the map has no such part. */
+    private static Iterable<Data> childrenOf(Data mapData, String part) {
+        Data node = mapData.getChildByPath(part);
+        return node != null ? node : List.of();
+    }
+
+    /** The number of a map's NPC, monster or reactor, however it was written down; null when it is none. */
+    private static Integer idOf(Data node) {
+        String id = DataTool.getString(node.getChildByPath("id"), "").trim();
+        return id.matches("\\d{1,9}") ? Integer.valueOf(id) : null;
     }
 
     public static MapleMap loadMapFromWz(int mapid, int world, int channel, EventInstanceManager event) {
@@ -158,7 +180,7 @@ public class MapFactory {
         map.setFieldLimit(DataTool.getInt(infoData.getChildByPath("fieldLimit"), 0));
         map.setMobInterval((short) DataTool.getInt(infoData.getChildByPath("createMobInterval"), 5000));
         PortalFactory portalFactory = new PortalFactory();
-        for (Data portal : mapData.getChildByPath("portal")) {
+        for (Data portal : childrenOf(mapData, "portal")) {
             map.addPortal(portalFactory.makePortal(DataTool.getInt(portal.getChildByPath("pt")), portal));
         }
         Data user = mapData.getChildByPath("user");
@@ -197,7 +219,7 @@ public class MapFactory {
         List<Foothold> allFootholds = new LinkedList<>();
         Point lBound = new Point();
         Point uBound = new Point();
-        for (Data footRoot : mapData.getChildByPath("foothold")) {
+        for (Data footRoot : childrenOf(mapData, "foothold")) {
             for (Data footCat : footRoot) {
                 for (Data footHold : footCat) {
                     int x1 = DataTool.getInt(footHold.getChildByPath("x1"));
@@ -299,9 +321,11 @@ public class MapFactory {
 
         if (mapData.getChildByPath("reactor") != null) {
             for (Data reactor : mapData.getChildByPath("reactor")) {
-                String id = DataTool.getString(reactor.getChildByPath("id"));
+                Integer id = idOf(reactor);
                 // (one of your own can have been taken out since: the map loads without it)
-                if (id != null && ReactorFactory.hasReactor(Integer.parseInt(id))) {
+                if (id == null || !ReactorFactory.hasReactor(id)) {
+                    log.warn("Map {}: reactor {} ({}) is none there is, so it is left out", mapid, reactor.getName(), id);
+                } else {
                     Reactor newReactor = loadReactor(reactor, id, (byte) DataTool.getInt(reactor.getChildByPath("f"), 0));
                     map.spawnReactor(newReactor);
                 }
@@ -355,6 +379,9 @@ public class MapFactory {
 
     private static AbstractLoadedLife loadLife(int id, String type, int cy, int f, int fh, int rx0, int rx1, int x, int y, int hide) {
         AbstractLoadedLife myLife = LifeFactory.getLife(id, type);
+        if (myLife == null) {
+            return null;
+        }
         myLife.setCy(cy);
         myLife.setF(f);
         myLife.setFh(fh);
@@ -367,8 +394,8 @@ public class MapFactory {
         return myLife;
     }
 
-    private static Reactor loadReactor(Data reactor, String id, final byte FacingDirection) {
-        Reactor myReactor = new Reactor(ReactorFactory.getReactor(Integer.parseInt(id)), Integer.parseInt(id));
+    private static Reactor loadReactor(Data reactor, int id, final byte FacingDirection) {
+        Reactor myReactor = new Reactor(ReactorFactory.getReactor(id), id);
         int x = DataTool.getInt(reactor.getChildByPath("x"));
         int y = DataTool.getInt(reactor.getChildByPath("y"));
         myReactor.setFacingDirection(FacingDirection);

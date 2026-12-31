@@ -2572,8 +2572,11 @@ public class MapleMap {
                 spawnPoints.add(portal);
             }
         }
-        Portal portal = spawnPoints.get(new Random().nextInt(spawnPoints.size()));
-        return portal != null ? portal : getPortal(0);
+        if (!spawnPoints.isEmpty()) {
+            return spawnPoints.get(new Random().nextInt(spawnPoints.size()));
+        }
+        // (one of your own whose start point was changed: any of its portals will do)
+        return portals.values().stream().findFirst().orElseThrow(() -> new IllegalStateException("Map " + mapid + " has no place to arrive: it needs a portal of type 0 (sp)"));
     }
 
     public Portal findClosestTeleportPortal(Point from) {

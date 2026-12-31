@@ -26,11 +26,15 @@ package client.command.commands.gm2;
 import client.Character;
 import client.Client;
 import client.command.Command;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import server.maps.MapleMap;
 
 import java.util.Collection;
 
 public class WarpMapCommand extends Command {
+    private static final Logger log = LoggerFactory.getLogger(WarpMapCommand.class);
+
     {
         setDescription("Warp all characters on current map to a new map.");
     }
@@ -56,8 +60,12 @@ public class WarpMapCommand extends Command {
                 victim.saveLocationOnWarp();
                 victim.changeMap(target, target.getRandomPlayerSpawnpoint());
             }
-        } catch (Exception ex) {
+        } catch (NumberFormatException ex) {
             player.yellowMessage("Map ID " + params[0] + " is invalid.");
+        } catch (Exception ex) {
+            // (a map that is there but can't be read, such as one of your own with something missing: the console says what)
+            log.error("Map {} can't be opened", params[0], ex);
+            player.yellowMessage("Map ID " + params[0] + " can't be opened: the server's console says why.");
         }
     }
 }

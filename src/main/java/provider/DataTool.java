@@ -28,15 +28,20 @@ import provider.wz.DataType;
 import java.awt.*;
 
 public class DataTool {
+    /** Text; a number where text belongs (a map's reactor id typed as one in the JSON) is read as its digits. */
+    private static String text(Object value) {
+        return value instanceof Number number ? number.toString() : (String) value;
+    }
+
     public static String getString(Data data) {
-        return ((String) data.getData());
+        return text(data.getData());
     }
 
     public static String getString(Data data, String def) {
         if (data == null || data.getData() == null) {
             return def;
         } else {
-            return ((String) data.getData());
+            return text(data.getData());
         }
     }
 
