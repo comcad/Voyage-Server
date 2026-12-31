@@ -169,11 +169,11 @@ export function serverTab(host) {
     fill(page,
       h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', null, 'Running'), buttons), statusEl, notice),
       h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', null, 'Worlds')), worldsEl),
+      h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', null, 'Console')),
+        h('div', { class: 'toolbar' }, filter, h('label', { class: 'check' }, only, 'Warnings and errors only'), h('label', { class: 'check' }, followBox, 'Follow')), list),
       h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', null, 'Settings'), find),
         h('p', { class: 'muted' }, `Every setting in ${file}, under the headings the file has. A change is written to the file when you save and takes effect when the server next starts.`), groupsEl),
-      saveBar,
-      h('section', { class: 'panel' }, h('header', { class: 'panel-head' }, h('h2', null, 'Console')),
-        h('div', { class: 'toolbar' }, filter, h('label', { class: 'check' }, only, 'Warnings and errors only'), h('label', { class: 'check' }, followBox, 'Follow')), list));
+      saveBar);
     paintStatus(); paintSettings(); paintSave();
     await readLog();
   }
