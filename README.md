@@ -40,7 +40,7 @@ Voyage is made up of five projects that work together, all reading one assets fo
 |---|---|
 | [Voyage-Client](https://github.com/comcad/Voyage-Client) | The web client: serves the game to browsers and relays them to the game server |
 | **Voyage-Server** (this one) | The game server: a fork of [Cosmic](https://github.com/P0nk/Cosmic) that reads the same assets, with an admin page |
-| [Voyage-Editor](https://github.com/comcad/Voyage-Editor) | The map, item, NPC, monster and quest editor: publishes what you make into the assets' `customs` folder |
+| [Voyage-Editor](https://github.com/comcad/Voyage-Editor) | The editor for maps, items, NPCs, monsters, quests, classes, skills, looks, the UI and the Cash Shop: publishes what you make into the assets' `customs` folder |
 | [Voyage-Wz-Extractor](https://github.com/comcad/Voyage-Wz-Extractor) | Turns your own `.wz` files into the assets folder the others read |
 | [Voyage-Bots](https://github.com/comcad/Voyage-Bots) | Bots that play on the server like real players, run from a page of their own |
 
@@ -167,7 +167,7 @@ Make a MySQL 8 database called `voyage` and a user for it, and put them in `conf
 
 ### 5. Play
 
-Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers = "voyage=<this machine's address>"` (`127.0.0.1` when they run on the same machine), and restart it. The client's machine needs to reach this one's ports 8484 and 7575-7577 (and each further world's channels). Open the client and log in as **`admin`** with the password from `.env`: the server made that account on its first start, with the character **Admin** at GM level 6. Players make their own accounts by logging in with a name that has none (`AUTOMATIC_REGISTER`). 🎮
+Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers = "voyage=<this machine's address>"` (on the same machine: `host.docker.internal` when the client runs in Docker, `127.0.0.1` when it doesn't), and restart it. The client's machine needs to reach this one's ports 8484 and 7575-7577 (and each further world's channels). Open the client and log in as **`admin`** with the password from `.env`: the server made that account on its first start, with the character **Admin** at GM level 6. Players make their own accounts by logging in with a name that has none (`AUTOMATIC_REGISTER`). 🎮
 
 ## ⚙️ Settings
 
@@ -184,8 +184,10 @@ Point Voyage-Client at this machine: in its `conf/client.conf`, `Relay.Servers =
 | `config.yaml` | `ADMIN_PORT`, `ADMIN_PASSWORD` | `0`, `""` | The admin page without Docker (the environment variables of the same names win) |
 | `config.yaml` | `WORLDS` | `1` | How many worlds; each world's channels, rates and messages are under `worlds:` |
 | `config.yaml` | `DB_URL_FORMAT`, `DB_HOST`, `DB_USER`, `DB_PASS` | `voyage` on `localhost`, `root` | The database when running without Docker (`docker-compose.yml` sets the host and the login) |
-| `config.yaml` | `ENABLE_PIN`, `ENABLE_PIC` | `false` | Whether players set a PIN and a PIC (deleting a character needs a PIC) |
+| `config.yaml` | `ENABLE_PIN`, `ENABLE_PIC` | `false` | Whether players set a PIN and a PIC. With `ENABLE_PIC` on, deleting a character asks for the PIC as well as the name |
 | `config.yaml` | `AUTOMATIC_REGISTER` | `true` | Logging in with a name that has no account makes one |
+| `config.yaml` | `CHANNEL_LOAD` | `100` | How many players a channel is counted for: a world takes this many times its channels |
+| `config.yaml` | `AUTHENTICATED_CLIENT`, `CLIENT_KEY` | `false`, `""` | Only let your own Voyage-Client in: it has to send this key first (`Server.AuthenticatedClient` and `Server.ClientKey` in its `client.conf`) |
 
 More worlds need their channels' ports opened: a line for each in `docker-compose.yml` (world 2's channels are 7675-7677, world 3's 7775-7777, and so on).
 
@@ -206,7 +208,9 @@ Restart ends the server with exit code 75, and the container (or `launch.sh` / `
 
 ## 🗂️ Customs
 
-The server reads each `.img` from the assets folder, but reads a file in the `customs` folder (laid out like the assets) in place of the assets' file of the same name, and reads a file that only `customs` has as well. That is where [Voyage-Editor](https://github.com/comcad/Voyage-Editor) publishes. Scripts too: `customs/scripts/<path>` is run in place of the server's own `scripts/<path>`, which is where the editor publishes the dialogue of an NPC made there (`customs/scripts/npc/<number>.js`). Monsters' drops too: `customs/server/mob-drops.json` (written by the editor) gives each monster listed there its drops in place of its drops in the database; one not listed keeps the database's. It is read again when it changes, so `!reloaddrops` takes a change in as well as a restart. Classes and skills made in the editor are read as well: `customs/Etc/CustomJobs.img.json` lists the classes' jobs (numbers 4100 to 9599, all from the Beginner), with the quest that makes you each (one of the game's own jobs can be there too, with a quest that makes you it besides its own NPC), and a skill with an `own` part in a `Skill/<job>.img.json` does what that part says. The server reads each file the first time it needs it and keeps it, so restart the server after publishing. The assets folder is only ever read.
+The server reads each `.img` from the assets folder, but reads a file in the `customs` folder (laid out like the assets) in place of the assets' file of the same name, and reads a file that only `customs` has as well. That is where [Voyage-Editor](https://github.com/comcad/Voyage-Editor) publishes. Scripts too: `customs/scripts/<path>` is run in place of the server's own `scripts/<path>`, which is where the editor publishes the dialogue of an NPC made there (`customs/scripts/npc/<number>.js`). Monsters' drops too: `customs/server/mob-drops.json` (written by the editor) gives each monster listed there its drops in place of its drops in the database; one not listed keeps the database's. It is read again when it changes, so `!reloaddrops` takes a change in as well as a restart. The same folder has what the editor says of reactors' drops (`reactor-drops.json`), NPCs' shops (`admin-shops.json`), and hair, faces, skin colours, coupons and beauty parlours (`player.json`). Classes and skills made in the editor are read as well: `customs/Etc/CustomJobs.img.json` lists the classes' jobs (numbers 4100 to 9599, all from the Beginner), with the quest that makes you each (one of the game's own jobs can be there too, with a quest that makes you it besides its own NPC), and a skill with an `own` part in a `Skill/<job>.img.json` does what that part says. The server reads each file the first time it needs it and keeps it, so restart the server after publishing. The assets folder is only ever read.
+
+A file in `customs` can be one of the game's own maps, monsters, items or anything else, changed: it goes under the same number and is used in place of the original. On a map with an NPC, monster or reactor that has no valid number or doesn't exist, that one is left out and the console says so; the map still opens. A map needs a portal of type 0 (`sp`) to arrive at.
 
 ## 📁 Project Layout
 
