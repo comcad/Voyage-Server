@@ -48,9 +48,6 @@ A GM below level 4 can't trade with players, drop anything or use the storage an
 | `@mylawn` | Claim ownership of the current map. |  |
 | `@bosshp` | Show HP of bosses on current map. |  |
 | `@mobhp` | Show HP of mobs on current map. |  |
-| `@gachalist` | Show gachapon rewards. |  |
-| `@loot` | Loots all items that belong to you. |  |
-| `@mobskill` | Apply a mob skill to all mobs on the map. Args: &lt;mob skill id&gt; &lt;skill level&gt; | `@mobskill <skill> <level>` |
 
 ## GM level 1
 
@@ -99,6 +96,9 @@ A GM below level 4 can't trade with players, drop anything or use the storage an
 | `!job` | Change job of a player. | `!job <job id> <opt: IGN of another person>` |
 | `!unbug` | Unbug self. |  |
 | `!id` | Search in handbook. | `!id <type> <query>` |
+| `!gachalist` | Show gachapon rewards. |  |
+| `!loot` | Loots all items that belong to you. |  |
+| `!mobskill` | Apply a mob skill to all mobs on the map. Args: &lt;mob skill id&gt; &lt;skill level&gt; | `!mobskill <skill> <level>` |
 
 ## GM level 3
 
