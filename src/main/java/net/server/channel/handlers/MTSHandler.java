@@ -140,7 +140,7 @@ public final class MTSHandler extends AbstractPacketHandler {
             p.readShort();
             p.readString();
             p.readShort();
-            if (rechargeable(itemId)) {
+            if (ItemConstants.hasRechargeBlock(itemId)) {
                 p.skip(8);
             }
         } else {
@@ -149,16 +149,12 @@ public final class MTSHandler extends AbstractPacketHandler {
         return new Listed(type, itemId);
     }
 
-    private static boolean rechargeable(int itemId) {
-        return itemId / 10000 == 207 || itemId / 10000 == 233;
-    }
-
     /** Why an item can't go up (a reason code the client shows), or 0. */
     private static int refusal(Character chr, Item it, int itemId, int quantity) {
         if (chr.getLevel() < 10) {
             return 0x53;
         }
-        if (rechargeable(itemId)) {
+        if (ItemConstants.isRechargeable(itemId)) {
             return 0x52;
         }
         if (it == null || it.getItemId() != itemId || quantity < 1 || it.getQuantity() < quantity) {

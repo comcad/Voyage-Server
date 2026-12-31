@@ -253,7 +253,7 @@ public class Inventory implements Iterable<Item> {
                 source.setPosition(dSlot);
                 inventory.put(dSlot, source);
                 inventory.remove(sSlot);
-            } else if (target.getItemId() == source.getItemId() && !ItemConstants.isRechargeable(source.getItemId()) && isSameOwner(source, target)) {
+            } else if (target.getItemId() == source.getItemId() && !ItemConstants.staysApart(source.getItemId()) && isSameOwner(source, target)) {
                 if (type.getType() == InventoryType.EQUIP.getType() || type.getType() == InventoryType.CASH.getType()) {
                     swap(target, source);
                 } else if (source.getQuantity() + target.getQuantity() > slotMax) {
@@ -490,7 +490,7 @@ public class Inventory implements Iterable<Item> {
                 rcvItems.put(itemId, itemQtyList);
                 rcvTypes.put(itemId, item.right.getType());
             } else {
-                if (!ItemConstants.isEquipment(itemId) && !ItemConstants.isRechargeable(itemId)) {
+                if (!ItemConstants.isEquipment(itemId) && !ItemConstants.staysApart(itemId)) {
                     qty.set(0, qty.get(0) + item.left.getQuantity());
                 } else {
                     qty.add((int) item.left.getQuantity());
@@ -573,7 +573,7 @@ public class Inventory implements Iterable<Item> {
                 rcvOwners.put(itemHash, item.left.getOwner());
             } else {
                 // thanks BHB88 for pointing out an issue with rechargeable items being stacked on inventory check
-                if (!ItemConstants.isEquipment(item.left.getItemId()) && !ItemConstants.isRechargeable(item.left.getItemId())) {
+                if (!ItemConstants.isEquipment(item.left.getItemId()) && !ItemConstants.staysApart(item.left.getItemId())) {
                     qty.set(0, qty.get(0) + item.left.getQuantity());
                 } else {
                     qty.add((int) item.left.getQuantity());

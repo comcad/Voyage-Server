@@ -105,7 +105,7 @@ public class InventoryManipulator {
             short slotMax = ii.getSlotMax(c, itemId);
             List<Item> existing = inv.listById(itemId);
             if (!ItemConstants.isRechargeable(itemId) && petid == -1) {
-                if (existing.size() > 0) { // first update all existing slots to slotMax
+                if (existing.size() > 0 && !ItemConstants.staysApart(itemId)) { // first update all existing slots to slotMax
                     Iterator<Item> i = existing.iterator();
                     while (quantity > 0) {
                         if (i.hasNext()) {
@@ -234,7 +234,7 @@ public class InventoryManipulator {
             short slotMax = ii.getSlotMax(c, itemid);
             List<Item> existing = inv.listById(itemid);
             if (!ItemConstants.isRechargeable(itemid) && petId == -1) {
-                if (existing.size() > 0) { // first update all existing slots to slotMax
+                if (existing.size() > 0 && !ItemConstants.staysApart(itemid)) { // first update all existing slots to slotMax
                     Iterator<Item> i = existing.iterator();
                     while (quantity > 0) {
                         if (i.hasNext()) {
@@ -342,7 +342,7 @@ public class InventoryManipulator {
             if (ItemConstants.isRechargeable(itemid)) {
                 numSlotsNeeded = 1;
             } else {
-                if (existing.size() > 0) // first update all existing slots to slotMax
+                if (existing.size() > 0 && !ItemConstants.staysApart(itemid)) // first update all existing slots to slotMax
                 {
                     for (Item eItem : existing) {
                         short oldQ = eItem.getQuantity();
@@ -398,7 +398,7 @@ public class InventoryManipulator {
             } else {
                 List<Item> existing = inv.listById(itemid);
 
-                if (existing.size() > 0) // first update all existing slots to slotMax
+                if (existing.size() > 0 && !ItemConstants.staysApart(itemid)) // first update all existing slots to slotMax
                 {
                     for (Item eItem : existing) {
                         short oldQ = eItem.getQuantity();
@@ -542,7 +542,7 @@ public class InventoryManipulator {
         short slotMax = ii.getSlotMax(c, source.getItemId());
         inv.move(src, dst, slotMax);
         final List<ModifyInventory> mods = new ArrayList<>();
-        if (!(type.equals(InventoryType.EQUIP) || type.equals(InventoryType.CASH)) && initialTarget != null && initialTarget.getItemId() == source.getItemId() && !ItemConstants.isRechargeable(source.getItemId()) && isSameOwner(source, initialTarget)) {
+        if (!(type.equals(InventoryType.EQUIP) || type.equals(InventoryType.CASH)) && initialTarget != null && initialTarget.getItemId() == source.getItemId() && !ItemConstants.staysApart(source.getItemId()) && isSameOwner(source, initialTarget)) {
             if ((olddstQ + oldsrcQ) > slotMax) {
                 mods.add(new ModifyInventory(1, source));
                 mods.add(new ModifyInventory(1, initialTarget));

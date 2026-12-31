@@ -7,6 +7,7 @@
 package tools.packets;
 
 import client.Character;
+import client.inventory.InventoryType;
 import client.inventory.Item;
 import constants.id.ItemId;
 import constants.id.MapId;
@@ -405,10 +406,15 @@ public class WeddingPackets extends PacketCreator {
                         p.writeString(names);
                     }
                 }
-                p.writeLong(32);
-                p.writeByte(items.size());
-                for (Item item : items) {
-                    addItemInfo(p, item, true);
+                // type by type, all five of them: the client keeps what it had of a type that isn't sent
+                p.writeLong(4 | 8 | 0x10 | 0x20 | 0x40);
+                for (int type = InventoryType.EQUIP.getType(); type <= InventoryType.CASH.getType(); type++) {
+                    final int of = type;
+                    List<Item> some = items.stream().filter(i -> i.getInventoryType().getType() == of).toList();
+                    p.writeByte(some.size());
+                    for (Item item : some) {
+                        addItemInfo(p, item, true);
+                    }
                 }
                 break;
             }

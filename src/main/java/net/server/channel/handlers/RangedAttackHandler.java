@@ -36,6 +36,7 @@ import constants.id.ItemId;
 import constants.id.MapId;
 import constants.inventory.ItemConstants;
 import constants.skills.Aran;
+import constants.skills.Outlaw;
 import constants.skills.Buccaneer;
 import constants.skills.NightLord;
 import constants.skills.NightWalker;
@@ -60,6 +61,24 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
     private static boolean madeShot(int skillId) {
         Skill skill = skillId != 0 ? SkillFactory.getSkill(skillId) : null;
         return skill != null && skill.getCustom() != null && (skill.getCustom().noAmmo() || skill.getCustom().usesAmmo());
+    }
+
+    /** Blaze and Glaze Capsules, and those made in Voyage-Editor. */
+    private static boolean isCapsule(int itemId) {
+        return itemId / 1000 == 2331 || itemId / 1000 == 2332;
+    }
+
+    /** The first capsule of its own that Flamethrower or Ice Splitter takes, or 0: they shoot ordinary bullets then. Nothing else takes a capsule. */
+    private static int capsuleFor(Inventory use, int skill, int count, int level) {
+        int kind = skill == Outlaw.FLAME_THROWER ? 2331 : skill == Outlaw.ICE_SPLITTER ? 2332 : 0;
+        for (short i = 1; kind != 0 && i <= use.getSlotLimit(); i++) {
+            Item item = use.getItem(i);
+            if (item != null && item.getItemId() / 1000 == kind && item.getQuantity() >= count
+                    && ItemInformationProvider.getInstance().getEquipLevelReq(item.getItemId()) <= level) {
+                return item.getItemId();
+            }
+        }
+        return 0;
     }
 
     /** What others see flying: the first item of the Cash tab that is thrown in place of the character's own (`group`: its first four digits), or `own`. */
@@ -182,6 +201,7 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
                 bulletCount *= 2;
             }
             Inventory inv = chr.getInventory(InventoryType.USE);
+            int capsule = type == WeaponType.GUN ? capsuleFor(inv, attack.skill, bulletCount, chr.getLevel()) : 0;
             for (short i = 1; i <= inv.getSlotLimit(); i++) {
                 Item item = inv.getItem(i);
                 if (item != null) {
@@ -194,7 +214,7 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
                         if (type == WeaponType.CLAW && ItemConstants.isThrowingStar(id) && weapon.getItemId() != ItemId.MAGICAL_MITTEN) {
                             projectile = id;
                             break;
-                        } else if (type == WeaponType.GUN && ItemConstants.isBullet(id)) {
+                        } else if (type == WeaponType.GUN && ItemConstants.isBullet(id) && (capsule != 0 ? id == capsule : !isCapsule(id))) {
                             projectile = id;
                             break;
                         } else if ((type == WeaponType.BOW && bow) || (type == WeaponType.CROSSBOW && cbow) || (weapon.getItemId() == ItemId.MAGICAL_MITTEN && (bow || cbow))) {

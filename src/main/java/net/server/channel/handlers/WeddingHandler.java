@@ -65,6 +65,11 @@ public final class WeddingHandler extends AbstractPacketHandler {
                                         chrInv.lockInventory();
                                         try {
                                             Item item = chrInv.getItem((byte) slot);
+                                            if (item != null && ItemConstants.isRechargeable(item.getItemId())) {
+                                                quantity = item.getQuantity();   // (the whole stack goes: the client says 1)
+                                            } else if (quantity < 1) {
+                                                item = null;
+                                            }
                                             if (item != null) {
                                                 if (!item.isUntradeable()) {
                                                     if (itemid == item.getItemId() && quantity <= item.getQuantity()) {
@@ -107,14 +112,14 @@ public final class WeddingHandler extends AbstractPacketHandler {
                         c.sendPacket(PacketCreator.enableActions());
                     }
                 } else if (mode == 7) { // take items
-                    p.readByte();    // invType
-                    int itemPos = p.readByte();
+                    int itemType = p.readByte();
+                    int itemPos = p.readByte();   // (counted within its type)
 
                     Marriage marriage = chr.getMarriageInstance();
                     if (marriage != null) {
                         Boolean groomWishlist = marriage.isMarriageGroom(chr);
                         if (groomWishlist != null) {
-                            Item item = marriage.getGiftItem(c, groomWishlist, itemPos);
+                            Item item = giftAt(marriage.getGiftItems(c, groomWishlist), itemType, itemPos);
                             if (item != null) {
                                 if (Inventory.checkSpot(chr, item)) {
                                     marriage.removeGiftItem(groomWishlist, item);
@@ -135,9 +140,9 @@ public final class WeddingHandler extends AbstractPacketHandler {
                     } else {
                         List<Item> items = c.getAbstractPlayerInteraction().getUnclaimedMarriageGifts();
                         try {
-                            Item item = items.get(itemPos);
+                            Item item = giftAt(items, itemType, itemPos);
                             if (Inventory.checkSpot(chr, item)) {
-                                items.remove(itemPos);
+                                items.remove(item);
                                 Marriage.saveGiftItemsToDb(c, items, chr.getId());
 
                                 InventoryManipulator.addFromDrop(c, item, true);
@@ -160,5 +165,15 @@ public final class WeddingHandler extends AbstractPacketHandler {
                 c.releaseClient();
             }
         }
+    }
+
+    /** The gift a player picked: the client names its type and its place among those of that type. Null when it's gone. */
+    private static Item giftAt(List<Item> gifts, int type, int index) {
+        for (Item gift : gifts) {
+            if (gift.getInventoryType().getType() == type && index-- == 0) {
+                return gift;
+            }
+        }
+        return null;
     }
 }

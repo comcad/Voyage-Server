@@ -104,6 +104,19 @@ public final class ItemConstants {
         return isThrowingStar(itemId) || isBullet(itemId);
     }
 
+    /**
+     * Whether two stacks of it never become one, rechargeable or not: throwing stars, bullets and the arrows made or
+     * set in Voyage-Editor (their own numbers start at 100, or the item says whether it can be recharged). The game's
+     * own arrows are put together.
+     */
+    public static boolean staysApart(int itemId) {
+        if (hasRechargeBlock(itemId)) {
+            return true;
+        }
+        ItemInformationProvider ii = ItemInformationProvider.getInstance();
+        return isArrow(itemId) && (itemId % 1000 >= 100 || ii.isRechargeable(itemId, true) == ii.isRechargeable(itemId, false));
+    }
+
     /** What a claw, a gun, a bow or a crossbow uses up. */
     public static boolean isThrowable(int itemId) {
         return hasRechargeBlock(itemId) || isArrow(itemId);
