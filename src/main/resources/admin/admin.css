@@ -316,4 +316,5 @@ th.actions, td.actions { position: sticky; right: 0; background: var(--surface);
 .tab-database > .card, .tab-database > .error, .tab-database > .error + div { margin: 0 18px; align-self: start; }
 .db-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 0 18px; }
 .db-bar .muted { flex: 1 1 320px; } .db-bar a { color: var(--accent); }
-.db-frame { width: 100%; height: 100%; border: 0; border-top: 1px solid var(--border); background: #fff; }
+.db-frame { width: 100%; height: 100%; border: 0; border-top: 1px solid var(--border); background: #fff; color-scheme: light; }
+.db-frame.dark { background: #212529; color-scheme: dark; }

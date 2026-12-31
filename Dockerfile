@@ -10,6 +10,11 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -f ./pom.xml clean package -Dm
 
 # phpMyAdmin, for the admin page's Database tab.
 FROM phpmyadmin:5.2.3-apache AS phpmyadmin
+# Its dark look (BooDark, from phpMyAdmin's own list of themes).
+RUN curl -fsSL -o /tmp/theme.zip https://files.phpmyadmin.net/themes/boodark/1.2.0/boodark-1.2.0.zip \
+ && echo "28bc5fd187727a2800cd6e1ee9f82a59ba28a54301696fa1ef068ecf27d9d9de  /tmp/theme.zip" | sha256sum -c - \
+ && php -r '$z = new ZipArchive; exit($z->open("/tmp/theme.zip") === true && $z->extractTo("/var/www/html/themes") ? 0 : 1);' \
+ && rm /tmp/theme.zip
 
 # The container: MySQL's own image, with PHP (phpMyAdmin runs on it) and Java added.
 FROM mysql:8.4.0

@@ -197,7 +197,7 @@ Set `VOYAGE_ADMIN_PASSWORD` and open `http://<this machine>:8585`. Without a pas
 |---|---|
 | **Server** | Online or starting, uptime, who is playing in each world and channel, memory, where the game data comes from; **Restart** and **Shut down**; a notice to everyone in the game; the worlds (channels, rates, messages) and every other setting of `config.yaml`, changed in the file line by line with its comments kept; the console as it is written |
 | **Players** | Every character, online or not: its account, level, job, map, world, channel and when it was last online. Search by character or account name, filter by status, world, job, level and GM, and sort by any column. **Kick** and **Ban** for each (a ban lasts so many minutes, hours or days, or for good, and the player is told for how long), **Unban** for a banned account, and **GM level** (0 to 6, at once for a player in the game). **New account** makes an account for testing |
-| **Database** | [phpMyAdmin](https://www.phpmyadmin.net), in the page: browse and edit every table, run SQL, import and export. It is logged in already, with `DB_USER` and `DB_PASS`, and only opens for somebody signed in on the admin page. Edit a player's rows while the player is logged out: the game saves over them otherwise. It comes with the Docker image; without Docker, use a database program of your own |
+| **Database** | [phpMyAdmin](https://www.phpmyadmin.net), in the page: browse and edit every table, run SQL, import and export. It is logged in already, with `DB_USER` and `DB_PASS`, and only opens for somebody signed in on the admin page. **Look** makes it light or dark (from the start it is what your browser is set to). Edit a player's rows while the player is logged out: the game saves over them otherwise. It comes with the Docker image; without Docker, use a database program of your own |
 
 Restart ends the server with exit code 75, and the container (or `launch.sh` / `launch.bat`) starts it again; Shut down ends it. Saving settings keeps a copy of the file as it was (`config.yaml.before-admin`).
 
@@ -304,7 +304,7 @@ Questions, feedback, or want to help test? Come hang out on Discord.
 ## 🙏 Credits
 
 - **Cosmic:** [Cosmic](https://github.com/P0nk/Cosmic) by Ponk and its contributors, and the servers it comes from, from OdinMS (2008) to HeavenMS (2019): see [`docs/UPSTREAM-README.md`](docs/UPSTREAM-README.md)
-- **What Voyage changed:** the JSON reader and `ASSETS_PATH` (`provider/json`, `DataProviderFactory`), the admin page and the admin account (`net/server/admin`), one container with MySQL and [phpMyAdmin](https://www.phpmyadmin.net) (GPL-2.0, unchanged), no `wz` folder (in the history either), and no account with a known password in the database setup
+- **What Voyage changed:** the JSON reader and `ASSETS_PATH` (`provider/json`, `DataProviderFactory`), the admin page and the admin account (`net/server/admin`), one container with MySQL and [phpMyAdmin](https://www.phpmyadmin.net) (GPL-2.0, unchanged) with its [BooDark](https://github.com/adorade/boodark) theme, no `wz` folder (in the history either), and no account with a known password in the database setup
 
 ## 📄 License
 
