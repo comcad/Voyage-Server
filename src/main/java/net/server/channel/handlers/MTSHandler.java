@@ -429,7 +429,7 @@ public final class MTSHandler extends AbstractPacketHandler {
             quantity = 1;
         }
         if (chr.getLevel() < 10 || price < MIN_PRICE || price > MAX_PRICE || quantity < 1 || quantity > 999
-                || ItemInformationProvider.getInstance().getName(itemId) == null || tradeRestricted(itemId) || rechargeable(itemId)) {
+                || ItemInformationProvider.getInstance().getName(itemId) == null || tradeRestricted(itemId) || ItemConstants.isRechargeable(itemId)) {
             c.sendPacket(PacketCreator.MTSResult(0x38));
             return;
         }

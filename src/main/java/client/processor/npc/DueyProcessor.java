@@ -263,6 +263,7 @@ public class DueyProcessor {
                     }
 
                     if (ItemConstants.isRechargeable(item.getItemId())) {
+                        amount = item.getQuantity();   // (the whole stack goes: the client says 1)
                         InventoryManipulator.removeFromSlot(c, invType, itemPos, item.getQuantity(), true);
                     } else {
                         InventoryManipulator.removeFromSlot(c, invType, itemPos, amount, true, false);

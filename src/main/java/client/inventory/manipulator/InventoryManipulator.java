@@ -779,7 +779,9 @@ public class InventoryManipulator {
         int itemId = source.getItemId();
 
         MapleMap map = chr.getMap();
-        if ((!ItemConstants.isRechargeable(itemId) && source.getQuantity() < quantity) || quantity < 0) {
+        // (a star that ran out and can't be recharged any more, as it was changed since: it can still be thrown away)
+        boolean empty = source.getQuantity() == 0 && ItemConstants.isThrowable(itemId);
+        if ((!ItemConstants.isRechargeable(itemId) && !empty && source.getQuantity() < quantity) || quantity < 0) {
             c.sendPacket(PacketCreator.enableActions());
             return;
         }

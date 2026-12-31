@@ -617,6 +617,30 @@ public class ItemInformationProvider {
         return ret;
     }
 
+    private final Map<Integer, Optional<Boolean>> rechargeableCache = new ConcurrentHashMap<>();
+
+    /** Whether the item says it can be recharged (info/rechargeable); `usual` when it says nothing. */
+    public boolean isRechargeable(int itemId, boolean usual) {
+        return rechargeableCache.computeIfAbsent(itemId, id -> {
+            Data item = getItemData(id);
+            return item == null || item.getChildByPath("info/rechargeable") == null ? Optional.empty() : Optional.of(DataTool.getInt("info/rechargeable", item, 0) != 0);
+        }).orElse(usual);
+    }
+
+    /** The numbers of all the stars, arrows and bullets there are, those of the customs folder too. */
+    public List<Integer> getThrowables() {
+        List<Integer> out = new ArrayList<>();
+        for (String file : new String[]{"0206", "0207", "0233"}) {
+            Data all = itemData.getData("Consume/" + file + ".img");
+            for (Data item : all == null ? List.<Data>of() : all.getChildren()) {
+                if (item.getName().matches("0\\d{7}")) {
+                    out.add(Integer.parseInt(item.getName()));
+                }
+            }
+        }
+        return out;
+    }
+
     public Integer getEquipLevelReq(int itemId) {
         if (equipLevelReqCache.containsKey(itemId)) {
             return equipLevelReqCache.get(itemId);

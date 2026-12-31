@@ -66,6 +66,14 @@ public class Shop {
         for (int bulletId : ItemId.allBulletIds()) {
             rechargeableItems.add(bulletId);
         }
+        // (those made in the editor, and the game's own that were changed there)
+        ItemInformationProvider ii = ItemInformationProvider.getInstance();
+        for (int id : ii.getThrowables()) {
+            if (ii.isRechargeable(id, ItemConstants.hasRechargeBlock(id) && id != ItemId.EVENT_BULLET)) {
+                rechargeableItems.add(id);
+            }
+        }
+        rechargeableItems.removeIf(id -> !ItemConstants.isRechargeable(id));
     }
 
     private Shop(int id, int npcId) {

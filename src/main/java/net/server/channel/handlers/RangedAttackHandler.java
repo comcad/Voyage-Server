@@ -62,6 +62,18 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
         return skill != null && skill.getCustom() != null && (skill.getCustom().noAmmo() || skill.getCustom().usesAmmo());
     }
 
+    /** What others see flying: the first item of the Cash tab that is thrown in place of the character's own (`group`: its first four digits), or `own`. */
+    private static int thrownAs(Character chr, int group, int own) {
+        Inventory cash = chr.getInventory(InventoryType.CASH);
+        for (int i = 1; i <= cash.getSlotLimit(); i++) { // impose order...
+            Item item = cash.getItem((short) i);
+            if (item != null && item.getItemId() / 1000 == group) {
+                return item.getItemId();
+            }
+        }
+        return own;
+    }
+
     @Override
     public void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
@@ -178,23 +190,13 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
 
                     boolean bow = ItemConstants.isArrowForBow(id);
                     boolean cbow = ItemConstants.isArrowForCrossBow(id);
-                    if (item.getQuantity() >= bulletCount) { //Fixes the bug where you can't use your last arrow.
+                    if (item.getQuantity() >= bulletCount && ItemInformationProvider.getInstance().getEquipLevelReq(id) <= chr.getLevel()) { //Fixes the bug where you can't use your last arrow.
                         if (type == WeaponType.CLAW && ItemConstants.isThrowingStar(id) && weapon.getItemId() != ItemId.MAGICAL_MITTEN) {
-                            if (((id == ItemId.HWABI_THROWING_STARS || id == ItemId.BALANCED_FURY) && chr.getLevel() < 70) || (id == ItemId.CRYSTAL_ILBI_THROWING_STARS && chr.getLevel() < 50)) {
-                            } else {
-                                projectile = id;
-                                break;
-                            }
-                        } else if ((type == WeaponType.GUN && ItemConstants.isBullet(id))) {
-                            if (id == ItemId.BLAZE_CAPSULE || id == ItemId.GLAZE_CAPSULE) {
-                                if (chr.getLevel() >= 70) {
-                                    projectile = id;
-                                    break;
-                                }
-                            } else if (chr.getLevel() > (id % 10) * 20 + 9) {
-                                projectile = id;
-                                break;
-                            }
+                            projectile = id;
+                            break;
+                        } else if (type == WeaponType.GUN && ItemConstants.isBullet(id)) {
+                            projectile = id;
+                            break;
                         } else if ((type == WeaponType.BOW && bow) || (type == WeaponType.CROSSBOW && cbow) || (weapon.getItemId() == ItemId.MAGICAL_MITTEN && (bow || cbow))) {
                             projectile = id;
                             break;
@@ -223,18 +225,11 @@ public final class RangedAttackHandler extends AbstractDealDamageHandler {
             if (projectile != 0 || soulArrow || attack.skill == 11101004 || attack.skill == 15111007 || attack.skill == 14101006 || attack.skill == 4111004 || attack.skill == 13101005) {
                 int visProjectile = projectile; //visible projectile sent to players
                 if (ItemConstants.isThrowingStar(projectile)) {
-                    Inventory cash = chr.getInventory(InventoryType.CASH);
-                    for (int i = 1; i <= cash.getSlotLimit(); i++) { // impose order...
-                        Item item = cash.getItem((short) i);
-                        if (item != null) {
-                            if (item.getItemId() / 1000 == 5021) {
-                                visProjectile = item.getItemId();
-                                break;
-                            }
-                        }
-                    }
+                    visProjectile = thrownAs(chr, 5021, projectile);
                 } else if (soulArrow || attack.skill == 3111004 || attack.skill == 3211004 || attack.skill == 11101004 || attack.skill == 15111007 || attack.skill == 14101006 || attack.skill == 13101005) {
                     visProjectile = 0;
+                } else if (projectile != 0) {
+                    visProjectile = thrownAs(chr, ItemConstants.isBullet(projectile) ? 5022 : 5020, projectile);
                 }
 
                 final Packet packet;

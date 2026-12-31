@@ -462,7 +462,7 @@ public class PacketCreator {
             p.writeString(item.getOwner());
             p.writeShort(item.getFlag()); // flag
 
-            if (ItemConstants.isRechargeable(item.getItemId())) {
+            if (ItemConstants.hasRechargeBlock(item.getItemId())) {
                 p.writeInt(2);
                 p.writeBytes(new byte[]{(byte) 0x54, 0, 0, (byte) 0x34});
             }
@@ -2468,7 +2468,7 @@ public class PacketCreator {
             p.writeInt(0); //Can be used x minutes after purchase
             p.writeInt(0); //Hmm
             // as the client reads it: a bundle size, or a star's / bullet's unit price (a double); then the most per slot
-            if (!ItemConstants.isRechargeable(item.getItemId())) {
+            if (!ItemConstants.hasRechargeBlock(item.getItemId())) {
                 p.writeShort(1); // stacksize o.o
                 p.writeShort(ii.getSlotMax(c, item.getItemId()));   // the item's own slot max (it was 1000 for all)
             } else {

@@ -25,6 +25,7 @@ import client.inventory.InventoryType;
 import client.inventory.PetDataFactory;
 import config.YamlConfig;
 import constants.id.ItemId;
+import server.ItemInformationProvider;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -89,8 +90,23 @@ public final class ItemConstants {
         return isPotion(itemId) || isFood(itemId);
     }
 
+    /**
+     * Whether a stack of it stays when it runs out, to be filled again at a shop: throwing stars and bullets, unless the
+     * item itself says otherwise (info/rechargeable: 1 or 0, set in Voyage-Editor; arrows can have it too).
+     */
     public static boolean isRechargeable(int itemId) {
+        boolean usual = hasRechargeBlock(itemId);
+        return usual || isArrow(itemId) ? ItemInformationProvider.getInstance().isRechargeable(itemId, usual) : false;
+    }
+
+    /** Whether packets write it the way of stars and bullets: this goes by its number alone, whatever the item says. */
+    public static boolean hasRechargeBlock(int itemId) {
         return isThrowingStar(itemId) || isBullet(itemId);
+    }
+
+    /** What a claw, a gun, a bow or a crossbow uses up. */
+    public static boolean isThrowable(int itemId) {
+        return hasRechargeBlock(itemId) || isArrow(itemId);
     }
 
     public static boolean isArrowForCrossBow(int itemId) {

@@ -83,6 +83,7 @@ public class ItemId {
     public static final int BULLET = 2330000;
     private static final int BULLET_MIN = BULLET;
     private static final int BULLET_MAX = 2330005;
+    public static final int EVENT_BULLET = 2330006; // (no shop recharges it)
     public static final int BLAZE_CAPSULE = 2331000;
     public static final int GLAZE_CAPSULE = 2332000;
 
