@@ -74,7 +74,13 @@ public class ReactorStats {
     }
 
     public byte getTimeoutState(byte state) {
-        return stateInfo.get(state).get(stateInfo.get(state).size() - 1).getNextState();
+        List<StateData> list = stateInfo.get(state);
+        for (StateData d : list) {
+            if (d.getType() == 101) {   // the clock's own way on
+                return d.getNextState();
+            }
+        }
+        return list.get(list.size() - 1).getNextState();
     }
 
     public byte getStateSize(byte state) {
@@ -109,6 +115,17 @@ public class ReactorStats {
         } else {
             return -1;
         }
+    }
+
+    /** Whether a blow can set this event off: 100 waits for an item laid on the reactor, 101 for the clock. */
+    public boolean isStruck(byte state, byte index) {
+        return stateInfo.get(state).get(index).getType() != 100 && stateInfo.get(state).get(index).getType() != 101;
+    }
+
+    /** Whether a blow can set off anything in this state. */
+    public boolean canBeStruck(byte state) {
+        List<StateData> list = stateInfo.get(state);
+        return list == null || list.isEmpty() || list.stream().anyMatch(d -> d.getType() != 100 && d.getType() != 101);
     }
 
     public Pair<Integer, Integer> getReactItem(byte state, byte index) {

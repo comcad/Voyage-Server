@@ -287,6 +287,9 @@ public class Reactor extends AbstractMapObject {
             if (hitLock.tryLock()) {
                 this.lockReactor();
                 try {
+                    if (wHit && !stats.canBeStruck(state)) {
+                        return;     // it waits for an item or the clock, not for a blow
+                    }
                     cancelReactorTimeout();
                     attackHit = wHit;
 
@@ -299,6 +302,9 @@ public class Reactor extends AbstractMapObject {
                     if (reactorType < 999 && reactorType != -1) {//type 2 = only hit from right (kerning swamp plants), 00 is air left 02 is ground left
                         if (!(reactorType == 2 && (stance == 0 || stance == 2))) { //get next state
                             for (byte b = evstate == ANY_EVENT ? itemEvent : 0; b < stats.getStateSize(state); b++) {//YAY?
+                                if (wHit && !stats.isStruck(state, b)) {
+                                    continue;
+                                }
                                 List<Integer> activeSkills = stats.getActiveSkills(state, b);
                                 if (activeSkills != null) {
                                     if (!activeSkills.contains(skillid)) {
