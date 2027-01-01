@@ -48,4 +48,5 @@ public class Legend {
     public static final int YETI_MOUNT2 = 20001022;
     public static final int WITCH_BROOMSTICK = 20001023;
     public static final int BALROG_MOUNT = 20001031;
+    public static final int FOLLOW_THE_LEADER = 20000024;
 }

@@ -24,6 +24,8 @@
 * @author Blue
 */
 
+const FOLLOW_THE_LEAD = [8, 10000018, 20000024];    // explorers, Cygnus Knights, Aran
+
 var status = -1;
 
 function start(mode, type, selection) {
@@ -42,7 +44,7 @@ function end(mode, type, selection) {
         if (status == 0) {
             if (qm.haveItem(5460000)) {
                 qm.completeQuest();
-                qm.teachSkill(8, 1, 1, -1);
+                qm.teachSkill(FOLLOW_THE_LEAD[Math.floor(qm.getJobId() / 1000)] || 8, 1, 1, -1);
                 qm.gainItem(5460000, -1, false);
                 qm.sendOk("You got the Pet Snack! Thanks! You can use these to feed multiple pets at once!");
             } else {

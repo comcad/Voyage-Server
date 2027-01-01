@@ -42,4 +42,5 @@ public class Noblesse {
     public static final int YETI_MOUNT2 = 10001022;
     public static final int WITCH_BROOMSTICK = 10001023;
     public static final int BALROG_MOUNT = 10001031;
+    public static final int FOLLOW_THE_LEADER = 10000018;
 }

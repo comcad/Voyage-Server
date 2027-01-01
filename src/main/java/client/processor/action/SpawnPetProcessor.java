@@ -21,12 +21,14 @@ package client.processor.action;
 
 import client.Character;
 import client.Client;
-import client.SkillFactory;
 import client.inventory.InventoryType;
 import client.inventory.Pet;
 import client.inventory.PetDataFactory;
 import client.inventory.manipulator.InventoryManipulator;
 import constants.id.ItemId;
+import constants.skills.Beginner;
+import constants.skills.Legend;
+import constants.skills.Noblesse;
 import server.ItemInformationProvider;
 import tools.PacketCreator;
 
@@ -72,7 +74,7 @@ public class SpawnPetProcessor {
                 if (chr.getPetIndex(pet) != -1) {
                     chr.unequipPet(pet, true);
                 } else {
-                    if (chr.getSkillLevel(SkillFactory.getSkill(8)) == 0 && chr.getPet(0) != null) {
+                    if (!canFollowTheLead(chr) && chr.getPet(0) != null) {
                         chr.unequipPet(chr.getPet(0), false);
                     }
                     if (lead) {
@@ -98,5 +100,18 @@ public class SpawnPetProcessor {
                 c.releaseClient();
             }
         }
+    }
+
+    /**
+     * Follow the Lead, several pets at once: each class has its own. Knights and Arans who were taught the explorers'
+     * one keep it.
+     */
+    private static boolean canFollowTheLead(Character chr) {
+        for (int skillId : new int[]{Beginner.FOLLOW_THE_LEADER, Noblesse.FOLLOW_THE_LEADER, Legend.FOLLOW_THE_LEADER}) {
+            if (chr.getSkillLevel(skillId) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 }
