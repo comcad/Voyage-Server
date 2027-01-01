@@ -57,10 +57,6 @@ function end(mode, type, selection) {
             qm.gainItem(4032268, -1);
             qm.gainItem(3010060, 1);
             qm.forceCompleteQuest();
-            qm.forceCompleteQuest(20000);
-            qm.forceCompleteQuest(20001);
-            qm.forceCompleteQuest(20002);
-            qm.forceCompleteQuest(20015);
             qm.gainExp(95);
             qm.guideHint(10);
         }

@@ -62,9 +62,16 @@ function end(mode, type, selection) {
         qm.sendYesNo("I have nothing more to teach you, as you've surpassed my level of skill. Go now! Don't look back! This old man is happy to have served as your instructor.");
     } else if (status == 3) {
         if (qm.isQuestStarted(21703)) {
+            if (!qm.canHoldAll([2000022, 2000023], [30, 30])) {
+                qm.sendOk("Please make room in your USE inventory first.");
+                qm.dispose();
+                return;
+            }
             qm.forceCompleteQuest();
             qm.teachSkill(21000000, qm.getPlayer().getSkillLevel(21000000), 10, -1);   // Combo Ability Skill
             qm.gainExp(2800);
+            qm.gainItem(2000022, 30);
+            qm.gainItem(2000023, 30);
         }
         qm.sendNext("(You remembered the #bCombo Ability#k skill! You were skeptical of the training at first, since the old man suffers from Alzheimer's and all, but boy, was it effective!)", 2);
     } else if (status == 4) {

@@ -27,9 +27,14 @@ function start(mode, type, selection) {
     } else if (status == 4) {
         qm.sendAcceptDecline("There is only one way to do that. Train! Train! Train! Train! If you continue to train, your body will instinctively remember its abilities. To help you through the process, I'll introduce you to an instructor.");
     } else if (status == 5) {
+        if (!qm.canHold(1442077)) {
+            qm.sendOk("Please make room in your EQUIP inventory first.");
+            qm.dispose();
+            return;
+        }
         qm.sendNext("I gave you a #bPolearm#k because I figured it would be best for you to use a weapon you're familiar with. It will be useful in your training.");
         if (!qm.isQuestStarted(21700) && !qm.isQuestCompleted(21700)) {
-            qm.gainItem(1442000, 1);
+            qm.gainItem(1442077, 1);
             qm.forceStartQuest();
         }
     } else if (status == 6) {

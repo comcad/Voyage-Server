@@ -9,7 +9,7 @@ function start(mode, type, selection) {
         qm.sendOk("Talk to me after you have decided what you really want to do. Whatever you choose, you will not miss out or lose privileges, so don't take this too seriously...");
         qm.dispose();
     } else {
-        if (mode == 0 && type > 0 || selection == 1) {
+        if (mode == 0 && type > 0) {
             qm.sendOk("Talk to me after you have decided what you really want to do. Whatever you choose, you will not miss out or lose privileges, so don't take this too seriously...");
             qm.dispose();
             return;
@@ -27,13 +27,23 @@ function start(mode, type, selection) {
             qm.sendNextPrev("There isn't a single path to becoming a Knight. In fact, there are five of them laid out for you. It's up to you to choose which path you'd like to take, but it should definitely be something you will not regret. That's why... I am offering to show you what you'll look like once you become a Knight.");
         } else if (status == 2) {
             qm.sendSimple("What do you think? Are you interested in seeing yourself as the leader of the Knights? If you have already decided what kind of Knight you'd like to become, then you won't necessarily have to look at it...\r\n\r\n#b#L0#Show me how I'd look like as the leader of the Knights.#l ..#b#L1#No, I'm okay.");
+        } else if (status == 3 && selection == 1) {     // no need to look: on to the leaders of the Knights
+            chosen();
+            qm.sendOk("Now look to the left. The leaders of the Knights will be waiting for you. There will be 5 paths for you to choose from.");
+            qm.dispose();
         } else if (status == 3) {
             qm.sendYesNo("Would you like to see for it yourself right now? A short clip will come out soon. Be prepared for what you are about to witness.");
         } else if (status == 4) {
-            qm.forceStartQuest();
-            qm.forceCompleteQuest();
+            chosen();
             qm.warp(913040100, 0);
             qm.dispose();
         }
     }
+}
+
+// done here, and the time to choose has come: the five leaders ask for that quest
+function chosen() {
+    qm.forceStartQuest();
+    qm.forceCompleteQuest();
+    qm.forceCompleteQuest(20100);
 }

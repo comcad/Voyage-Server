@@ -17,6 +17,7 @@ function start(mode, type, selection) {
 
         if (status == 0) {
             qm.sendNext("The tree has a scarf upon its branches, I tell you.");
+            qm.gainExp(10);
             qm.forceCompleteQuest();
         } else if (status == 1) {
             qm.dispose();

@@ -27,10 +27,10 @@
 
 function start() {
     if (cm.isQuestStarted(2166)) {
-        cm.sendNext("It's a beautiful, shiny rock. I can feel the mysterious power surrounding it.");
-        cm.completeQuest(2166);
-    } else {
+        cm.setQuestProgress(2166, 5);       // to be told to the one who sent you
         cm.sendNext("I touched the shiny rock with my hand, and I felt a mysterious power flowing into my body.");
+    } else {
+        cm.sendNext("It's a beautiful, shiny rock. I can feel the mysterious power surrounding it.");
     }
     cm.dispose();
 }

@@ -10,10 +10,6 @@ function enter(pi) {
         pi.playPortalSound();
         pi.warp(101000000, 26);
 
-        if (pi.isQuestCompleted(20718)) {
-            pi.openNpc(1103003, "MaybeItsGrendel_end");
-        }
-
         return true;
     }
 }

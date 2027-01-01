@@ -41,10 +41,10 @@ function end(mode, type, selection) {
         }
 
         if (status == 0) {
-            if (!qm.haveItem(4031619, 1)) {
+            if (!qm.haveItem(4031624, 1)) {
                 qm.sendOk("Please bring me the box with the supplies that lies with #b#p2012019##k...");
             } else {
-                qm.gainItem(4031619, -1);
+                qm.gainItem(4031624, -1);
                 qm.sendOk("Oh, you brought #p2012019#'s box! Thank you.");
                 qm.forceCompleteQuest();
             }

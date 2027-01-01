@@ -17,6 +17,7 @@ function start(mode, type, selection) {
 
         if (status == 0) {
             qm.sendNext("It is said that a old tree gets alive whenever something sinister disturbs this land... We need a hero that fends our village of that creature!");
+            qm.gainExp(10);
             qm.forceCompleteQuest();
         } else if (status == 1) {
             qm.dispose();

@@ -8,7 +8,7 @@ var status;
 var mobId = 2220100; //Blue Mushroom
 
 function start() {
-    if (!cm.isQuestStarted(20718)) {    // thanks Stray, Ari
+    if (!cm.isQuestStarted(20718) || cm.getQuestProgressInt(20718, 20732) > 0) {    // thanks Stray, Ari
         cm.dispose();
         return;
     }
@@ -44,8 +44,7 @@ function action(mode, type, selection) {
             map.spawnMonsterOnGroundBelow(LifeFactory.getMonster(mobId), new Point(-109, 183));
         }
 
-        cm.completeQuest(20718, 1103003);
-        cm.gainExp(4000 * cm.getPlayer().getExpRate());
+        cm.setQuestProgress(20718, 20732, 1);    // to be reported
         cm.sendOk("A mysterious black figure appeared and summoned a lot of angry monsters!");
     } else if (status == 1) {
         cm.dispose();

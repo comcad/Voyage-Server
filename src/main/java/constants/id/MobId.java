@@ -14,6 +14,9 @@ public class MobId {
     public static final int GHOST_STUMP = 1140100;
     public static final int SMIRKING_GHOST_STUMP = 1140130;
     public static final int GHOST_STUMP_QUEST = 9101002;
+    public static final int BALROG = 8830003;
+    public static final int BALROG_EASY = 8830010;
+    public static final int BALROG_QUEST = 9101003;
 
     public static final int PAPULATUS_CLOCK = 8500001;
     public static final int HIGH_DARKSTAR = 8500003;

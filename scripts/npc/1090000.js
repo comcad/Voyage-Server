@@ -47,6 +47,7 @@ function start() {
         } else {
             advQuest = 3;
             cm.teachSkill(5121003, 0, 10, -1);
+            cm.gainExp(1200000);
             cm.forceCompleteQuest(6330);
 
             cm.sendNext("Congratulations. You have managed to pass my test. I'll teach you a new skill called \"Super Transformation\".\r\n\r\n  #s5121003#    #b#q5121003##k");
@@ -61,6 +62,7 @@ function start() {
         } else {
             advQuest = 4;
             cm.teachSkill(5221006, 0, 10, -1);
+            cm.gainExp(1200000);
             cm.forceCompleteQuest(6370);
 
             cm.sendNext("Congratulations. You have managed to pass my test. I'll teach you a new skill called \"Battleship\".\r\n\r\n  #s5221006#    #b#q5221006##k");

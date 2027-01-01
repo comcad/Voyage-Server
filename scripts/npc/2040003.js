@@ -24,6 +24,18 @@ function start() {
     if (eim == null) { // Not in instance
         cm.sendYesNo("Are you ready to enter #b#m922000000##k?");
     }
+    else if (cm.isQuestStarted(3239) && cm.haveItem(4031092, 10)) { // All the parts found: he takes them right here
+        if (!cm.canHold(2040704)) {
+            cm.sendOk("Free a space on your USE inventory before receiving your prize.");
+            cm.dispose();
+            return;
+        }
+        cm.gainItem(4031092, -10);
+        cm.gainItem([2040704, 2040705, 2040707, 2040708][Math.floor(Math.random() * 4)], 1);
+        cm.gainExp(2700);
+        cm.forceCompleteQuest(3239);
+        cm.sendNext("Well done! You brought back all the #t4031092# that were missing. Here, take this scroll as a token of my gratitude...");
+    }
     else { // Inside the instance
         cm.sendYesNo("Are you ready to leave this place?");
     }

@@ -39,6 +39,7 @@ import tools.PacketCreator;
  * @author Matze
  */
 public final class UseItemHandler extends AbstractPacketHandler {
+    private static final int SORCERER_QUEST = 3514;   // "The Sorcerer Who Sells Emotions"
     @Override
     public final void handlePacket(InPacket p, Client c) {
         Character chr = c.getPlayer();
@@ -84,6 +85,9 @@ public final class UseItemHandler extends AbstractPacketHandler {
 
             if (toUse.getItemId() != ItemId.HAPPY_BIRTHDAY) {
                 ii.getItemEffect(toUse.getItemId()).applyTo(chr);
+                if (itemId == ItemId.SORCERERS_POTION && chr.getQuestStatus(SORCERER_QUEST) == 1) {
+                    c.getAbstractPlayerInteraction().setQuestProgress(SORCERER_QUEST, 1);   // it leaves no buff to ask for
+                }
             } else {
                 StatEffect mse = ii.getItemEffect(toUse.getItemId());
                 for (Character player : chr.getMap().getCharacters()) {

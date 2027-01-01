@@ -31,8 +31,6 @@ function start(mode, type, selection) {
         qm.sendAcceptDecline("You seem prepared! Looking at what you've accomplished, I think you should jump right into hunting more advanced Mimis. How about you hunt #b15 #r#o100122#s in #m130010100##k#k? Use the portal on the left to reach the #bTraining Forest II#k.");
     } else if (status == 4) {
         qm.guideHint(12);
-        qm.forceStartQuest(20020);
-        qm.forceCompleteQuest(20100);
         qm.forceStartQuest();
         qm.dispose();
     }

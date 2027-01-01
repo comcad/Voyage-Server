@@ -43,9 +43,8 @@ function start(mode, type, selection) {
     qm.dispose();
 }
 
-function usedPotion(ch) {
-    const BuffStat = Java.type('client.BuffStat');
-    return ch.getBuffSource(BuffStat.HPREC) == 2022337;
+function usedPotion() {
+    return qm.getQuestProgressInt(3514) == 1;    // set when it is drunk
 }
 
 function end(mode, type, selection) {
@@ -59,7 +58,7 @@ function end(mode, type, selection) {
     }
 
     if (status == 0) {
-        if (!usedPotion(qm.getPlayer())) {
+        if (!usedPotion()) {
             if (qm.haveItem(2022337)) {
                 qm.sendOk("Are you scared to drink the potion? I can assure you it has only a minor #rside effect#k.");
             } else {

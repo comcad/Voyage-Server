@@ -88,7 +88,7 @@ function end(mode, type, selection) {
         if (status == 0) {
             qm.sendNext("Oh, you brought the ink. Now let me pour it, cautiously.... Almost there, almost. ... ..... Kyaaa! Th-the letter. It says: 'I'll be there to take your Seal Rock of Mu Lung.'");
         } else if (status == 1) {
-            qm.gainItem(4032342, -8);
+            qm.removeAll(4032342);
             qm.gainItem(4220151, -1);
             qm.gainExp(10000);
 

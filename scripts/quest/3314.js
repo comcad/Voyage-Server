@@ -42,14 +42,13 @@ function end(mode, type, selection) {
 
         if (status == 0) {
             if (isPillUsed(qm.getPlayer())) {
-                if (qm.canHoldAll([2050004, 2022224], [10, 20])) {
+                if (qm.canHoldAll([2022224], [20])) {
                     qm.sendNext("You did take my experiments. Hmm, so THAT is the result of it, hehehehe... Ok, take that as compensation will you? And oh, you can #rspew that#k right away (#bright-click on the pill icon at the top-right corner of the screen#k), no worries.");
 
                     qm.gainExp(12500);
-                    qm.gainItem(2050004, 10);
-
-                    var i = Math.floor(Math.random() * 5);
-                    qm.gainItem(2022224 + i, 10);
+                    // twenty of one of his potions; the one that heals all is five times rarer than each other
+                    var i = Math.floor(Math.random() * 26);
+                    qm.gainItem(i == 25 ? 2022199 : 2022224 + Math.floor(i / 5), 20);
 
                     qm.forceCompleteQuest();
                 } else {

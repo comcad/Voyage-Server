@@ -7519,6 +7519,8 @@ public class Character extends AbstractCharacterObject {
             raiseQuestMobCount(MobId.ZOMBIE_MUSHROOM_QUEST);
         } else if (id == MobId.GHOST_STUMP || id == MobId.SMIRKING_GHOST_STUMP) {
             raiseQuestMobCount(MobId.GHOST_STUMP_QUEST);
+        } else if (id == MobId.BALROG || id == MobId.BALROG_EASY) {
+            raiseQuestMobCount(MobId.BALROG_QUEST);
         }
 
         MedalChallenge.killed(this, id);
