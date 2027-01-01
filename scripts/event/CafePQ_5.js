@@ -128,6 +128,10 @@ function setup(level, lobbyid) {
         mapObj.instanceMapForceRespawn();
     }
 
+    // the computer that takes the coupons stands where the party comes in
+    var entry = eim.getMapInstance(entryMap);
+    eim.spawnNpc(1052013, entry.getGroundBelow(entry.getPortal(0).getPosition()), entry);
+
     respawnStages(eim);
     eim.startEventTimer(eventTime * 60000);
     setEventRewards(eim);
