@@ -21,6 +21,7 @@
  */
 package server.quest;
 
+import client.MedalChallenge;
 import client.Character;
 import client.CustomJobs;
 import client.QuestStatus;
@@ -63,7 +64,9 @@ import server.quest.requirements.MinLevelRequirement;
 import server.quest.requirements.MinTamenessRequirement;
 import server.quest.requirements.MobRequirement;
 import server.quest.requirements.MonsterBookCountRequirement;
+import server.quest.requirements.MonsterCardRequirement;
 import server.quest.requirements.NpcRequirement;
+import server.quest.requirements.PartyQuestRankRequirement;
 import server.quest.requirements.PetRequirement;
 import server.quest.requirements.QuestRequirement;
 import server.quest.requirements.ScriptRequirement;
@@ -103,7 +106,7 @@ public class Quest {
     }
 
     protected short id;
-    protected int timeLimit, timeLimit2;
+    protected int timeLimit, timeLimit2, dailyPlayTime;
     protected Map<QuestRequirementType, AbstractQuestRequirement> startReqs = new EnumMap<>(QuestRequirementType.class);
     protected Map<QuestRequirementType, AbstractQuestRequirement> completeReqs = new EnumMap<>(QuestRequirementType.class);
     protected Map<QuestActionType, AbstractQuestAction> startActs = new EnumMap<>(QuestActionType.class);
@@ -134,6 +137,7 @@ public class Quest {
 
                 timeLimit = DataTool.getInt("timeLimit", reqInfo, 0);
                 timeLimit2 = DataTool.getInt("timeLimit2", reqInfo, 0);
+                dailyPlayTime = DataTool.getInt("dailyPlayTime", reqInfo, 0);
                 autoStart = DataTool.getInt("autoStart", reqInfo, 0) == 1;
                 autoPreComplete = DataTool.getInt("autoPreComplete", reqInfo, 0) == 1;
                 autoComplete = DataTool.getInt("autoComplete", reqInfo, 0) == 1;
@@ -324,6 +328,10 @@ public class Quest {
             }
         }
 
+        if (dailyPlayTime > 0 && MedalChallenge.getDaysPlayed(chr) < timeLimit2 / 86400 * 9 / 10) {
+            return false;   // (played long enough on nine days out of ten)
+        }
+
         return canQuestByInfoProgress(chr);
     }
 
@@ -379,6 +387,7 @@ public class Quest {
         QuestStatus newStatus = new QuestStatus(this, QuestStatus.Status.NOT_STARTED);
         newStatus.setForfeited(chr.getQuest(this).getForfeited() + 1);
         chr.updateQuestStatus(newStatus);
+        MedalChallenge.gaveUp(chr, id);
         return true;
     }
 
@@ -409,10 +418,12 @@ public class Quest {
             chr.questTimeLimit(this, timeLimit);
         }
         if (timeLimit2 > 0) {
-            newStatus.setExpirationTime(System.currentTimeMillis() + timeLimit2);
+            newStatus.setExpirationTime(System.currentTimeMillis() + SECONDS.toMillis(timeLimit2));
+            newStatus.setProgress(0, MedalChallenge.recordTime(newStatus.getExpirationTime()));   // the quest log counts down to it
             chr.questTimeLimit2(this, newStatus.getExpirationTime());
         }
 
+        MedalChallenge.begin(chr, id);
         chr.updateQuestStatus(newStatus);
 
         return true;
@@ -579,6 +590,15 @@ public class Quest {
             case NPC:
                 ret = new NpcRequirement(this, data);
                 break;
+            case LEVEL:
+                ret = new MinLevelRequirement(this, data);
+                break;
+            case PARTY_QUEST_S:
+                ret = new PartyQuestRankRequirement(this, data);
+                break;
+            case MONSTER_CARD:
+                ret = new MonsterCardRequirement(this, data);
+                break;
             case PET:
                 ret = new PetRequirement(this, data);
                 break;
@@ -657,6 +677,10 @@ public class Quest {
         }
 
         return false;
+    }
+
+    public int getDailyPlayTime() {
+        return dailyPlayTime;
     }
 
     public int getMedalRequirement() {

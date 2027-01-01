@@ -21,6 +21,7 @@
  */
 package net.server.channel.handlers;
 
+import client.MedalChallenge;
 import client.BuddyList;
 import client.BuddylistEntry;
 import client.Character;
@@ -416,6 +417,10 @@ public final class PlayerLoggedinHandler extends AbstractPacketHandler {
             player.skillCooldownTask();
             player.expirationTask();
             player.questExpirationTask();
+            if (newcomer) {
+                MedalChallenge.played(player, 0, true);
+                MedalChallenge.checkTitles(player);
+            }
             if (GameConstants.hasSPTable(player.getJob()) && player.getJob().getId() != 2001) {
                 player.createDragon();
             }

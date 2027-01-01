@@ -7521,6 +7521,8 @@ public class Character extends AbstractCharacterObject {
             raiseQuestMobCount(MobId.GHOST_STUMP_QUEST);
         }
 
+        MedalChallenge.killed(this, id);
+
         int lastQuestProcessed = 0;
         try {
             synchronized (quests) {
@@ -9711,7 +9713,9 @@ public class Character extends AbstractCharacterObject {
         evtLock.lock();
         try {
             for (Quest quest : questExpirations.keySet()) {
-                quest.forfeit(this);
+                if (quest.getTimeLimit() > 0) {     // (a Title Challenge's days go on while its player is away)
+                    quest.forfeit(this);
+                }
             }
 
             questExpirations.clear();
@@ -9741,6 +9745,8 @@ public class Character extends AbstractCharacterObject {
     private void runQuestExpireTask() {
         evtLock.lock();
         try {
+            MedalChallenge.played(this, 10, false);
+
             long timeNow = Server.getInstance().getCurrentTime();
             List<Quest> expireList = new LinkedList<>();
 

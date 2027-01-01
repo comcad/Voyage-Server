@@ -49,7 +49,10 @@ public enum QuestRequirementType {
     DAY_BY_DAY(20),
     MESO(21),
     BUFF(22),
-    EXCEPT_BUFF(23);
+    EXCEPT_BUFF(23),
+    LEVEL(24),
+    PARTY_QUEST_S(25),
+    MONSTER_CARD(26);
 
     final byte type;
 
@@ -111,6 +114,12 @@ public enum QuestRequirementType {
             return MESO;
         case "buff":
             return BUFF;
+        case "level":
+            return LEVEL;
+        case "partyQuest_S":
+            return PARTY_QUEST_S;
+        case "mbcard":
+            return MONSTER_CARD;
         case "exceptbuff":
             return EXCEPT_BUFF;
         default:
