@@ -53,6 +53,7 @@ function action(mode, type, selection) {
             if (!cm.isQuestCompleted(7770)) {
                 cm.completeQuest(7770);
             }
+            cm.setQuestProgress(3365, 7072, 1);    // Yulete and Romeo have something to ask now
 
             cm.warp(926110600, 0);
             cm.dispose();

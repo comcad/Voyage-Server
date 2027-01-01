@@ -150,7 +150,7 @@ public class MapScriptMethods extends AbstractPlayerInteraction {
             return;
         }
         String status = Integer.toString(qs.getMedalProgress());
-        getPlayer().announceUpdateQuest(DelayedQuestUpdate.UPDATE, qs, true);
+        getPlayer().setQuestProgress(29004, (int) quest.getInfoNumber(qs.getStatus()), status);
         getPlayer().sendPacket(PacketCreator.earnTitleMessage(status + "/5 Completed"));
         getPlayer().sendPacket(PacketCreator.earnTitleMessage("The One Who's Touched the Sky title in progress."));
         if (Integer.toString(qs.getMedalProgress()).equals(qs.getInfoEx(0))) {

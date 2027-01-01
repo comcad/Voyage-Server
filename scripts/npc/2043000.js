@@ -46,6 +46,9 @@ function action(mode, type, selection) {
         if (status == 0) {
             cm.sendNext("You don't belong to this world... Return now.");
         } else if (status == 1) {
+            if (cm.isQuestStarted(6363)) {
+                cm.setQuestProgress(6363, 6364, 2);
+            }
             cm.warp(220080000);
             cm.dispose();
         }

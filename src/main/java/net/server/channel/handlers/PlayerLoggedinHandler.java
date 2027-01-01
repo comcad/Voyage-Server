@@ -420,6 +420,7 @@ public final class PlayerLoggedinHandler extends AbstractPacketHandler {
             if (newcomer) {
                 MedalChallenge.played(player, 0, true);
                 MedalChallenge.checkTitles(player);
+                MedalChallenge.catchUp(player);
             }
             if (GameConstants.hasSPTable(player.getJob()) && player.getJob().getId() != 2001) {
                 player.createDragon();

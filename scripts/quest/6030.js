@@ -49,10 +49,18 @@ function end(mode, type, selection) {
         } else if (status == 4) {
             qm.sendNextPrev("And remember this: the maxima of #bExchange#k, the area of the fundamentals of Alchemy where the total amount of the material does not change, is that no item can be created from nothing. Understood?");
         } else if (status == 5) {
-            qm.gainMeso(-10000);
-
             qm.forceCompleteQuest();
+            attended(0);
             qm.dispose();
         }
     }
+}
+
+// Meren's list of the three classes, one digit for each
+function attended(which) {
+    var list = qm.getQuestProgress(6029);
+    if (list.length != 3) {
+        list = "000";
+    }
+    qm.setQuestProgress(6029, list.substring(0, which) + "1" + list.substring(which + 1));
 }

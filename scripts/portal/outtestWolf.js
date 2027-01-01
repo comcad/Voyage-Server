@@ -1,5 +1,8 @@
 function enter(pi) {
     if (pi.getMap().countMonsters() == 0) {
+        if (pi.isQuestStarted(21613)) {
+            pi.setQuestProgress(21613, 21620, 0);
+        }
         if (pi.canHold(4001193, 1)) {
             pi.gainItem(4001193, 1);
             pi.playPortalSound();

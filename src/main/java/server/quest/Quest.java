@@ -278,28 +278,18 @@ public class Quest {
         return !(!mqs.getStatus().equals(Status.NOT_STARTED) && !(mqs.getStatus().equals(Status.COMPLETED) && repeatable));
     }
 
+    /** The record under infoNumber (or the quest's own): any one of the values asked for will do, as in the game itself. */
     public boolean canQuestByInfoProgress(Character chr) {
         QuestStatus mqs = chr.getQuest(this);
-        List<String> ix = mqs.getInfoEx();
-        if (!ix.isEmpty()) {
-            short questid = mqs.getQuestID();
-            short infoNumber = mqs.getInfoNumber();
-            if (infoNumber <= 0) {
-                infoNumber = questid;  // on default infoNumber mimics questid
-            }
-
-            int ixSize = ix.size();
-            for (int i = 0; i < ixSize; i++) {
-                String progress = chr.getAbstractPlayerInteraction().getQuestProgress(infoNumber, i);
-                String ixProgress = ix.get(i);
-
-                if (!progress.contentEquals(ixProgress)) {
-                    return false;
-                }
-            }
+        List<String> wanted = mqs.getInfoEx();
+        if (wanted.isEmpty()) {
+            return true;
         }
-
-        return true;
+        int record = mqs.getInfoNumber() > 0 ? mqs.getInfoNumber() : mqs.getQuestID();
+        String progress = chr.getAbstractPlayerInteraction().getQuestProgress(record, 0);
+        Map<QuestRequirementType, AbstractQuestRequirement> reqs =
+                mqs.getStatus().equals(Status.STARTED) ? completeReqs : startReqs;
+        return ((InfoExRequirement) reqs.get(QuestRequirementType.INFO_EX)).matches(progress);
     }
 
     public boolean canStart(Character chr, int npcid) {
@@ -439,6 +429,7 @@ public class Quest {
         newStatus.setCompleted(chr.getQuest(this).getCompleted());
         newStatus.setCompletionTime(System.currentTimeMillis());
         chr.updateQuestStatus(newStatus);
+        MedalChallenge.completed(chr, id);
         CustomJobs.questCompleted(chr, id);   // the last quest of a made class's job makes you it
 
         chr.sendPacket(PacketCreator.showSpecialEffect(9)); // Quest completion

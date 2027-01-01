@@ -22,6 +22,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 package scripting.npc;
 
 import client.Character;
+import client.MedalChallenge;
 import client.*;
 import client.inventory.Item;
 import client.inventory.ItemFactory;
@@ -294,6 +295,7 @@ public class NPCConversationManager extends AbstractPlayerInteraction {
     }
 
     public void setHair(int hair) {
+        MedalChallenge.hairChanged(getPlayer(), getPlayer().getHair(), hair);
         getPlayer().setHair(hair);
         getPlayer().updateSingleStat(Stat.HAIR, hair);
         getPlayer().equipChanged();

@@ -1,6 +1,7 @@
 package server;
 
 import client.Character;
+import client.MedalChallenge;
 import client.Client;
 import client.SkinColor;
 import client.Stat;
@@ -332,6 +333,7 @@ public final class BeautyParlour {
             chr.setFace(id);
             chr.updateSingleStat(Stat.FACE, id);
         } else {
+            MedalChallenge.hairChanged(chr, chr.getHair(), id);
             chr.setHair(id);
             chr.updateSingleStat(Stat.HAIR, id);
         }

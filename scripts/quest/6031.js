@@ -49,10 +49,18 @@ function end(mode, type, selection) {
         } else if (status == 4) {
             qm.sendNextPrev("That has been made clear, right? Good, then the class is over. Dismissed.");
         } else if (status == 5) {
-            qm.gainMeso(-10000);
-
             qm.forceCompleteQuest();
+            attended(1);
             qm.dispose();
         }
     }
+}
+
+// Meren's list of the three classes, one digit for each
+function attended(which) {
+    var list = qm.getQuestProgress(6029);
+    if (list.length != 3) {
+        list = "000";
+    }
+    qm.setQuestProgress(6029, list.substring(0, which) + "1" + list.substring(which + 1));
 }

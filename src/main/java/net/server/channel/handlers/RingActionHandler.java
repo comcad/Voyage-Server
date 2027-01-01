@@ -22,6 +22,7 @@
 package net.server.channel.handlers;
 
 import client.Character;
+import client.MedalChallenge;
 import client.Client;
 import client.Ring;
 import client.inventory.Equip;
@@ -300,6 +301,9 @@ public final class RingActionHandler extends AbstractPacketHandler {
         ringEqp.setRingId(rings.getLeft());
         player.addMarriageRing(Ring.loadFromDb(rings.getLeft()));
         InventoryManipulator.addFromDrop(player.getClient(), ringEqp, false, -1);
+        MedalChallenge.married(player);
+        MedalChallenge.married(partner);
+
         player.broadcastMarriageMessage();
 
         ringObj = ii.getEquipById(marriageRingId);

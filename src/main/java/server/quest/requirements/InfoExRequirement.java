@@ -35,6 +35,7 @@ import java.util.List;
  */
 public class InfoExRequirement extends AbstractQuestRequirement {
     private final List<String> infoExpected = new ArrayList<>();
+    private final List<Integer> conditions = new ArrayList<>();
     private final int questID;
 
 
@@ -50,6 +51,7 @@ public class InfoExRequirement extends AbstractQuestRequirement {
         for (Data infoEx : data.getChildren()) {
             Data value = infoEx.getChildByPath("value");
             infoExpected.add(DataTool.getString(value, ""));
+            conditions.add(DataTool.getInt("cond", infoEx, 0));
         }
     }
 
@@ -57,6 +59,31 @@ public class InfoExRequirement extends AbstractQuestRequirement {
     @Override
     public boolean check(Character chr, Integer npcid) {
         return true;
+    }
+
+    /** cond 0: the same text; 1: at least; 2: at most. */
+    public boolean matches(String progress) {
+        for (int i = 0; i < infoExpected.size(); i++) {
+            String value = infoExpected.get(i);
+            boolean ok = switch (conditions.get(i)) {
+                case 0 -> progress.equals(value);
+                case 1 -> !progress.isEmpty() && number(progress) >= number(value);
+                case 2 -> !progress.isEmpty() && number(progress) <= number(value);
+                default -> false;
+            };
+            if (ok) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int number(String text) {
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     public List<String> getInfo() {

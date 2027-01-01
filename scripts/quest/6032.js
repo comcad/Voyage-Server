@@ -47,10 +47,18 @@ function end(mode, type, selection) {
         } else if (status == 3) {
             qm.sendNextPrev("Ok, now you need to hand me a fee, 10,000 mesos that is, for that information. The collected fee shall be used for acquiring the needed materials for your learning of the fine art of the #bMaker#k.");
         } else if (status == 4) {
-            qm.gainMeso(-10000);
-
             qm.forceCompleteQuest();
+            attended(2);
             qm.dispose();
         }
     }
+}
+
+// Meren's list of the three classes, one digit for each
+function attended(which) {
+    var list = qm.getQuestProgress(6029);
+    if (list.length != 3) {
+        list = "000";
+    }
+    qm.setQuestProgress(6029, list.substring(0, which) + "1" + list.substring(which + 1));
 }

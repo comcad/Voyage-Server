@@ -99,6 +99,55 @@ public final class MedalChallenge {
         return chr.getQuestStatus(quest) == QuestStatus.Status.STARTED.getId();
     }
 
+    /** What is counted for the other titles and quests, outside the challenges. */
+    private static final int MARRIAGE = 8862, DYNAMIC_HAIR = 29020, EXPLORER = 29012, MAPLE_EXPLORER = 29013,
+            LAST_EXPLORER = 29015, EXPLORER_RECORD = 27020, LOST_SEAL_STONE = 21753;
+
+    /** A wedding opens the quests of Amoria that are for the married. */
+    public static void married(Character chr) {
+        if (chr.getQuestStatus(MARRIAGE) != QuestStatus.Status.COMPLETED.getId()) {
+            Quest.getInstance(MARRIAGE).forceComplete(chr, 9201001);
+        }
+    }
+
+    /** A new style, not only a new color, counts for Dynamic Hair. */
+    public static void hairChanged(Character chr, int before, int after) {
+        if (before / 10 != after / 10 && started(chr, DYNAMIC_HAIR)) {
+            int count = chr.getAbstractPlayerInteraction().getQuestProgressInt(DYNAMIC_HAIR);
+            chr.setQuestProgress(DYNAMIC_HAIR, 0, String.valueOf(count + 1));
+        }
+    }
+
+    /** What a completed quest lets begin, where the next one waits for a record and not for the quest itself. */
+    public static void completed(Character chr, int quest) {
+        if (quest >= 29005 && quest <= 29015 && quest != EXPLORER && quest != MAPLE_EXPLORER) {
+            open(chr, EXPLORER, EXPLORER_RECORD, "1");   // the first explorer title: Ossyria and Maple Explorer
+        } else if (quest == LOST_SEAL_STONE) {
+            open(chr, LOST_SEAL_STONE + 1, 21765, "2");   // Athena Pierce remembers the promise
+        }
+    }
+
+    private static void open(Character chr, int quest, int record, String value) {
+        if (chr.getQuestStatus(quest) == QuestStatus.Status.NOT_STARTED.getId()) {
+            chr.setQuestProgress(quest, record, value);
+        }
+    }
+
+    /** For characters who did these before the records were kept. */
+    public static void catchUp(Character chr) {
+        if (chr.isMarried()) {
+            married(chr);
+        }
+        for (int quest = 29005; quest <= LAST_EXPLORER; quest++) {
+            if (chr.getQuestStatus(quest) == QuestStatus.Status.COMPLETED.getId()) {
+                completed(chr, quest);
+            }
+        }
+        if (chr.getQuestStatus(LOST_SEAL_STONE) == QuestStatus.Status.COMPLETED.getId()) {
+            completed(chr, LOST_SEAL_STONE);
+        }
+    }
+
     private static String month() {
         return LocalDate.now().toString().substring(0, 7).replace("-", "");
     }
