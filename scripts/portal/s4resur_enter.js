@@ -24,12 +24,19 @@
  * @purpose Warps to the Junior Balrog map for the Rush Skill.
  */
 function enter(pi) {
-    if (pi.isQuestStarted(6134)) {
-        pi.playPortalSound();
-        pi.warp(922020000, 0);
-        return true;
+    if (!pi.isQuestStarted(6134)) {
+        pi.playerMessage(5, "You feel fear over the door. You can't enter. The door is locked.");
+        return false;
+    }
+    if (pi.haveItem(4031448)) {
+        pi.playerMessage(5, "You won over the darkness. Darkness doesn't admit you.");
+        return false;
+    }
+    if (pi.getEventManager("SkillTrials").getIv().invokeFunction("enter", "resurrection2", pi.getPlayer()) !== "") {
+        pi.playerMessage(5, "The door is locked. You can't enter.");
+        return false;
     }
 
-    pi.getPlayer().message("A mysterious force won't let you in.");
-    return false;
+    pi.playPortalSound();
+    return true;
 }

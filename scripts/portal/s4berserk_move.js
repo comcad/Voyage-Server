@@ -20,11 +20,12 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 function enter(pi) {
-    if (pi.getPlayer().getMap().countMonsters() == 0) {
-        pi.playPortalSound();
-        pi.warp(910500200, "out00");
-        return true;
+    if (pi.getPlayer().getMap().countMonster(9300092) > 0) {
+        pi.playerMessage(5, "Portal is sealed now.");
+        return false;
     }
-    pi.getPlayer().dropMessage(5, "You must defeat all the monsters first.");
+
+    pi.playPortalSound();
+    pi.warp(910500200, "pt00");
     return true;
 }

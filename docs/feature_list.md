@@ -31,7 +31,7 @@ Feature list (as of rev397):
 PQs:
 
 * HPQ/KPQ/LPQ/LMPQ/OPQ/APQ/EllinPQ/PiratePQ.
-* RnJPQ/HorntailPQ/TreasurePQ/ElnathPQ/HolidayPQ.
+* RnJPQ/HorntailPQ/TreasurePQ/HolidayPQ.
 * CWKPQ as Expedition-based event.
 * Expeditions: Scarga/Horntail/Showa/Balrog/Zakum/Pinkbean.
 * Monster Carnival 1 & 2 - thanks Dragohe4rt & Jayd!

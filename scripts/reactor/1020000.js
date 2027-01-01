@@ -24,5 +24,5 @@
 */
 
 function act() {
-    rm.warp(910200000, "pt00");
+    rm.warp(rm.getMapId(), "pt00");
 }

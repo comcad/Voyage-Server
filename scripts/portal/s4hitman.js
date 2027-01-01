@@ -24,19 +24,19 @@
  * @purpose Warps to the Relic map for the Assassinate Skill.
  */
 function enter(pi) {
-    if (pi.isQuestStarted(6201)) {
-        if (pi.getWarpMap(910200000).countPlayers() == 0) {
-            pi.resetMapObjects(910200000);
-            pi.playPortalSound();
-            pi.warp(910200000, 0);
-
-            return true;
-        } else {
-            pi.getPlayer().message("Some other player is currently inside.");
-            return false;
-        }
+    if (!pi.isQuestStarted(6201)) {
+        pi.playerMessage(5, "You can't go. You didn't get Shawn's request.");
+        return false;
+    }
+    if (pi.haveItem(4031452)) {
+        pi.playerMessage(5, "Shawn's request is completed. You don't need to go in again.");
+        return false;
+    }
+    if (pi.getEventManager("SkillTrials").getIv().invokeFunction("enter", "hitman", pi.getPlayer()) !== "") {
+        pi.playerMessage(5, "Other characters are on request. You can't enter.");
+        return false;
     }
 
-    pi.getPlayer().message("A mysterious force won't let you in.");
-    return false;
+    pi.playPortalSound();
+    return true;
 }

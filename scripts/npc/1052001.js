@@ -68,7 +68,8 @@ function start() {
             actionx["3thJobC"] = true;
             cm.sendNext("Nice work. You have defeated my clone and brought #b#t4031059##k back safely. You have now proven yourself worthy of the 3rd job advancement from the physical standpoint. Now you should give this necklace to #b#p2020011##k in Ossyria to take on the second part of the test. Good luck. You'll need it.");
         } else if (cm.isQuestStarted(6141)) {
-            cm.warp(910300000, 3);
+            actionx["ambush"] = true;
+            cm.sendYesNo("Well, are you ready to go to the training ground?");
         } else {
             cm.sendOk("You have chosen wisely.");
             cm.dispose();
@@ -77,6 +78,16 @@ function start() {
 }
 
 function action(mode, type, selection) {
+    if (actionx["ambush"]) {
+        if (mode == 0) {
+            cm.sendOk("I guess you're not ready for it yet.");
+        } else if (mode > 0 && cm.getEventManager("SkillTrials").getIv().invokeFunction("enter", "ambush", cm.getPlayer()) !== "") {
+            cm.sendOk("Another thief is on the quest already. Please try again later.");
+        }
+        cm.dispose();
+        return;
+    }
+
     status++;
     if (mode == -1 && selection == -1) {
         cm.dispose();

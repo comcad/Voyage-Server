@@ -37,7 +37,7 @@ function addFeature(feature) {
 
 function writeFeatureTab_PQs() {
     addFeature("HPQ/KPQ/LPQ/LMPQ/OPQ/APQ/EllinPQ/PiratePQ.");
-    addFeature("RnJPQ/HorntailPQ/TreasurePQ/ElnathPQ/HolidayPQ.");
+    addFeature("RnJPQ/HorntailPQ/TreasurePQ/HolidayPQ.");
     addFeature("CWKPQ as Expedition-based instance.");
     addFeature("Scarga/Horntail/Showa/Balrog/Zakum/Pinkbean.");
     addFeature("Expeditions with entry-limit system available.");

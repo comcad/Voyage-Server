@@ -26,29 +26,18 @@ var sel;
 actionx = {"Mental": false, "Physical": false};
 
 function start() {
-    if (cm.isQuestStarted(6192)) {
-        if (cm.getParty() == null) {
-            cm.sendOk("Form a party to start this instance.");
-            cm.dispose();
-            return;
+    if (cm.isQuestStarted(6192) && !cm.haveItem(4031495)) {
+        const refusals = {
+            party: "You don't have a party. You can challenge with party.",
+            leader: "Only party leader can apply to enter. Please get your representative to talk to me.",
+            job: "You can't enter if anyone in your party hasn't make 4th job advancement.",
+            level: "There is a character among your party whose level is not eligible. You should be level 120 above. Please adjust level.",
+            busy: "Other parties are challenging on quest clear now. Try again later."
+        };
+        const refusal = cm.getEventManager("SkillTrials").getIv().invokeFunction("enter", "tylus", cm.getPlayer());
+        if (refusal !== "") {
+            cm.sendOk(refusals[refusal]);
         }
-
-        var em = cm.getEventManager("ElnathPQ");
-        if (em == null) {
-            cm.sendOk("The El Nath PQ has encountered an error.");
-            cm.dispose();
-            return;
-        }
-
-        var eli = em.getEligibleParty(cm.getParty());
-        if (eli.size() > 0) {
-            if (!em.startInstance(cm.getParty(), cm.getPlayer().getMap(), 1)) {
-                cm.sendOk("Another party is already challenging this instance. Please try another channel, or wait for the current party to finish.");
-            }
-        } else {
-            cm.sendOk("You cannot start this instance yet, because either your party is not in the range size, some of your party members are not eligible to attempt it or they are not in this map. If you're having trouble finding party members, try Party Search.");
-        }
-
         cm.dispose();
         return;
     }

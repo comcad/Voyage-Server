@@ -44,7 +44,9 @@ function action(mode, type, selection) {
 
                 var party = cm.getPlayer().getParty();
                 if (party != null) {
-                    if (!em.startInstance(party, cm.getMap(), 1)) {
+                    if (em.getEligibleParty(party).size() == 0) {
+                        cm.sendOk("Your party can't take on the Prime Minister. Its leader must be here, and everyone who comes along within the level range.");
+                    } else if (!em.startInstance(party, cm.getMap(), 1)) {
                         cm.sendOk("Another party is already challenging the boss in this channel.");
                     }
                 } else {

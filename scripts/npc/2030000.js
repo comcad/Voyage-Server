@@ -31,19 +31,36 @@
 
 var status = 0;
 
+let askIce = false;
+
 function start() {
-    if (cm.haveItem(4031450, 1)) {
-        cm.warp(921100100, 1);
-        cm.dispose();
+    if (cm.isQuestCompleted(6263) && cm.haveItem(4031450)) {
+        askIce = true;
+        cm.sendSimple("You... You really made the #b#t4031450##k. All right, I'll let you into #m921100100#.\r\n#b#L0# Yes. Please take me to #m921100100#.#l\r\n#L1# I'd like to go into the El Nath Mountains.#l");
         return;
     }
+    warn();
+}
 
+function warn() {
     cm.sendNext("Hey, you look like you want to go farther and deeper past this place. Over there, though, you'll find yourself surrounded by aggressive, dangerous monsters, so even if you feel that you're ready to go, please be careful. Long ago, a few brave men from our town went in wanting to eliminate anyone threatening the town, but never came back out...");
 }
 
 function action(mode, type, selection) {
     if (mode == -1) {
         cm.dispose();
+    } else if (askIce) {
+        askIce = false;
+        if (mode == 0) {
+            cm.dispose();
+        } else if (selection == 1) {
+            warn();
+        } else {
+            if (cm.getEventManager("SkillTrials").getIv().invokeFunction("enter", "ice", cm.getPlayer()) !== "") {
+                cm.sendOk("Other characters are on request. Talk to me later.");
+            }
+            cm.dispose();
+        }
     } else {
         if (status == 1 && mode == 0 && cm.getLevel() > 49) {
             cm.sendNext("Even if your level's high it's hard to actually go in there, but if you ever change your mind, please find me. After all, my job is to protect this place.");

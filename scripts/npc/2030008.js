@@ -211,12 +211,13 @@ function forge() {
 }
 
 function lavaCenter() {
-    if (!cm.haveItem(4001109)) {
+    if (!cm.isQuestCompleted(6273)) {
+        tell("I don't think you have a reason to go there.");
+    } else if (!cm.haveItem(4001109)) {
         tell("Without #b#t4001109##k, you are not allowed to enter the center of Lava.");
-    } else if (cm.getPlayerCount(921100000) > 0) {
+    } else if (cm.getEventManager("SkillTrials").getIv().invokeFunction("enter", "lava", cm.getPlayer()) !== "") {
         tell("Unfortunately, someone else is currently inside tackling the quest. Please try again later.");
     } else {
-        cm.warp(921100000, "out00");
         cm.dispose();
     }
 }

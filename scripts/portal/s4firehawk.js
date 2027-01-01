@@ -24,19 +24,16 @@
  * @purpose Warps to the Junior Balrog map for the Rush Skill.
  */
 function enter(pi) {
-    if (pi.isQuestStarted(6240)) {
-        if (pi.getWarpMap(921100200).countPlayers() == 0) {
-            pi.resetMapObjects(921100200);
-            pi.playPortalSound();
-            pi.warp(921100200, 0);
-
-            return true;
-        } else {
-            pi.getPlayer().message("Some other player is currently inside.");
-            return false;
-        }
-    } else {
-        pi.getPlayer().message("A mysterious force won't let you in.");
+    if (!pi.isQuestStarted(6240) && !pi.isQuestStarted(6241) && !(pi.isQuestCompleted(6240) && !pi.isQuestCompleted(6241))) {
+        pi.playerMessage(5, "You can't enter sealed place.");
         return false;
     }
+    if (pi.haveItem(4001113)) {
+        pi.playerMessage(5, "You already have Phoenix's egg. You can't enter.");
+        return false;
+    }
+
+    pi.playPortalSound();
+    pi.warp(921100200, 0);
+    return true;
 }

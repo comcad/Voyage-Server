@@ -24,21 +24,23 @@
  * @purpose Warps to the Junior Balrog map for the Rush Skill.
  */
 function enter(pi) {
-    if (pi.isQuestStarted(6153) && pi.haveItem(4031475)) {
-        var mapobj = pi.getWarpMap(910500200);
-        if (mapobj.countPlayers() == 0) {
-            pi.resetMapObjects(910500200);
-            mapobj.shuffleReactors();
-            pi.playPortalSound();
-            pi.warp(910500200, "out01");
-
-            return true;
-        } else {
-            pi.getPlayer().message("Some other player is currently inside.");
-            return false;
-        }
-    } else {
-        pi.getPlayer().message("A mysterious force won't let you in.");
+    if (!pi.isQuestStarted(6153)) {
+        pi.playerMessage(5, "You can't enter sealed place.");
         return false;
     }
+    if (pi.haveItem(4031471)) {
+        pi.playerMessage(5, "Sayram already has shield.");
+        return false;
+    }
+    if (!pi.haveItem(4031475)) {
+        pi.playerMessage(5, "To enter, you need a key to Forgotten Shrine.");
+        return false;
+    }
+    if (pi.getEventManager("SkillTrials").getIv().invokeFunction("enter", "berserk", pi.getPlayer()) !== "") {
+        pi.playerMessage(5, "Other character is on the quest currently. Please try again later.");
+        return false;
+    }
+
+    pi.playPortalSound();
+    return true;
 }

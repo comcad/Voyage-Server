@@ -195,7 +195,6 @@ Party quests, by their script in `scripts/event`. Players and levels as the scri
 | `PiratePQ` | Herb Town, Lord Pirate | 3 to 6 | 55 to 100 | |
 | `MagatiaPQ_A`, `MagatiaPQ_Z` | Magatia, for either society | 4 | 71 to 85 | 45 |
 | `AmoriaPQ` | Amoria | 6 | 40 and up | 75 |
-| `ElnathPQ` | El Nath, Tylus | 1 to 4 | 80 and up | 10 |
 | `TreasurePQ` | The treasure map | 4 to 6 | 140 and up | 45 |
 | `CWKPQ` | Crimsonwood Keep | 10 to 20 | 90 and up | |
 | `HolidayPQ_1` to `_3` | The holiday quest | 3 to 6 | 10 to 30, 31 to 60, 61 and up | 15, 20, 10 |
@@ -205,6 +204,8 @@ Party quests, by their script in `scripts/event`. Players and levels as the scri
 | `ZakumPQ`, `HorntailPQ` | The way to Zakum, the way to Horntail | 1 to 6 | 50 and up, 80 and up | 30 |
 
 Fights: `ZakumBattle`, `HorntailBattle`, `PinkBeanBattle`, `BalrogBattle`, `BalrogBattle_Easy`, `ScargaBattle`, `ShowaBattle`, `PapulatusBattle`, `LatanicaBattle`, `DelliBattle`, `ElementalBattle`, `TD_Battle1` to `5`. Bosses of an area: `AreaBoss...`. Ships, trains and lifts: `Boats`, `Trains`, `Subway`, `Cabin`, `Genie`, `Hak`, `AirPlane`, `Elevator`. Job advancement: `3rdJob_...`, `4j...`.
+
+`SkillTrials` holds the trials of the fourth job's skill quests, such as guarding Tylus, in one table: the rooms, the time, and who may come in (a party or not, how many, which jobs). One group at a time is in each. A door or an NPC asks it with `invokeFunction("enter", name, player)`; the answer is empty when they are in, else what stands in the way.
 
 Monster Carnival, Ariant, the Dojo and Nett's Pyramid are partly in Java: `server/partyquest`.
 

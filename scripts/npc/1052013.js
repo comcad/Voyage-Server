@@ -56,7 +56,7 @@ function action(mode, type, selection) {
                     if (cm.isEventLeader()) {
                         if (cm.haveItem(4001007, couponsNeeded)) {
                             cm.sendNext("Your team collected all the needed coupons, good work!");
-                            cm.gainItem(4001007, couponsNeeded);
+                            cm.gainItem(4001007, -couponsNeeded);
                             eim.clearPQ();
 
                             cm.dispose();

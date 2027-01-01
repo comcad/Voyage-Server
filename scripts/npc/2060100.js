@@ -22,16 +22,38 @@
 
 //carta
 function start() {
-    if (cm.isQuestStarted(6301)) {
-        if (cm.haveItem(4000175)) {
-            cm.gainItem(4000175, -1);
-            cm.warp(923000000, 0);
-        } else {
-            cm.sendOk("In order to open the crack of dimension you will have to posess one piece of Miniature Pianus. Those could be gained by defeating a Pianus.");
-        }
-    } else {
-        cm.sendOk("I'm #bCarta the sea-witch.#k Don't fool around with me, as I'm known for my habit of turning people into worms.");
+    const refusal = openCrack();
+    if (refusal != null) {
+        cm.sendOk(refusal);
+    }
+    cm.dispose();
+}
+
+function openCrack() {
+    if (!cm.isQuestStarted(6301)) {
+        return "Cracked Dimension? Where did you hear that?";
+    }
+    if (cm.getParty() != null && !cm.isLeader()) {
+        return "Only party leader can apply to enter. Please get your representative to talk to me.";
+    }
+    if (cm.haveItem(4031472, 40)) {
+        return "If you have 40 #b#t4031472##k, you need no more.";
+    }
+    if (!cm.haveItem(4000175)) {
+        return "Without #b#t4000175##k, you can't enter Cracked Dimension.";
     }
 
-    cm.dispose();
+    const refusals = {
+        party: "You don't have a party. You can challenge with party.",
+        job: "You can't enter if anyone in your party hasn't make 4th job advancement.",
+        level: "There is a character among your party whose level is not eligible. You should be level 120 above. Please adjust level.",
+        busy: "Other parties are challenging on quest clear now. Try again later."
+    };
+    const refusal = cm.getEventManager("SkillTrials").getIv().invokeFunction("enter", "crack", cm.getPlayer());
+    if (refusal !== "") {
+        return refusals[refusal];
+    }
+
+    cm.gainItem(4000175, -1);
+    return null;
 }

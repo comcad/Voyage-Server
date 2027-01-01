@@ -24,19 +24,16 @@
  * @purpose Warps to the Junior Balrog map for the Rush Skill.
  */
 function enter(pi) {
-    if (pi.isQuestStarted(6242)) {
-        if (pi.getWarpMap(921100210).countPlayers() == 0) {
-            pi.resetMapObjects(921100210);
-            pi.playPortalSound();
-            pi.warp(921100210, 0);
-
-            return true;
-        } else {
-            pi.getPlayer().message("Some other player is currently inside.");
-            return false;
-        }
-    } else {
-        pi.getPlayer().message("A mysterious force won't let you in.");
+    if (!pi.isQuestStarted(6242) && !pi.isQuestStarted(6243) && !(pi.isQuestCompleted(6242) && !pi.isQuestCompleted(6243))) {
+        pi.playerMessage(5, "You can't enter sealed place.");
         return false;
     }
+    if (pi.haveItem(4001114)) {
+        pi.playerMessage(5, "You already have Freezer's egg. You can't enter.");
+        return false;
+    }
+
+    pi.playPortalSound();
+    pi.warp(921100210, 0);
+    return true;
 }

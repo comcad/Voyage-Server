@@ -35,6 +35,8 @@ function enter(pi) {
                     return false;
                 }
             }
+            pi.message("Your party can't take on the Prime Minister: up to three, at level 30 or more, with the leader here.");
+            return false;
         } else {
             if (em.startInstance(pi.getPlayer())) { // thanks RedHat for noticing an issue here
                 pi.playPortalSound();
@@ -59,6 +61,8 @@ function enter(pi) {
                     return false;
                 }
             }
+            pi.message("Your party can't take on the Prime Minister: up to three, at level 30 or more, with the leader here.");
+            return false;
         } else {
             if (em.startInstance(pi.getPlayer())) {
                 pi.playPortalSound();
