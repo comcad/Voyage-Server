@@ -176,6 +176,17 @@ class ByteBufOutPacketTest {
     }
 
     @Test
+    void writeStringPlainQuotes() {
+        outPacket.writeString("\u201CDon\u2019t\u201D \u2013 wait\u2026");
+
+        ByteBuf wrapped = wrapExplicitlyWrittenBytes(outPacket);
+        byte[] stringBytes = new byte[wrapped.readShortLE()];
+        wrapped.readBytes(stringBytes);
+
+        assertEquals("\"Don't\" - wait...", new String(stringBytes, StandardCharsets.US_ASCII));
+    }
+
+    @Test
     void writePosition() {
         final Point writtenPoint = new Point(23, 42);
         outPacket.writePos(writtenPoint);
