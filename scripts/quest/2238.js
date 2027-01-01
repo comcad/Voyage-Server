@@ -37,6 +37,10 @@ function start(mode, type, selection) {
 
         if (status == 0) {
             qm.forceStartQuest();
+            var em = qm.getEventManager("BalrogQuest");
+            if (em == null || !em.startInstance(qm.getPlayer())) {    // (he sends you again with quest 2245)
+                qm.sendOk("There is currently someone in this map, come back later.");
+            }
             qm.dispose();
         }
     }

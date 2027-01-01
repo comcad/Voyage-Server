@@ -231,6 +231,11 @@ public class Quest {
         return !autoStart && !autoComplete;
     }
 
+    /** Only a number to keep a text under, with nothing asked and nothing given. */
+    public boolean isRecord() {
+        return id > 0 && startReqs.isEmpty() && completeReqs.isEmpty() && startActs.isEmpty() && completeActs.isEmpty();
+    }
+
     public boolean isAutoComplete() {
         return autoPreComplete || autoComplete;
     }

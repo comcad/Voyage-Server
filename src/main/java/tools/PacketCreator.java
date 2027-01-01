@@ -380,7 +380,8 @@ public class PacketCreator {
 
     private static void addQuestInfo(OutPacket p, Character chr) {
         List<QuestStatus> started = chr.getStartedQuests();
-        int startedSize = 0;
+        List<QuestStatus> records = chr.getQuestRecords();
+        int startedSize = records.size();
         for (QuestStatus qs : started) {
             if (qs.getInfoNumber() > 0) {
                 startedSize++;
@@ -398,6 +399,10 @@ public class PacketCreator {
                 p.writeShort(infoNumber);
                 p.writeString(iqs.getProgressData());
             }
+        }
+        for (QuestStatus record : records) {    // quests not started yet may ask for one
+            p.writeShort(record.getQuest().getId());
+            p.writeString(record.getProgressData());
         }
         List<QuestStatus> completed = chr.getCompletedQuests();
         p.writeShort(completed.size());

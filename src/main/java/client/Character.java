@@ -6005,6 +6005,19 @@ public class Character extends AbstractCharacterObject {
         return Collections.unmodifiableList(ret);
     }
 
+    /**
+     * The written quest records: numbers that only hold a text other quests look at, and are no quest themselves.
+     */
+    public final List<QuestStatus> getQuestRecords() {
+        List<QuestStatus> ret = new LinkedList<>();
+        for (QuestStatus qs : getQuests()) {
+            if (qs.getStatus().equals(QuestStatus.Status.NOT_STARTED) && qs.getQuest().isRecord() && !qs.getProgressData().isEmpty()) {
+                ret.add(qs);
+            }
+        }
+        return Collections.unmodifiableList(ret);
+    }
+
     public StatEffect getStatForBuff(BuffStat effect) {
         effLock.lock();
         chrLock.lock();
