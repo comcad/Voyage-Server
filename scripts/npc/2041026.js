@@ -42,7 +42,7 @@ function action(mode, type, selection) {
         }
 
         if (status == 0) {
-            if (cm.haveItem(4220046, 1)) {
+            if (cm.haveItem(4220046, 1) && !cm.isQuestStarted(3250)) {
                 // quest completing here when "forfeiting Timer's Egg", as well as reporting missing quests on M. Shrine are thanks to drmdsr & Thora
 
                 cm.gainItem(4220046, -1);

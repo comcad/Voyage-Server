@@ -57,8 +57,8 @@ function end(mode, type, selection) {
             qm.gainItem(4000119, -30);
             qm.gainItem(4000118, -30);
 
-            rnd = Math.random();
-            if (rnd < 1.0) {
+            // one that works (4031928) or one that does not (4031927), as likely as each other
+            if (Math.random() < 0.5) {
                 qm.gainItem(4031928, 1);
             } else {
                 qm.gainItem(4031927, 1);

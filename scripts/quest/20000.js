@@ -48,6 +48,7 @@ function start(mode, type, selection) {
             qm.forceStartQuest();
             qm.forceCompleteQuest();
             qm.sendOk("But I won't worry about that. I am confident that you will be able to fight through all that and protect Maple World from the Black Mage. Of course, you'll have to become a bit stronger than you are right now, right?");
+            qm.dispose();
         }
     }
 }

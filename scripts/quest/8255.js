@@ -27,11 +27,19 @@
 	Quest ID: 		8255
 */
 
-function start(mode, type, selection) {
-    qm.forceStartQuest();
-    qm.forceCompleteQuest();
-}
+var status = -1;
 
-function end(mode, type, selection) {
-    qm.forceCompleteQuest();
+function start(mode, type, selection) {
+    if (mode < 1) {
+        qm.dispose();
+        return;
+    }
+    status++;
+    if (status == 0) {
+        qm.sendNext("I came from far away to face #rZakum#k.  It gains additional power from what I call #bZakum Diamonds#k.  They are the souls of those who fell in battle against it.");
+    } else {
+        qm.forceStartQuest();
+        qm.sendOk("They were warriors and adventurers like you, so their souls must be released.  Talk to me again if you want to hear more.");
+        qm.dispose();
+    }
 }
